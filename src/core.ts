@@ -37,6 +37,7 @@ export const attacks = {
   sound: move(14, 2, 20, 90, 17, 10, 0, 17, 9, 62),
   rhythm: move(9, 19, 16, 45, 14, 10, 50, 5, 4, 75),
   bass: move(10, 5, 25, 100, 18, 13, 76, 65, 10, 55),
+  u: move(22, 4, 32, 260, 30, 16, 53, 42, 0, 68),
 };
 export const specials = {
   evade: "ERROR 404",
@@ -106,9 +107,13 @@ export type Fighter = ReturnType<typeof fighter>;
 function strike(p: Fighter, key: Key) {
   return key === "h" ? styles[p.style].heavy : attacks[key];
 }
-export function duel(picks: number[] = [0, 0]) {
+export function duel(picks: number[] = [0, 0], full = false) {
+  const p = [fighter(0, picks[0]), fighter(1, picks[1])];
+  if (full) for (const f of p) f.power = 100;
   return {
-    p: [fighter(0, picks[0]), fighter(1, picks[1])],
+    p,
+    full,
+    cinema: null as null | { id: number; t: number },
     stats: [0, 1].map(() => ({ damage: 0, best: 0, specials: 0 })),
     elapsed: 0,
     wave: null as null | { x: number; dir: number },
@@ -131,21 +136,23 @@ function advance(p: Fighter, s: string, buffer: number) {
   const dx = Number(s.includes("d")) - Number(s.includes("a"));
   const down = s.includes("s");
   const key =
-    tap("e") && !p.cool
-      ? specialKey(p, s)
-      : tap("t")
-        ? "t"
-        : tap("h")
-          ? "h"
-          : tap("g")
-            ? p.y || tap("w")
-              ? "air"
-              : "g"
-            : tap("f")
-              ? down
-                ? "low"
-                : "f"
-              : null;
+    tap("u") && p.power === 100
+      ? "u"
+      : tap("e") && !p.cool
+        ? specialKey(p, s)
+        : tap("t")
+          ? "t"
+          : tap("h")
+            ? "h"
+            : tap("g")
+              ? p.y || tap("w")
+                ? "air"
+                : "g"
+              : tap("f")
+                ? down
+                  ? "low"
+                  : "f"
+                : null;
   if (key) {
     p.queue = key;
     p.ttl = buffer;
@@ -207,6 +214,7 @@ function advance(p: Fighter, s: string, buffer: number) {
   }
   if (p.queue && (p.queue === "air") === !!p.y) {
     p.action = p.queue;
+    if (p.action === "u") p.power = 0;
     if (p.action in specials) {
       p.cool = 120;
       p.evaded = false;
@@ -324,7 +332,10 @@ function resolve(m: Match, h: NonNullable<ReturnType<typeof contact>>) {
         ),
     );
     const stats = m.stats[p.id];
+    if (k === "u") m.cinema = m.cinema ? null : { id: p.id, t: 0 };
     stats.damage += before - q.hp;
+    if (k !== "u")
+      q.power = Math.min(100, q.power + Math.floor((before - q.hp) / 10));
     stats.best = Math.max(stats.best, q.chain);
     if (k in specials && !p.scored) {
       stats.specials++;
@@ -340,7 +351,7 @@ function resolve(m: Match, h: NonNullable<ReturnType<typeof contact>>) {
       }
     } else if (q.id) q.charge = 0;
     p.power = Math.min(100, p.power + a.gain);
-    const down = k === "t" || q.chain >= 5 || !q.hp;
+    const down = k === "u" || k === "t" || q.chain >= 5 || !q.hp;
     q.pose = down ? "down" : "hurt";
     q.lock = down ? 36 : a.stun;
     q.note = counter
@@ -355,14 +366,29 @@ function resolve(m: Match, h: NonNullable<ReturnType<typeof contact>>) {
 }
 export function step(m: Match, inputs: string[], buffer = 5) {
   if (m.champion >= 0) return;
+  if (m.cinema) {
+    m.p.forEach((p, i) => (p.prev = inputs[i]));
+    if (++m.cinema.t >= 120) {
+      m.cinema = null;
+      checkRound(m);
+    }
+    return;
+  }
   if (m.wait) {
     if (!--m.wait)
-      Object.assign(m, duel(m.p.map((p) => p.style)), {
-        wins: m.wins,
-        stats: m.stats,
-        elapsed: m.elapsed,
-        round: m.round + 1,
-      });
+      Object.assign(
+        m,
+        duel(
+          m.p.map((p) => p.style),
+          m.full,
+        ),
+        {
+          wins: m.wins,
+          stats: m.stats,
+          elapsed: m.elapsed,
+          round: m.round + 1,
+        },
+      );
     return;
   }
   if (m.stop) {
@@ -371,7 +397,10 @@ export function step(m: Match, inputs: string[], buffer = 5) {
       const p = m.p[i];
       const k = Array.from(inputs[i]).find(
         (c) =>
-          ("fght".includes(c) || (c === "e" && !p.cool)) && !p.prev.includes(c),
+          ("fght".includes(c) ||
+            (c === "u" && p.power === 100) ||
+            (c === "e" && !p.cool)) &&
+          !p.prev.includes(c),
       );
       if (k) {
         p.queue =
@@ -414,6 +443,10 @@ export function step(m: Match, inputs: string[], buffer = 5) {
   if (shot) resolve(m, shot);
   separate(m.p);
   m.left--;
+  if (!m.cinema) checkRound(m);
+}
+function checkRound(m: Match) {
+  const [a, b] = m.p;
   if (!m.left || !a.hp || !b.hp) {
     const winner = a.hp > b.hp ? 0 : 1;
     m.result =

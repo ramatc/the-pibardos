@@ -50,3 +50,8 @@ Durante el combate, E (Rama) y P (Lizorzo) activan un especial en el suelo. Reut
 | Abajo | PR del día: golpe que levanta | Bass Drop: empuja y recupera espacio |
 
 Me saqué: al recibir 300 de daño, Rama obtiene +15 % durante 240 pasos. No vuelve a cargar hasta 540 pasos desde la activación. Yo ya no estoy para estas cosas: dos bloqueos en 150 pasos sin recibir daño dan a Lizorzo 120 pasos para conectar un golpe con +20 %. Los tiempos excluyen pausas, presentaciones y congelaciones de impacto.
+
+## Definitivas · Fase 3
+Rama: Y, El último deploy. Lizorzo: L, 925 — Volvió el viejo Lizorzo. Un intento desde el suelo consume 100 al comenzar. Se gana también un punto por cada diez de daño recibido en un impacto no definitivo, redondeando hacia abajo. B antes de jugar o en resultados permite probar con 100 iniciales cada round.
+
+Preparación 22 pasos, actividad 4, recuperación 32. Distancia entre centros menor a 93 píxeles. Bloqueable, interrumpible y evitable. Daño base 260 con escalado habitual, aplicado una vez. Solo al conectar se detiene la simulación durante 120 pasos de presentación y se difiere el resultado. Si ambas conectan a la vez se intercambia daño sin cinemática. Una revancha conserva la opción B.

@@ -1,7 +1,7 @@
 import { stripTypeScriptTypes } from "node:module";
 import { readFileSync, mkdirSync, writeFileSync } from "node:fs";
 const read = (file) => readFileSync(file, "utf8");
-const bundle = ["core", "stage", "fighter", "audio", "larrap", "main"]
+const bundle = ["core", "stage", "fighter", "audio", "larrap", "finish", "main"]
   .map((file) =>
     stripTypeScriptTypes(read("src/" + file + ".ts"))
       .replace(/^import[^;]+;/gm, "")

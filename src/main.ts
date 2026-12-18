@@ -13,6 +13,8 @@ import { draw, tones } from "./fighter.ts";
 import { duel, step, styles } from "./core.ts";
 import { arena, versus, summary, effects } from "./larrap.ts";
 import { sound, beat, unlock, muted, toggleAudio } from "./audio.ts";
+import { finisher, stinger, titles } from "./finish.ts";
+let practice = false;
 let presentation = 0,
   matchIndex = -1;
 const picks = [0, 0];
@@ -40,6 +42,7 @@ const layouts = [
     "KeyR",
     "KeyT",
     "KeyE",
+    "KeyY",
   ],
   [
     "ArrowLeft",
@@ -52,6 +55,7 @@ const layouts = [
     "KeyJ",
     "KeyK",
     "KeyP",
+    "KeyL",
   ],
 ];
 function clear() {
@@ -76,7 +80,7 @@ function enter() {
     presentation = 240;
     matchIndex++;
     sound(220, 660, 0.24);
-    game = duel(picks);
+    game = duel(picks, practice);
     ready = false;
     intro = 75;
   } else paused = !paused;
@@ -95,6 +99,10 @@ window.addEventListener("keydown", (e) => {
   )
     e.preventDefault();
   if (e.repeat) return;
+  if (e.code === "KeyB" && (ready || game.champion >= 0)) {
+    practice = !practice;
+    return;
+  }
   if (e.code === "KeyM") {
     toggleAudio();
     return;
@@ -124,7 +132,7 @@ function tick() {
   if (paused) return;
   clock++;
   if (ready || game.champion >= 0) return;
-  beat(clock);
+  if (!game.cinema) beat(clock);
   if (presentation) {
     presentation--;
     taps.clear();
@@ -137,13 +145,17 @@ function tick() {
   }
   const inputs = layouts.map((row) =>
     row
-      .map((key, j) => (keys.has(key) || taps.has(key) ? "adwsfghrte"[j] : ""))
+      .map((key, j) => (keys.has(key) || taps.has(key) ? "adwsfghrteu"[j] : ""))
       .join(""),
   );
   taps.clear();
   const wait = game.wait;
   const previousStop = game.stop;
   step(game, inputs);
+  if (game.cinema) {
+    stinger(game.cinema.id, game.cinema.t);
+    return;
+  }
   if (!wait && !previousStop) {
     if (game.wait) sound(440, 42, 0.7, 0.15, "triangle");
     else if (game.stop) {
@@ -226,14 +238,15 @@ function paint() {
           ? "LARRAP"
           : game.result || "Combate";
   const label =
-    mode +
+    (game.cinema && !paused ? titles[game.cinema.id] : mode) +
     " · J1 " +
     game.p[0].hp +
     " · J2 " +
     game.p[1].hp +
     " · " +
     picks.map((i) => styles[i].name).join(" / ") +
-    (muted ? " · Sin sonido" : "");
+    (muted ? " · Sin sonido" : "") +
+    (practice ? " · Práctica" : "");
   if (screen.getAttribute("aria-label") !== label)
     screen.setAttribute("aria-label", label);
   if (presentation && !paused) {
@@ -242,6 +255,11 @@ function paint() {
   }
   if (win >= 0) {
     summary(game, portraits, picks);
+    text(practice ? "B · PRÁCTICA" : "B · NORMAL", 540, 337, 11, gold);
+    return;
+  }
+  if (game.cinema && !paused) {
+    finisher(game, portraits);
     return;
   }
   game.p.forEach((p, i) => draw(p, i, ready ? clock : game.frame));
@@ -249,6 +267,31 @@ function paint() {
   if (!ready) effects(game);
   if (ready) logo();
   if (ready) corner();
+  if (ready) {
+    rect(220, 312, 200, 22, ink);
+    text(
+      practice ? "B · PRÁCTICA  /  100%" : "B · PROBAR DEFINITIVAS",
+      320,
+      327,
+      12,
+      gold,
+    );
+  } else
+    game.p.forEach((p, i) => {
+      const x = i ? 494 : 146;
+      if (p.action === "u" && p.pose === "wind") {
+        rect(x - 108, 87, 216, 27, ink);
+        text("¡BLOQUEÁ!  ·  " + (i ? "925" : "DEPLOY"), x, 105, 14, gold);
+      }
+      rect(x - 42, 53, 84, 17, ink);
+      text(
+        (i ? "L" : "Y") + " · " + p.power + "%",
+        x,
+        65,
+        11,
+        p.power === 100 ? gold : paper,
+      );
+    });
   const title = paused
     ? "PAUSA"
     : game.result ||

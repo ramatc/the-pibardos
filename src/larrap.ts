@@ -23,7 +23,7 @@ export function arena(fallback: HTMLCanvasElement, t: number) {
     c.fill();
   }
 }
-function portrait(
+export function portrait(
   img: HTMLImageElement,
   i: number,
   x: number,

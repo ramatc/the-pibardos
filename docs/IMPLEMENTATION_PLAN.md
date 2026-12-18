@@ -53,3 +53,6 @@ El juego utiliza dos atlas transparentes de 1254 × 1254 con doce poses por luch
 El duelo local incluye la plaza ilustrada, tres intercambios de diálogo, presentación saltable, seis especiales y dos pasivas, temporizadores, efectos, base musical sintetizada y resultados acumulados. Controles en README. La selección conserva la terraza. Los especiales reutilizan poses de los atlas, con efectos propios. Faltan intermedios de animación y validación con dos personas. Las definitivas se reservan para Fase 3.
 
 Pruebas: 17 de núcleo, Chromium con victoria, cambio de estilo, revancha y especiales de ambos jugadores. Cadencia simulada: 150 muestras idénticas a 30/60/120 Hz. Audio no evaluado de oído. No se midió rendimiento físico.
+
+## Fase 3 · Primer corte
+Rama y Lizorzo: definitivas y opción de prueba. 22 pruebas de núcleo, Chromium con ambas cinemáticas, revancha y 150 muestras a 30/60/120 Hz simulados. Sonido sin evaluar de oído. Gasty y Llanos: lámina para revisión, aún sin sprites ni integración jugable. Próximo paso: aprobar diseños antes de animar y ampliar la selección.

@@ -190,3 +190,78 @@ test("round keeps statistics but clears projectiles, passives and cooldowns", ()
   assert.equal(m.p[0].cool, 0);
   assert.equal(m.wave, null);
 });
+test("ultimate requires 100, commits on startup, and can miss, be blocked or interrupted", () => {
+  const poor = pair();
+  poor.p[0].power = 99;
+  run(poor, 30, "u");
+  assert.equal(poor.p[0].power, 99);
+  assert.equal(poor.p[1].hp, 1000);
+  for (const [gap, answer] of [
+    [200, ""],
+    [40, "sd"],
+    [43, "f"],
+    [40, "w"],
+  ]) {
+    const m = pair(gap);
+    m.p[0].power = 100;
+    run(m, 32, "u", answer);
+    assert.equal(m.p[0].power < 100, true);
+    assert.equal(m.p[1].hp, 1000);
+    assert.equal(m.cinema, null);
+  }
+});
+test("each finisher freezes the clock and applies damage once", () => {
+  for (const i of [0, 1]) {
+    const m = pair();
+    m.p[i].power = 100;
+    run(m, 23, i ? "" : "u", i ? "u" : "");
+    assert.equal(m.cinema.id, i);
+    assert.equal(m.p[i].power, 0);
+    const left = m.left;
+    run(m, 90);
+    assert.equal(m.left, left);
+    run(m, 100);
+    assert.equal(m.cinema, null);
+    assert.ok(m.left < left);
+    assert.equal(m.stats[i].damage, 260);
+    assert.equal(m.p[1 - i].hp, 740);
+  }
+});
+test("lethal finish resolves only after the scene and a double finish is neutral", () => {
+  const m = pair();
+  m.wins[0] = 1;
+  m.p[1].hp = 100;
+  m.p[0].power = 100;
+  run(m, 24, "u");
+  assert.equal(m.champion, -1);
+  run(m, 130);
+  assert.equal(m.champion, 0);
+  assert.equal(m.stats[0].damage, 100);
+  const n = pair();
+  n.p.forEach((p) => (p.power = 100));
+  run(n, 24, "u", "u");
+  assert.equal(n.cinema, null);
+  assert.deepEqual(
+    n.p.map((p) => p.hp),
+    [740, 740],
+  );
+});
+test("full-meter practice is opt-in for both fighters and resets with the round", () => {
+  const m = duel([0, 0], true);
+  assert.deepEqual(
+    m.p.map((p) => p.power),
+    [100, 100],
+  );
+  m.left = 1;
+  run(m, 109, "u");
+  assert.equal(m.p[0].power, 100);
+  assert.equal(duel().p[0].power, 0);
+});
+test("normal play builds capped meter on damage received as well as on hit", () => {
+  const m = pair();
+  run(m, 16, "h");
+  assert.deepEqual(
+    m.p.map((p) => p.power),
+    [12, 12],
+  );
+});

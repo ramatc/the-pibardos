@@ -123,6 +123,35 @@ try {
   assert.match(await state(), /Sin sonido/);
   assert.deepEqual(errors, []);
   console.log("Revancha OK");
+  await page.reload();
+  await press("b");
+  await press("Enter");
+  await press("Enter");
+  await wait(1500);
+  assert.match(await state(), /Práctica/);
+  for (const [key, name] of [
+    ["y", /ÚLTIMO DEPLOY/],
+    ["l", /925/],
+  ]) {
+    await page.keyboard.down("d");
+    await wait(1500);
+    await page.keyboard.up("d");
+    await press(key);
+    await wait(600);
+    assert.match(await state(), name);
+    await page.screenshot({
+      path: resolve(process.env.TOOL_ROOT || ".", key + "-start.png"),
+    });
+    await wait(1250);
+    await page.screenshot({
+      path: resolve(process.env.TOOL_ROOT || ".", key + "-end.png"),
+    });
+    await wait(1600);
+    assert.match(await state(), /Combate/);
+  }
+  assert.match(await state(), /J1 740 · J2 740/);
+  assert.deepEqual(errors, []);
+  console.log("Both cinematics OK");
 } finally {
   await browser.close();
 }
