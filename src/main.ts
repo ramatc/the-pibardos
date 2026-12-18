@@ -11,7 +11,9 @@ import {
 } from "./stage.ts";
 import { draw, tones } from "./fighter.ts";
 import { duel, step, styles, kits, specials } from "./core.ts";
-import { arena, versus, summary, effects, portrait } from "./larrap.ts";
+import { arena, venues, venueStrip } from "./venues.ts";
+let venue = 0;
+import { versus, summary, effects, portrait } from "./larrap.ts";
 import { sound, beat, unlock, muted, toggleAudio } from "./audio.ts";
 import { finisher, stinger, titles } from "./finish.ts";
 let practice = false;
@@ -109,6 +111,10 @@ window.addEventListener("keydown", (e) => {
     return;
   }
   if (ready) {
+    if (/^Digit[1-5]$/.test(e.code)) {
+      venue = Number(e.code.slice(-1)) - 1;
+      return;
+    }
     const key = ["KeyA", "KeyD", "ArrowLeft", "ArrowRight"].indexOf(e.code);
     if (key >= 0) {
       const slot = key >> 1;
@@ -150,6 +156,10 @@ screen.onclick = (e) => {
     const box = screen.getBoundingClientRect();
     const x = ((e.clientX - box.left) * 640) / box.width,
       y = ((e.clientY - box.top) * 360) / box.height;
+    if (y >= 33 && y < 81 && x >= 214 && x < 619) {
+      venue = Math.floor((x - 214) / 81);
+      return;
+    }
     const index = Math.floor((x - 12) / 155);
     if (y >= 93 && y <= 287 && index >= 0 && index < 4) {
       chosen[nextPick] = index;
@@ -163,7 +173,7 @@ function tick() {
   if (paused) return;
   clock++;
   if (ready || game.champion >= 0) return;
-  if (!game.cinema) beat(clock);
+  if (!game.cinema) beat(clock, venue);
   if (presentation) {
     presentation--;
     taps.clear();
@@ -238,13 +248,13 @@ function hud() {
   text("ROUND " + game.round, 320, 48, 10);
 }
 function roster() {
-  c.drawImage(scene, 0, 0);
   rect(0, 0, 640, 360, "#0b071d9c");
   c.save();
-  c.translate(80, -54);
-  c.scale(0.75, 0.75);
+  c.translate(-99, -37);
+  c.scale(0.64, 0.64);
   logo();
   c.restore();
+  venueStrip(venue);
   crew.forEach(({ name, alias, lines, color }, i) => {
     const x = 12 + i * 155,
       mid = x + 75;
@@ -304,7 +314,7 @@ function roster() {
   );
 }
 function paint() {
-  if (!ready) arena(scene, clock);
+  arena(scene, clock, venue, chosen);
   const win = game.champion;
   const mode = paused
     ? "Pausa"
@@ -313,7 +323,7 @@ function paint() {
       : win >= 0
         ? "Ganó J" + (win + 1)
         : presentation
-          ? "LARRAP"
+          ? venues[venue].name
           : game.result || "Combate";
   const label =
     (game.cinema && !paused ? titles[game.p[game.cinema.id].kind] : mode) +
@@ -331,7 +341,9 @@ function paint() {
     " · J1 " +
     crew[chosen[0]].name +
     " · J2 " +
-    crew[chosen[1]].name;
+    crew[chosen[1]].name +
+    " · " +
+    venues[venue].name;
   if (screen.getAttribute("aria-label") !== label)
     screen.setAttribute("aria-label", label);
   if (ready) {
@@ -339,7 +351,7 @@ function paint() {
     return;
   }
   if (presentation && !paused) {
-    versus(chosen, presentation, matchIndex);
+    versus(chosen, presentation, matchIndex, venue);
     return;
   }
   if (win >= 0) {
@@ -416,7 +428,9 @@ function paint() {
   }
   rect(0, 345, 640, 15, ink);
   text(
-    (paused ? "C · CAMBIAR LUCHADORES" : "LARRAP  /  DONDE EMPEZÓ TODO") +
+    (paused
+      ? "C · CAMBIAR SELECCIÓN"
+      : venues[venue].name + "  /  " + venues[venue].subtitle) +
       "    •    M · " +
       (muted ? "SIN SONIDO" : "SONIDO"),
     320,

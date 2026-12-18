@@ -61,3 +61,7 @@ Rama y Lizorzo: definitivas y opción de prueba. 22 pruebas de núcleo, Chromium
 Rama, Lizorzo, Gasty y Llanos son seleccionables en ambos lados. A/D y flechas eligen; E/P cambia el estilo; B habilita la prueba con barra completa. Esc muestra los movimientos reales de ambos kits. En pausa o al finalizar, C vuelve al plantel. Dos jugadores pueden elegir el mismo personaje. La interfaz, las estadísticas, los proyectiles y la cinemática distinguen el lado del jugador de la identidad del luchador.
 
 Evidencia: 28 pruebas del núcleo, incluyendo las 16 combinaciones y ambos lados para definitivas. Chromium automatizado: Gasty contra Llanos, espejo de Gasty, Rama contra Lizorzo, las cuatro definitivas, pausa, selección, resultados y revancha. La muestra a 30/60/120 Hz es simulada. Pendientes: partida de balance con personas, ajuste de poses intermedias y evaluación auditiva. Los efectos son sintetizados; no hay grabaciones de hinchada. Próxima fase: escenarios restantes.
+
+## Fase 4 · Escenarios
+
+Selección por miniatura o teclas 1–5. El Mc, Fábrica Dharma, Error 500 y Gesell se suman a Larrap. Cada lugar cambia el fondo, los detalles animados, el diálogo y la música sintetizada, sin modificar la simulación. Ejecutar node tests/venues.mjs después de compilar para comparar el daño con las mismas entradas en los cinco escenarios.

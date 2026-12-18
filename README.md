@@ -31,7 +31,9 @@ A / D para J1 y ← / → para J2. También podés hacer clic primero en la tarj
 | Gasty | Gank | Tilt | Push a producción | Pentakill de Mataderos |
 | Llanos | Turno tarde | Flash | One Tap | Turno completo en Dharma |
 
-M alterna el audio. Las [reglas de combate](docs/COMBAT_SYSTEM.md) detallan las pasivas. Cada personaje dispone de doce poses, no de ciclos de animación completos. Versus local en Larrap, sin CPU, mandos ni controles táctiles por ahora. Las fotos privadas no se distribuyen.
+Antes de pelear, elegí el escenario con **1–5** o hacé clic en su miniatura: Larrap, El Mc, Fábrica Dharma, Error 500 o Gesell. **Esc** y después **C** permite cambiar la selección. La revancha conserva el escenario. M alterna el audio.
+
+Las [reglas de combate](docs/COMBAT_SYSTEM.md) detallan las pasivas. Cada personaje dispone de doce poses, no de ciclos de animación completos. Versus local sin CPU, mandos ni controles táctiles por ahora. Las fotos privadas no se distribuyen.
 ## Desarrollo local
 
 Con Node 24.13.1, desde la raíz:

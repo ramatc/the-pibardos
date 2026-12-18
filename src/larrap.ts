@@ -1,24 +1,8 @@
 import { c, rect, text, ink, paper, gold } from "./stage.ts";
 import { tones } from "./fighter.ts";
 import { styles, specials, type Match } from "./core.ts";
-const plaza = new Image();
-plaza.src = "data:image/png;base64,__LARRAP_PNG__";
-import { crew, panels, exchange, wins } from "./roster.ts";
-export function arena(fallback: HTMLCanvasElement, t: number) {
-  c.drawImage(plaza.naturalWidth ? plaza : fallback, 0, 0, 640, 360);
-  if (!plaza.naturalWidth) return;
-  for (let i = 0; i < 26; i++) {
-    const x = (i * 107 + Math.floor(t / 4)) % 640,
-      y = 240 - ((i * 71 + Math.floor(t / 2)) % 174);
-    rect(x, y, 2, 2, "#ffe5aa9a");
-  }
-  for (const x of [34, 604]) {
-    c.fillStyle = "#ffc55617";
-    c.beginPath();
-    c.arc(x, 44, 24 + 3 * Math.sin(t * 0.157), 0, Math.PI * 2);
-    c.fill();
-  }
-}
+import { crew, panels, wins } from "./roster.ts";
+import { venues, faceoff } from "./venues.ts";
 export function portrait(
   img: HTMLImageElement,
   i: number,
@@ -29,10 +13,10 @@ export function portrait(
   if (img.naturalWidth)
     c.drawImage(img, 20, i ? 508 : 4, 450, 432, x, y, size, size);
 }
-export function versus(ids: number[], t: number, index: number) {
+export function versus(ids: number[], t: number, index: number, venue: number) {
   rect(0, 0, 640, 360, "#100d20bb");
-  text("LARRAP", 320, 36, 25, gold);
-  text("DONDE EMPEZÓ TODO", 320, 53, 12);
+  text(venues[venue].name, 320, 36, 25, gold);
+  text(venues[venue].subtitle, 320, 53, 12);
   for (let i = 0; i < 2; i++) {
     const x = 160 + 320 * i + (i ? 1 : -1) * Math.max(0, t - 222) * 8;
     rect(x - 99, 66, 198, 198, tones[ids[i]]);
@@ -40,7 +24,7 @@ export function versus(ids: number[], t: number, index: number) {
     rect(x - 102, 242, 204, 31, ink);
     text(crew[ids[i]].name, x, 265, 24, tones[ids[i]]);
     rect(x - 145, 285, 290, 26, ink);
-    text(exchange(ids, index)[i], x, 302, 12, paper);
+    text(faceoff(ids, index, venue)[i], x, 302, 12, paper);
   }
   text("VS", 320, 186, 48, gold);
   text("ENTER  ›  SALTAR", 320, 342, 12);
