@@ -48,3 +48,8 @@ Retratos integrados en selección y revancha. Lámina art/duo.png pendiente de a
 
 ## Fase 2 · Integración en combate
 El juego utiliza dos atlas transparentes de 1254 × 1254 con doce poses por luchador. Los recortes y anclajes se definen en src/fighter.ts. La guardia, el desplazamiento, el salto, los ataques y las reacciones siguen el estado del núcleo. Pendientes: fotogramas intermedios, caída propia, revisión de detalles asimétricos al invertir la orientación y ajuste físico. El flujo de Chromium verifica que se dibujen ambas hojas tras Enter y una pose de golpe fuerte.
+
+## Larrap · Corte jugable de Fase 2
+El duelo local incluye la plaza ilustrada, tres intercambios de diálogo, presentación saltable, seis especiales y dos pasivas, temporizadores, efectos, base musical sintetizada y resultados acumulados. Controles en README. La selección conserva la terraza. Los especiales reutilizan poses de los atlas, con efectos propios. Faltan intermedios de animación y validación con dos personas. Las definitivas se reservan para Fase 3.
+
+Pruebas: 17 de núcleo, Chromium con victoria, cambio de estilo, revancha y especiales de ambos jugadores. Cadencia simulada: 150 muestras idénticas a 30/60/120 Hz. Audio no evaluado de oído. No se midió rendimiento físico.

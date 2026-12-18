@@ -11,6 +11,10 @@ import {
 } from "./stage.ts";
 import { draw, tones } from "./fighter.ts";
 import { duel, step, styles } from "./core.ts";
+import { arena, versus, summary, effects } from "./larrap.ts";
+import { sound, beat, unlock, muted, toggleAudio } from "./audio.ts";
+let presentation = 0,
+  matchIndex = -1;
 const picks = [0, 0];
 const portraits = new Image();
 portraits.src = "data:image/png;base64,__DUO_PNG__";
@@ -25,7 +29,18 @@ let game = duel(),
 const keys = new Set<string>(),
   taps = new Set<string>();
 const layouts = [
-  ["KeyA", "KeyD", "KeyW", "KeyS", "KeyF", "KeyG", "KeyH", "KeyR", "KeyT"],
+  [
+    "KeyA",
+    "KeyD",
+    "KeyW",
+    "KeyS",
+    "KeyF",
+    "KeyG",
+    "KeyH",
+    "KeyR",
+    "KeyT",
+    "KeyE",
+  ],
   [
     "ArrowLeft",
     "ArrowRight",
@@ -36,6 +51,7 @@ const layouts = [
     "KeyO",
     "KeyJ",
     "KeyK",
+    "KeyP",
   ],
 ];
 function clear() {
@@ -50,7 +66,16 @@ function pause() {
   }
 }
 function enter() {
+  unlock();
+  if (presentation && !paused) {
+    presentation = 0;
+    clear();
+    return;
+  }
   if (ready || game.champion >= 0) {
+    presentation = 240;
+    matchIndex++;
+    sound(220, 660, 0.24);
     game = duel(picks);
     ready = false;
     intro = 75;
@@ -70,6 +95,10 @@ window.addEventListener("keydown", (e) => {
   )
     e.preventDefault();
   if (e.repeat) return;
+  if (e.code === "KeyM") {
+    toggleAudio();
+    return;
+  }
   if (
     (ready || game.champion >= 0) &&
     (e.code === "KeyE" || e.code === "KeyP")
@@ -78,7 +107,11 @@ window.addEventListener("keydown", (e) => {
     picks[side] = (picks[side] + 1) % styles.length;
     return;
   }
-  if (e.code === "Enter" && (ready || paused || game.champion >= 0)) enter();
+  if (
+    e.code === "Enter" &&
+    (presentation || ready || paused || game.champion >= 0)
+  )
+    enter();
   else if (e.code === "Escape" && !ready && game.champion < 0) enter();
   else if (!paused) {
     keys.add(e.code);
@@ -91,6 +124,12 @@ function tick() {
   if (paused) return;
   clock++;
   if (ready || game.champion >= 0) return;
+  beat(clock);
+  if (presentation) {
+    presentation--;
+    taps.clear();
+    return;
+  }
   if (intro) {
     intro--;
     taps.clear();
@@ -98,12 +137,23 @@ function tick() {
   }
   const inputs = layouts.map((row) =>
     row
-      .map((key, j) => (keys.has(key) || taps.has(key) ? "adwsfghrt"[j] : ""))
+      .map((key, j) => (keys.has(key) || taps.has(key) ? "adwsfghrte"[j] : ""))
       .join(""),
   );
   taps.clear();
   const wait = game.wait;
+  const previousStop = game.stop;
   step(game, inputs);
+  if (!wait && !previousStop) {
+    if (game.wait) sound(440, 42, 0.7, 0.15, "triangle");
+    else if (game.stop) {
+      const block = game.p.some((p) => p.pose === "block" && p.flash === 12);
+      sound(block ? 620 : 180, block ? 350 : 38, 0.14, 0.14, "triangle");
+    }
+    for (const p of game.p)
+      if (p.cool === 120)
+        sound(p.id ? 164 : 550, p.id ? 820 : 95, 0.29, 0.06, "triangle");
+  }
   if (wait && !game.wait) {
     intro = 75;
     clear();
@@ -163,7 +213,8 @@ function corner() {
   text("E / P · Cambiá el estilo", 320, 296, 10, paper);
 }
 function paint() {
-  c.drawImage(scene, 0, 0);
+  if (ready) c.drawImage(scene, 0, 0);
+  else arena(scene, clock);
   const win = game.champion;
   const mode = paused
     ? "Pausa"
@@ -171,7 +222,9 @@ function paint() {
       ? "Inicio"
       : win >= 0
         ? "Ganó J" + (win + 1)
-        : game.result || "Combate";
+        : presentation
+          ? "LARRAP"
+          : game.result || "Combate";
   const label =
     mode +
     " · J1 " +
@@ -179,40 +232,41 @@ function paint() {
     " · J2 " +
     game.p[1].hp +
     " · " +
-    picks.map((i) => styles[i].name).join(" / ");
+    picks.map((i) => styles[i].name).join(" / ") +
+    (muted ? " · Sin sonido" : "");
   if (screen.getAttribute("aria-label") !== label)
     screen.setAttribute("aria-label", label);
+  if (presentation && !paused) {
+    versus(portraits, presentation, matchIndex);
+    return;
+  }
+  if (win >= 0) {
+    summary(game, portraits, picks);
+    return;
+  }
   game.p.forEach((p, i) => draw(p, i, ready ? clock : game.frame));
   hud();
+  if (!ready) effects(game);
   if (ready) logo();
-  if (ready || win >= 0) corner();
+  if (ready) corner();
   const title = paused
     ? "PAUSA"
-    : win >= 0
-      ? "GANÓ J" + (win + 1) + "   " + game.wins.join("–")
-      : game.result ||
-        (intro > 24 ? "ROUND " + game.round : intro ? "¡PELEÁ!" : "");
+    : game.result ||
+      (intro > 24 ? "ROUND " + game.round : intro ? "¡PELEÁ!" : "");
   if (title) {
     rect(178, 90, 284, 48, ink);
     text(title, 320, 124, 30, gold);
   }
-  if (ready || paused || win >= 0) {
+  if (ready || paused) {
     rect(239, 220, 162, 29, ink);
     rect(242, 217, 156, 28, gold);
-    text(
-      ready
-        ? "ENTER  ▶  PELEAR"
-        : paused
-          ? "ENTER  ▶  SEGUIR"
-          : "ENTER  ▶  REVANCHA",
-      320,
-      236,
-      13,
-      ink,
-    );
+    text(ready ? "ENTER  ▶  PELEAR" : "ENTER  ▶  SEGUIR", 320, 236, 13, ink);
   }
+  rect(0, 345, 640, 15, ink);
   text(
-    "THE PIBARDOS    /    FIGHT CLUB      •      VERSUS LOCAL      •      LA ESQUINA",
+    (ready ? "THE PIBARDOS  /  LA ESQUINA" : "LARRAP  /  DONDE EMPEZÓ TODO") +
+      "    •    M · " +
+      (muted ? "SIN SONIDO" : "SONIDO"),
     320,
     356,
     9,

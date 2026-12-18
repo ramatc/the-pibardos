@@ -1,0 +1,167 @@
+import { c, rect, text, ink, paper, gold } from "./stage.ts";
+import { tones } from "./fighter.ts";
+import { styles, specials, type Match } from "./core.ts";
+const plaza = new Image();
+plaza.src = "data:image/png;base64,__LARRAP_PNG__";
+const banter = [
+  ["Pensar que nos hicimos amigos acá.", "Acá se arreglan las cosas rapeando."],
+  ["Dale, ponete las pilas.", "No quiero pelear, amigo."],
+  ["¿Una más y vamos a bajonear?", "Bueno, una sola pelea."],
+];
+export function arena(fallback: HTMLCanvasElement, t: number) {
+  c.drawImage(plaza.naturalWidth ? plaza : fallback, 0, 0, 640, 360);
+  if (!plaza.naturalWidth) return;
+  for (let i = 0; i < 26; i++) {
+    const x = (i * 107 + Math.floor(t / 4)) % 640,
+      y = 240 - ((i * 71 + Math.floor(t / 2)) % 174);
+    rect(x, y, 2, 2, "#ffe5aa9a");
+  }
+  for (const x of [34, 604]) {
+    c.fillStyle = "#ffc55617";
+    c.beginPath();
+    c.arc(x, 44, 24 + 3 * Math.sin(t * 0.157), 0, Math.PI * 2);
+    c.fill();
+  }
+}
+function portrait(
+  img: HTMLImageElement,
+  i: number,
+  x: number,
+  y: number,
+  size: number,
+) {
+  if (img.naturalWidth)
+    c.drawImage(img, 20, i ? 508 : 4, 450, 432, x, y, size, size);
+}
+export function versus(img: HTMLImageElement, t: number, index: number) {
+  rect(0, 0, 640, 360, "#100d20bb");
+  text("LARRAP", 320, 36, 25, gold);
+  text("DONDE EMPEZÓ TODO", 320, 53, 12);
+  for (let i = 0; i < 2; i++) {
+    const x = 160 + 320 * i + (i ? 1 : -1) * Math.max(0, t - 222) * 8;
+    rect(x - 99, 66, 198, 198, tones[i]);
+    portrait(img, i, x - 96, 69, 192);
+    rect(x - 102, 242, 204, 31, ink);
+    text(i ? "LIZORZO" : "RAMA", x, 265, 24, tones[i]);
+    rect(x - 145, 285, 290, 26, ink);
+    text(banter[index % banter.length][i], x, 302, 12, paper);
+  }
+  text("VS", 320, 186, 48, gold);
+  text("ENTER  ›  SALTAR", 320, 342, 12);
+}
+export function summary(m: Match, img: HTMLImageElement, picks: number[]) {
+  const win = m.champion;
+  rect(0, 0, 640, 360, "#100d20ea");
+  const side = win ? "LIZORZO" : "RAMA";
+  text("VICTORIA DE " + side, 320, 37, 26, tones[win]);
+  text(
+    win ? "“Yo estoy en otra, amigo.”" : "“Igual estaba jugando tranqui.”",
+    320,
+    59,
+    13,
+  );
+  for (let i = 0; i < 2; i++) {
+    const x = i ? 455 : 55;
+    portrait(img, i, x, 90, 130);
+    text(
+      (i ? "P" : "E") + " · " + styles[picks[i]].name,
+      x + 65,
+      242,
+      13,
+      tones[i],
+    );
+  }
+  const labels = ["ROUNDS", "DAÑO", "COMBO MÁX.", "ESPECIALES"];
+  for (let j = 0; j < 4; j++) {
+    const y = 110 + j * 31;
+    rect(202, y - 18, 236, 26, ink);
+    text(labels[j], 320, y, 12);
+    m.stats.forEach((s, i) =>
+      text(
+        String([m.wins[i], s.damage, s.best, s.specials][j]),
+        i ? 410 : 230,
+        y,
+        16,
+        tones[i],
+      ),
+    );
+  }
+  text("TIEMPO DE PELEA · " + Math.ceil(m.elapsed / 60) + " s", 320, 243, 12);
+  rect(211, 273, 218, 32, gold);
+  text("ENTER  ›  REVANCHA", 320, 295, 17, ink);
+  text("E / P · CAMBIAR ESTILO", 320, 334, 11);
+}
+export function effects(m: Match) {
+  if (m.wave) {
+    const { x, dir } = m.wave;
+    for (let k = 0; k < 4; k++) {
+      c.strokeStyle = k ? tones[1] : paper;
+      c.lineWidth = 3;
+      c.beginPath();
+      c.ellipse(x - dir * k * 6, 249, 8, 21 - k * 3, 0, 0, Math.PI * 2);
+      c.stroke();
+    }
+  }
+  m.p.forEach((p, i) => {
+    const col = tones[i];
+    const name =
+      p.action && p.action in specials
+        ? specials[p.action as keyof typeof specials]
+        : "";
+    const mid = Math.min(568, Math.max(72, p.x));
+    if (name) {
+      const yy = Math.max(80, 151 - p.y);
+      rect(mid - 64, yy - 14, 128, 19, ink);
+      text(name, mid, yy, 12, col);
+      if (p.pose === "active") {
+        const cx = p.x + p.face * 48;
+        if (p.action === "sound") {
+          rect(cx - 3, 222, 6, 22, ink);
+          rect(cx - 6, 214, 12, 10, paper);
+        }
+        for (let n = 0; n < 8; n++) {
+          const h = Math.sin(n * 13 + p.age) * 24;
+          rect(cx + p.face * n * 5, 230 + h, 4, 6, col);
+        }
+        if (p.action === "bass") {
+          c.strokeStyle = col;
+          c.lineWidth = 4;
+          c.beginPath();
+          c.ellipse(p.x, 302, 62 + p.age * 3, 14, 0, 0, Math.PI * 2);
+          c.stroke();
+        }
+      }
+    }
+    if (p.buff)
+      for (let n = 0; n < 15; n++)
+        rect(
+          p.x + Math.sin(n * 5) * 36,
+          310 - p.y - ((n * 41 + m.frame * 2) % 123),
+          3,
+          5,
+          col,
+        );
+    const x = i ? 365 : 18;
+    const label = p.buff
+      ? i
+        ? "CONTRA +20%"
+        : "ME SAQUÉ +15%"
+      : i
+        ? "GUARDIA " + p.charge + "/2"
+        : p.rest
+          ? "EN CALMA"
+          : "FURIA " + p.charge + "/300";
+    rect(x, 53, 257, 17, ink);
+    text(label, x + 6, 65, 10, p.buff ? gold : col, "left");
+    text(
+      (i ? "P" : "E") +
+        " · " +
+        (p.cool ? (p.cool / 60).toFixed(1) + " s" : "LISTO"),
+      x + 250,
+      65,
+      10,
+      p.cool ? paper : col,
+      "right",
+    );
+  });
+}

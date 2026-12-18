@@ -33,6 +33,12 @@ try {
     path: resolve(process.env.TOOL_ROOT || ".", "open.png"),
   });
   await press("Enter");
+  await wait(400);
+  assert.match(await state(), /LARRAP/);
+  await page.screenshot({
+    path: resolve(process.env.TOOL_ROOT || ".", "vs.png"),
+  });
+  await press("Enter");
   await wait(1600);
   await page.evaluate(() => (window.atlasFrames.length = 0));
   await wait(64);
@@ -84,21 +90,37 @@ try {
   }
   console.log(await state());
   assert.match(await state(), /Ganó J1/);
+  await page.screenshot({
+    path: resolve(process.env.TOOL_ROOT || ".", "results.png"),
+  });
   await press("e");
   await press("p");
   await press("p");
   await wait(60);
   assert.match(await state(), /POTENCIA \/ VELOCIDAD/);
   await press("Enter");
+  await press("Enter");
   await wait(1550);
   assert.match(await state(), /1000.*1000/);
-  await press("e");
   await page.keyboard.down("d");
   await wait(1550);
   await page.keyboard.up("d");
   await press("h");
   await wait(340);
   assert.match(await state(), /855.*POTENCIA \/ VELOCIDAD/);
+  await wait(1000);
+  await press("p");
+  await wait(300);
+  assert.match(await state(), /J1 910/);
+  await wait(600);
+  await page.keyboard.down("s");
+  await press("e");
+  await wait(250);
+  await page.keyboard.up("s");
+  assert.match(await state(), /J2 721/);
+  await press("m");
+  await wait(40);
+  assert.match(await state(), /Sin sonido/);
   assert.deepEqual(errors, []);
   console.log("Revancha OK");
 } finally {

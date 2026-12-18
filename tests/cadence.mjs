@@ -25,6 +25,7 @@ try {
         );
       const events = {
         0: ["Enter", true],
+        2: ["Enter", true],
         90: ["KeyD", true],
         180: ["KeyD", false],
         182: ["KeyH", true],

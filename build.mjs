@@ -1,15 +1,17 @@
 import { stripTypeScriptTypes } from "node:module";
 import { readFileSync, mkdirSync, writeFileSync } from "node:fs";
 const read = (file) => readFileSync(file, "utf8");
-const bundle = ["core", "stage", "fighter", "main"]
+const bundle = ["core", "stage", "fighter", "audio", "larrap", "main"]
   .map((file) =>
     stripTypeScriptTypes(read("src/" + file + ".ts"))
       .replace(/^import[^;]+;/gm, "")
       .replace(/^export /gm, ""),
   )
   .join("\n");
-const embedded = bundle.replace(/__(DUO|RAMA|LIZORZO)_PNG__/g, (_, name) =>
-  readFileSync("art/" + name.toLowerCase() + ".png").toString("base64"),
+const embedded = bundle.replace(
+  /__(DUO|RAMA|LIZORZO|LARRAP)_PNG__/g,
+  (_, name) =>
+    readFileSync("art/" + name.toLowerCase() + ".png").toString("base64"),
 );
 new Function(bundle);
 mkdirSync("dist", { recursive: true });
