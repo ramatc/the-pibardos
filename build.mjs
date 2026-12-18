@@ -9,7 +9,7 @@ const bundle = ["core", "stage", "fighter", "audio", "larrap", "finish", "main"]
   )
   .join("\n");
 const embedded = bundle.replace(
-  /__(DUO|RAMA|LIZORZO|LARRAP)_PNG__/g,
+  /__(DUO|DUO2|RAMA|LIZORZO|LARRAP)_PNG__/g,
   (_, name) =>
     readFileSync("art/" + name.toLowerCase() + ".png").toString("base64"),
 );

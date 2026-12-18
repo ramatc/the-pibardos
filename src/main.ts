@@ -11,7 +11,7 @@ import {
 } from "./stage.ts";
 import { draw, tones } from "./fighter.ts";
 import { duel, step, styles } from "./core.ts";
-import { arena, versus, summary, effects } from "./larrap.ts";
+import { arena, versus, summary, effects, portrait } from "./larrap.ts";
 import { sound, beat, unlock, muted, toggleAudio } from "./audio.ts";
 import { finisher, stinger, titles } from "./finish.ts";
 let practice = false;
@@ -19,6 +19,8 @@ let presentation = 0,
   matchIndex = -1;
 const picks = [0, 0];
 const portraits = new Image();
+const guests = new Image();
+guests.src = "data:image/png;base64,__DUO2_PNG__";
 portraits.src = "data:image/png;base64,__DUO_PNG__";
 const scene = backdrop();
 let game = duel(),
@@ -200,33 +202,90 @@ function hud() {
   text(String(Math.ceil(game.left / 60)).padStart(2, "0"), 320, 34, 32, gold);
   text("ROUND " + game.round, 320, 48, 10);
 }
-function corner() {
-  picks.forEach((pick, i) => {
-    const x = i ? 506 : 12,
-      accent = tones[i],
-      style = styles[pick],
-      a = style.heavy;
-    const recovery = a.total - a.live - a.start;
-    rect(x - 2, 80, 126, 209, ink);
-    rect(x, 82, 122, 3, accent);
-    if (portraits.naturalWidth) {
-      c.drawImage(portraits, 20, i ? 508 : 4, 450, 432, x, 85, 122, 117);
-    }
-    rect(x, 202, 122, 20, accent);
-    text(i ? "P  ›  LIZORZO" : "E  ›  RAMA", x + 61, 216, 13, ink);
-    text(style.name, x + 61, 239, 14, paper);
-    text("FUERTE   " + a.damage, x + 61, 255, 11, gold);
-    text("RECUP.   " + recovery + " f", x + 61, 269, 10, paper);
-    for (let j = 0; j < styles.length; j++)
-      rect(x + 36 + 18 * j, 278, 14, 3, pick === j ? accent : "#51495e");
+const crew = [
+  {
+    name: "RAMA",
+    alias: "DODO",
+    lines: ["Una serie más", "y vamos a bajonear."],
+    color: tones[0],
+  },
+  {
+    name: "LIZORZO",
+    alias: "EL DUEÑO DEL BEAT",
+    lines: ["Vos tirá la primera.", "Yo pongo el beat."],
+    color: tones[1],
+  },
+  {
+    name: "GASTY",
+    alias: "EL TORITO DE MATADEROS",
+    lines: ["¡Chicago, papá!", "Hoy se juega de local."],
+    color: "#6cea93",
+  },
+  {
+    name: "LLANOS",
+    alias: "CHICO BESTIA",
+    lines: ["Hoy no puedo, tengo", "el cumple de mi hermana."],
+    color: "#ff7878",
+  },
+];
+function roster() {
+  c.drawImage(scene, 0, 0);
+  rect(0, 0, 640, 360, "#0b071d9c");
+  c.save();
+  c.translate(80, -54);
+  c.scale(0.75, 0.75);
+  logo();
+  c.restore();
+  crew.forEach(({ name, alias, lines, color }, i) => {
+    const x = 12 + i * 155,
+      mid = x + 75;
+    rect(x, 93, 150, 194, ink);
+    rect(x, 93, 150, 3, color);
+    portrait(i < 2 ? portraits : guests, i % 2, x + 21, 96, 108);
+    rect(x, 194, 150, 24, color);
+    text(name, mid, 212, 19, ink);
+    text(alias, mid, 232, 10, color);
+    lines.forEach((s, j) => text(s, mid, 248 + 12 * j, 10, paper));
+    text(
+      i < 2
+        ? "J" +
+            (i + 1) +
+            " · " +
+            (i ? "P" : "E") +
+            " › " +
+            styles[picks[i]].name
+        : "PRÓXIMAMENTE",
+      mid,
+      279,
+      11,
+      i < 2 ? color : "#ad9fb5",
+    );
   });
-  rect(234, 265, 172, 39, ink);
-  text("LA ESQUINA", 320, 280, 14, gold);
-  text("E / P · Cambiá el estilo", 320, 296, 10, paper);
+  rect(0, 290, 640, 70, ink);
+  picks.forEach((pick, i) => {
+    const a = styles[pick].heavy;
+    text(
+      "FUERTE " + a.damage + " · RECUP. " + (a.total - a.start - a.live) + " f",
+      i ? 525 : 115,
+      316,
+      11,
+      tones[i],
+    );
+  });
+  rect(232, 298, 176, 29, gold);
+  text("ENTER  ▶  PELEAR", 320, 318, 15, ink);
+  text(
+    "E / P · ESTILO     " +
+      (practice ? "B · PRÁCTICA 100%" : "B · PROBAR DEFINITIVAS") +
+      "     M · " +
+      (muted ? "SIN SONIDO" : "SONIDO"),
+    320,
+    347,
+    11,
+  );
 }
 function paint() {
-  if (ready) c.drawImage(scene, 0, 0);
-  else arena(scene, clock);
+  if (!ready) arena(scene, clock);
   const win = game.champion;
   const mode = paused
     ? "Pausa"
@@ -246,15 +305,22 @@ function paint() {
     " · " +
     picks.map((i) => styles[i].name).join(" / ") +
     (muted ? " · Sin sonido" : "") +
+    (ready
+      ? " · " + crew.map((p) => p.name + " / " + p.alias).join(" · ")
+      : "") +
     (practice ? " · Práctica" : "");
   if (screen.getAttribute("aria-label") !== label)
     screen.setAttribute("aria-label", label);
+  if (ready) {
+    roster();
+    return;
+  }
   if (presentation && !paused) {
     versus(portraits, presentation, matchIndex);
     return;
   }
   if (win >= 0) {
-    summary(game, portraits, picks);
+    summary(game, portraits, picks, matchIndex);
     text(practice ? "B · PRÁCTICA" : "B · NORMAL", 540, 337, 11, gold);
     return;
   }
@@ -265,18 +331,7 @@ function paint() {
   game.p.forEach((p, i) => draw(p, i, ready ? clock : game.frame));
   hud();
   if (!ready) effects(game);
-  if (ready) logo();
-  if (ready) corner();
-  if (ready) {
-    rect(220, 312, 200, 22, ink);
-    text(
-      practice ? "B · PRÁCTICA  /  100%" : "B · PROBAR DEFINITIVAS",
-      320,
-      327,
-      12,
-      gold,
-    );
-  } else
+  if (!paused)
     game.p.forEach((p, i) => {
       const x = i ? 494 : 146;
       if (p.action === "u" && p.pose === "wind") {

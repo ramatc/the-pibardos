@@ -40,7 +40,7 @@ export function finisher(m: Match, img: HTMLImageElement) {
       "0x404",
       "npm run build",
       "exit(1)",
-      "deploy()",
+      "DODO",
       "FATAL",
       "// TODO",
     ];
@@ -136,7 +136,7 @@ export function finisher(m: Match, img: HTMLImageElement) {
   rect(0, 318, 640, 42, ink);
   rect(0, 318, 640 * (1 - t / 120), 3, col);
   text(
-    id ? "LIZORZO   /   EL PACIFISTA" : "RAMA   /   EL DESQUICIADO",
+    id ? "LIZORZO   /   EL DUEÑO DEL BEAT" : "RAMA   /   DODO",
     320,
     345,
     13,

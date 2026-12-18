@@ -5,7 +5,7 @@ const plaza = new Image();
 plaza.src = "data:image/png;base64,__LARRAP_PNG__";
 const banter = [
   ["Pensar que nos hicimos amigos acá.", "Acá se arreglan las cosas rapeando."],
-  ["Dale, ponete las pilas.", "No quiero pelear, amigo."],
+  ["¿Metemos una serie más?", "Dale, yo pongo el beat."],
   ["¿Una más y vamos a bajonear?", "Bueno, una sola pelea."],
 ];
 export function arena(fallback: HTMLCanvasElement, t: number) {
@@ -49,13 +49,20 @@ export function versus(img: HTMLImageElement, t: number, index: number) {
   text("VS", 320, 186, 48, gold);
   text("ENTER  ›  SALTAR", 320, 342, 12);
 }
-export function summary(m: Match, img: HTMLImageElement, picks: number[]) {
+export function summary(
+  m: Match,
+  img: HTMLImageElement,
+  picks: number[],
+  index: number,
+) {
   const win = m.champion;
   rect(0, 0, 640, 360, "#100d20ea");
   const side = win ? "LIZORZO" : "RAMA";
   text("VICTORIA DE " + side, 320, 37, 26, tones[win]);
   text(
-    win ? "“Yo estoy en otra, amigo.”" : "“Igual estaba jugando tranqui.”",
+    win
+      ? "“Te marqué el ritmo desde el primer round.”"
+      : "“¿Vamos a bajonear? Invita el que perdió.”",
     320,
     59,
     13,
@@ -87,9 +94,24 @@ export function summary(m: Match, img: HTMLImageElement, picks: number[]) {
     );
   }
   text("TIEMPO DE PELEA · " + Math.ceil(m.elapsed / 60) + " s", 320, 243, 12);
-  rect(211, 273, 218, 32, gold);
-  text("ENTER  ›  REVANCHA", 320, 295, 17, ink);
-  text("E / P · CAMBIAR ESTILO", 320, 334, 11);
+  text(
+    "GASTY  ›  ¿Otra, Chico Bestia? ¡Hoy juega el Torito!",
+    320,
+    265,
+    12,
+    "#6cea93",
+  );
+  text(
+    "LLANOS  ›  No puedo. Tengo el cumple de mi " +
+      (index % 2 ? "hermana." : "hermano."),
+    320,
+    281,
+    12,
+    "#ff7878",
+  );
+  rect(211, 292, 218, 30, gold);
+  text("ENTER  ›  REVANCHA", 320, 313, 17, ink);
+  text("E / P · CAMBIAR ESTILO", 320, 339, 11);
 }
 export function effects(m: Match) {
   if (m.wave) {

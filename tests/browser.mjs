@@ -14,6 +14,12 @@ try {
   page.on("pageerror", (e) => errors.push(e.message));
   await page.clock.install();
   await page.addInitScript(() => {
+    window.messages = new Set();
+    const print = CanvasRenderingContext2D.prototype.fillText;
+    CanvasRenderingContext2D.prototype.fillText = function (value, ...args) {
+      window.messages.add(value);
+      return print.call(this, value, ...args);
+    };
     const draw = CanvasRenderingContext2D.prototype.drawImage;
     window.atlasFrames = [];
     CanvasRenderingContext2D.prototype.drawImage = function (image, ...args) {
@@ -29,6 +35,25 @@ try {
   const press = (k) => page.keyboard.press(k);
   const wait = (n) => page.clock.runFor(n);
   const state = () => page.locator("canvas").getAttribute("aria-label");
+  await wait(100);
+  for (const trait of [
+    "DODO",
+    "Una serie más",
+    "y vamos a bajonear.",
+    "EL DUEÑO DEL BEAT",
+    "EL TORITO DE MATADEROS",
+    "CHICO BESTIA",
+    "¡Chicago, papá!",
+    "el cumple de mi hermana.",
+  ]) {
+    assert.ok(await page.evaluate((t) => window.messages.has(t), trait), trait);
+  }
+  for (const key of "gasty") await press(key);
+  await wait(50);
+  assert.doesNotMatch(
+    await state(),
+    /Inicio · J1 1000 · J2 1000 · EQUILIBRIO \/ EQUILIBRIO · EL TORITO/,
+  );
   await page.screenshot({
     path: resolve(process.env.TOOL_ROOT || ".", "open.png"),
   });
@@ -90,6 +115,13 @@ try {
   }
   console.log(await state());
   assert.match(await state(), /Ganó J1/);
+  assert.ok(
+    await page.evaluate(() =>
+      Array.from(window.messages).some((s) =>
+        s.includes("cumple de mi hermano."),
+      ),
+    ),
+  );
   await page.screenshot({
     path: resolve(process.env.TOOL_ROOT || ".", "results.png"),
   });
@@ -152,6 +184,22 @@ try {
   assert.match(await state(), /J1 740 · J2 740/);
   assert.deepEqual(errors, []);
   console.log("Both cinematics OK");
+  assert.ok(
+    await page.evaluate(
+      () =>
+        window.messages.has("RAMA   /   DODO") &&
+        !Array.from(window.messages).some((s) =>
+          /DESQUICIADO|DODO\.exe/i.test(s),
+        ),
+    ),
+  );
+  assert.ok(
+    await page.evaluate(
+      () =>
+        window.messages.has("LIZORZO   /   EL DUEÑO DEL BEAT") &&
+        !window.messages.has("LIZORZO   /   EL PACIFISTA"),
+    ),
+  );
 } finally {
   await browser.close();
 }
