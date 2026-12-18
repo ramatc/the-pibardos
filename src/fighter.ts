@@ -41,6 +41,9 @@ const frames: Frame[][] = [
 function frameFor(p: Fighter, t: number) {
   switch (p.pose) {
     case "active":
+      if (p.action === "rush" || p.action === "rhythm")
+        return Math.floor(p.age / 4) % 2 ? 4 : 5;
+      if (p.action === "sound" || p.action === "bass") return 11;
       return p.action === "low"
         ? 6
         : p.action === "air"
@@ -65,6 +68,8 @@ function frameFor(p: Fighter, t: number) {
     case "walk":
       return p.holding ? 8 : Math.floor(t / 7) % 2;
     case "wind":
+      if (p.action === "evade") return 10;
+      if (p.action === "upper") return 3;
       return p.y ? 2 : p.low ? 3 : 8;
     case "recover":
       return p.y ? 2 : p.low ? 3 : 0;
@@ -88,7 +93,20 @@ export function draw(p: Fighter, i: number, t: number) {
   const sy = (i ? 0.36 : 0.35) + bob / h;
   let sx = i ? 0.312 : 0.31;
   if (p.pose === "active") {
-    const reach = { f: 48, g: 56, h: 62, low: 52, air: 50, t: 40 }[p.action!];
+    const reach = {
+      f: 48,
+      g: 56,
+      h: 62,
+      low: 52,
+      air: 50,
+      t: 40,
+      evade: 56,
+      upper: 58,
+      rush: 53,
+      sound: 58,
+      rhythm: 55,
+      bass: 63,
+    }[p.action!];
     sx = reach / (right - pivot - 6);
   }
   c.save();
@@ -97,6 +115,11 @@ export function draw(p: Fighter, i: number, t: number) {
   for (let j = -5; j < 6; j++)
     rect(-37 + Math.abs(j) * 3, j, 74 - 6 * Math.abs(j), 1, "#150e27ad");
   c.translate(0, y - 311);
+  if (p.action === "upper" && p.pose === "active") c.translate(0, -16);
+  if (p.action === "evade" && p.pose === "wind") {
+    c.globalAlpha = 0.52;
+    c.translate(-14, 0);
+  }
   if (p.pose === "down") {
     c.translate(52, -31);
     c.rotate(-Math.PI / 2);

@@ -118,3 +118,75 @@ test("J2 independently chooses power without changing a light strike", () => {
   run(m, 10, "f");
   assert.equal(m.p[1].hp, 955);
 });
+test("Error 404 slips an incoming attack and counters only on a dodge", () => {
+  const m = pair();
+  run(m, 28, "e", "f");
+  assert.deepEqual(
+    m.p.map((p) => p.hp),
+    [1000, 914],
+  );
+  assert.equal(run(pair(), 28, "e")[1].hp, 1000);
+});
+test("PR del día launches and cannot be repeated during cooldown", () => {
+  const m = pair();
+  run(m, 14, "se");
+  assert.ok(m.p[1].vy > 0);
+  assert.equal(m.p[1].hp, 866);
+  run(m, 40);
+  run(m, 1, "se");
+  assert.equal(m.p[0].action, null);
+});
+test("Overclock and Freestyle chain exactly three hits", () => {
+  for (const side of [0, 1]) {
+    const m = pair();
+    run(m, 60, side ? "" : "de", side ? "ae" : "");
+    assert.equal(m.stats[side].best, 3);
+    assert.equal(m.stats[side].specials, 1);
+  }
+});
+test("Onda sonora travels, can miss or be blocked, and only hits once", () => {
+  for (const [input, hp] of [
+    ["", 910],
+    ["d", 1000],
+    ["w", 1000],
+  ]) {
+    const m = pair(165);
+    run(m, 14, "", "e");
+    assert.equal(m.p[0].hp, 1000);
+    run(m, 60, input === "d" ? "a" : input);
+    assert.equal(m.p[0].hp, hp);
+  }
+});
+test("Bass drop pushes away at short range", () => {
+  const m = pair();
+  run(m, 18, "", "se");
+  assert.ok(m.p[0].x <= 238);
+  assert.equal(m.p[0].hp, 900);
+});
+test("Rama gains temporary rage and Lizorzo earns a single boosted counter", () => {
+  const m = pair();
+  m.p[0].charge = 290;
+  run(m, 10, "", "f");
+  assert.ok(m.p[0].buff > 0);
+  run(m, 260);
+  assert.equal(m.p[0].buff, 0);
+  const n = pair();
+  for (let i = 0; i < 2; i++) {
+    n.p[1].x = 343;
+    run(n, 8, "f", "d");
+    run(n, 18);
+  }
+  assert.ok(n.p[1].buff > 0);
+  run(n, 10, "", "f");
+  assert.equal(n.p[0].hp, 946);
+  assert.equal(n.p[1].buff, 0);
+});
+test("round keeps statistics but clears projectiles, passives and cooldowns", () => {
+  const m = pair();
+  run(m, 16, "se");
+  m.left = 1;
+  run(m, 120);
+  assert.equal(m.stats[0].damage, 134);
+  assert.equal(m.p[0].cool, 0);
+  assert.equal(m.wave, null);
+});

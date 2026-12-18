@@ -38,3 +38,15 @@ Valores propuestos, no balance probado. Tiempos en pasos; alcance desde el borde
 Probar cancelación de ligero a medio y de medio a fuerte en los primeros tres pasos de recuperación solo al acertar. Daño sucesivo al 100/85/70/55/40 %, redondeado hacia abajo. Quinto impacto causa derribo; reiniciar cadena al recuperar control. Bloqueo básico sin daño, +3 energía. Medir si un fuerte fallido deja tiempo para responder con un medio.
 
 Desde Fase 2: energía limitada a 0–100. Especial neutro, adelante o abajo; enfriamiento por habilidad. La definitiva gasta 100 al iniciarse, anuncia su alcance y puede fallar. Solo un acierto dispara la escena y una única transacción de daño; los impactos audiovisuales no la repiten. Verificar devolución del control incluso al terminar el round.
+
+## Larrap · Especiales
+
+Durante el combate, E (Rama) y P (Lizorzo) activan un especial en el suelo. Reutilización compartida: 120 pasos de simulación por jugador. No consumen la energía reservada para las definitivas.
+
+| Dirección | Rama | Lizorzo |
+|---|---|---|
+| Neutra | Error 404: esquiva por 12 pasos y responde si el rival está cerca | Onda sonora: proyectil bloqueable que se puede saltar |
+| Hacia el rival | Overclock: tres impactos rápidos | Freestyle: tres impactos rítmicos |
+| Abajo | PR del día: golpe que levanta | Bass Drop: empuja y recupera espacio |
+
+Me saqué: al recibir 300 de daño, Rama obtiene +15 % durante 240 pasos. No vuelve a cargar hasta 540 pasos desde la activación. Yo ya no estoy para estas cosas: dos bloqueos en 150 pasos sin recibir daño dan a Lizorzo 120 pasos para conectar un golpe con +20 %. Los tiempos excluyen pausas, presentaciones y congelaciones de impacto.
