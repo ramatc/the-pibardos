@@ -106,6 +106,7 @@ export function draw(p: Fighter, i: number, t: number) {
       sound: 58,
       rhythm: 55,
       bass: 63,
+      gank:57,tilt:54,push:56,shift:63,flash:56,tap:66,
       u: 73,
     }[p.action!];
     sx = reach / (right - pivot - 6);

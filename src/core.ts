@@ -36,6 +36,12 @@ export const attacks = {
   rush: move(7, 15, 19, 48, 12, 9, 44, 4, 4, 70),
   sound: move(14, 2, 20, 90, 17, 10, 0, 17, 9, 62),
   rhythm: move(9, 19, 16, 45, 14, 10, 50, 5, 4, 75),
+  gank: move(10, 5, 21, 90, 15, 9, 38, 10, 8, 67),
+  tilt: move(7, 15, 21, 44, 13, 8, 37, 4, 4, 69),
+  push: move(15, 3, 23, 100, 17, 11, 0, 38, 9, 55),
+  shift: move(18, 5, 28, 150, 24, 12, 42, 30, 13, 65),
+  flash: move(9, 4, 17, 68, 15, 8, 46, 12, 7, 72),
+  tap: move(12, 4, 23, 135, 21, 10, 50, 24, 10, 73),
   bass: move(10, 5, 25, 100, 18, 13, 76, 65, 10, 55),
   u: move(22, 4, 32, 260, 30, 16, 53, 42, 0, 68),
 };
@@ -46,22 +52,24 @@ export const specials = {
   sound: "ONDA SONORA",
   rhythm: "FREESTYLE",
   bass: "BASS DROP",
+  gank: "GANK",
+  tilt: "TILT",
+  push: "PUSH A PRODUCCIÓN",
+  shift: "TURNO TARDE",
+  flash: "FLASH",
+  tap: "ONE TAP",
 };
 function specialKey(p: Fighter, s: string) {
   const forward =
     s.includes(p.face === 1 ? "d" : "a") &&
     !s.includes(p.face === 1 ? "a" : "d");
-  return p.id === 0
-    ? s.includes("s")
-      ? "upper"
-      : forward
-        ? "rush"
-        : "evade"
-    : s.includes("s")
-      ? "bass"
-      : forward
-        ? "rhythm"
-        : "sound";
+  const kits = [
+    ["evade", "rush", "upper"],
+    ["sound", "rhythm", "bass"],
+    ["gank", "tilt", "push"],
+    ["shift", "flash", "tap"],
+  ] as const;
+  return kits[p.kind][s.includes("s") ? 2 : forward ? 1 : 0];
 }
 type Key = keyof typeof attacks;
 export const styles = [
@@ -69,10 +77,13 @@ export const styles = [
   { name: "POTENCIA", heavy: { ...attacks.h, damage: 145, total: 49 } },
   { name: "VELOCIDAD", heavy: { ...attacks.h, damage: 95, total: 33 } },
 ];
-function fighter(i: number, style: number) {
+function fighter(i: number, style: number, kind: number) {
   return {
     style: styles[style] ? style : 0,
     id: i,
+    kind,
+    guardAge: 0,
+    mirror: false,
     cool: 0,
     buff: 0,
     charge: 0,
@@ -107,8 +118,9 @@ export type Fighter = ReturnType<typeof fighter>;
 function strike(p: Fighter, key: Key) {
   return key === "h" ? styles[p.style].heavy : attacks[key];
 }
-export function duel(picks: number[] = [0, 0], full = false) {
-  const p = [fighter(0, picks[0]), fighter(1, picks[1])];
+export function duel(picks: number[] = [0, 0], full = false, lineup = [0, 1]) {
+  const p = [fighter(0, picks[0], lineup[0]), fighter(1, picks[1], lineup[1])];
+  p[1].mirror = lineup[0] === lineup[1];
   if (full) for (const f of p) f.power = 100;
   return {
     p,
@@ -116,7 +128,12 @@ export function duel(picks: number[] = [0, 0], full = false) {
     cinema: null as null | { id: number; t: number },
     stats: [0, 1].map(() => ({ damage: 0, best: 0, specials: 0 })),
     elapsed: 0,
-    wave: null as null | { x: number; dir: number },
+    waves: [null, null] as (null | {
+      x: number;
+      dir: number;
+      kind: "sound" | "push";
+      origin: number;
+    })[],
     left: 5400,
     wins: [0, 0],
     champion: -1,
@@ -178,8 +195,16 @@ function advance(p: Fighter, s: string, buffer: number) {
   if (p.action) {
     const a = strike(p, p.action);
     p.age++;
+    if (p.action === "gank" && p.age <= 10) p.x += p.face * 8;
     if (
-      (p.action === "rush" && [14, 21].includes(p.age)) ||
+      (p.action === "evade" || p.action === "tap") &&
+      p.age === 12 &&
+      !p.evaded
+    )
+      p.used = true;
+    if (
+      ((p.action === "rush" || p.action === "tilt") &&
+        [14, 21].includes(p.age)) ||
       (p.action === "rhythm" && [18, 27].includes(p.age))
     )
       p.used = false;
@@ -196,6 +221,7 @@ function advance(p: Fighter, s: string, buffer: number) {
       return;
     }
   }
+  const guarding = p.holding;
   p.holding = false;
   p.low = false;
   if (!p.dash && !p.y && dash) {
@@ -229,7 +255,10 @@ function advance(p: Fighter, s: string, buffer: number) {
   }
   p.low = !p.y && down;
   p.holding = !p.y && dx === -p.face;
-  if (!p.low) p.x += dx * (p.holding ? 1.15 : 2.75);
+  p.guardAge = p.holding ? (guarding ? p.guardAge + 1 : 1) : 0;
+  if (!p.low)
+    p.x +=
+      dx * (p.holding ? 1.15 : p.kind === 3 ? 2.3 : p.kind === 2 ? 2.95 : 2.75);
   p.pose = p.y ? "jump" : p.low ? "crouch" : dx ? "walk" : "idle";
 }
 function separate([a, b]: Fighter[]) {
@@ -243,21 +272,22 @@ function separate([a, b]: Fighter[]) {
   if (!l.action) l.face = 1;
   if (!r.action) r.face = -1;
 }
-function contact(p: Fighter, q: Fighter, wave: Match["wave"] = null) {
-  const k = wave ? "sound" : p.action;
+function contact(p: Fighter, q: Fighter, wave: Match["waves"][number] = null) {
+  const k = wave?.kind ?? p.action;
   if (
     !k ||
     (!wave &&
       (p.pose !== "active" ||
         p.used ||
         k === "sound" ||
-        (k === "evade" && !p.evaded))) ||
+        k === "push" ||
+        ((k === "evade" || k === "tap") && !p.evaded))) ||
     ["down", "rise"].includes(q.pose)
   )
     return;
   if (
     !wave &&
-    ((k === "rush" && (p.age - 7) % 7 > 1) ||
+    (((k === "rush" || k === "tilt") && (p.age - 7) % 7 > 1) ||
       (k === "rhythm" && (p.age - 9) % 9 > 1))
   )
     return;
@@ -286,12 +316,13 @@ function contact(p: Fighter, q: Fighter, wave: Match["wave"] = null) {
     counter,
     wave,
     direction: wave?.dir ?? p.face,
-    dodge: q.action === "evade" && q.age < 12,
+    dodge:
+      (q.action === "evade" || (q.action === "tap" && k !== "t")) && q.age < 12,
   };
 }
 function resolve(m: Match, h: NonNullable<ReturnType<typeof contact>>) {
   const { p, q, k, a, blocked, counter } = h;
-  if (h.wave) m.wave = null;
+  if (h.wave) m.waves[p.id] = null;
   else {
     p.used = true;
     p.landed = !blocked && !h.dodge;
@@ -307,12 +338,16 @@ function resolve(m: Match, h: NonNullable<ReturnType<typeof contact>>) {
   q.flash = 12;
   q.x += h.direction * a.push;
   if (blocked) {
-    if (q.id === 1 && !q.buff) {
+    if (q.kind === 1 && !q.buff) {
       q.rest = 150;
       if (++q.charge >= 2) {
         q.buff = 120;
         q.charge = 0;
       }
+    }
+    if (q.kind === 3 && q.guardAge > 0 && q.guardAge <= 4) {
+      q.buff = 90;
+      q.guardAge = 5;
     }
     q.lock = a.guard;
     q.pose = "block";
@@ -322,8 +357,20 @@ function resolve(m: Match, h: NonNullable<ReturnType<typeof contact>>) {
     q.holding = false;
     q.chain++;
     const before = q.hp;
-    const percent = p.buff ? (p.id ? 120 : 115) : 100;
-    if (p.id === 1) p.buff = 0;
+    const percent =
+      p.kind === 2
+        ? 100 + 4 * p.charge
+        : p.buff
+          ? p.kind === 0
+            ? 115
+            : 120
+          : 100;
+    if (p.kind === 2) {
+      p.charge = Math.min(3, p.charge + 1);
+      p.rest = 120;
+    }
+    if (p.kind === 1 || p.kind === 3) p.buff = 0;
+    if (k === "flash") p.x -= h.direction * 48;
     q.hp = Math.max(
       0,
       q.hp -
@@ -342,14 +389,17 @@ function resolve(m: Match, h: NonNullable<ReturnType<typeof contact>>) {
       p.scored = true;
     }
     if (k === "upper") q.vy = 7;
-    if (!q.id && !q.rest) {
+    if (!q.kind && !q.rest) {
       q.charge += before - q.hp;
       if (q.charge >= 300) {
         q.buff = 240;
         q.rest = 540;
         q.charge = 0;
       }
-    } else if (q.id) q.charge = 0;
+    } else if (q.kind) {
+      q.charge = 0;
+      if (q.kind === 3) q.buff = 0;
+    }
     p.power = Math.min(100, p.power + a.gain);
     const down = k === "u" || k === "t" || q.chain >= 5 || !q.hp;
     q.pose = down ? "down" : "hurt";
@@ -381,6 +431,7 @@ export function step(m: Match, inputs: string[], buffer = 5) {
         duel(
           m.p.map((p) => p.style),
           m.full,
+          m.p.map((p) => p.kind),
         ),
         {
           wins: m.wins,
@@ -423,13 +474,23 @@ export function step(m: Match, inputs: string[], buffer = 5) {
   advance(a, inputs[0], buffer);
   advance(b, inputs[1], buffer);
   separate(m.p);
-  if (b.action === "sound" && b.age === attacks.sound.start)
-    m.wave = { x: b.x + b.face * 27, dir: b.face };
-  if (m.wave) {
-    m.wave.x += m.wave.dir * 7;
-    if (m.wave.x < -20 || m.wave.x > 660) m.wave = null;
-  }
-  const shot = m.wave ? contact(b, a, m.wave) : undefined;
+  const shots = m.p.map((p, i) => {
+    const k = p.action;
+    if ((k === "sound" || k === "push") && p.age === attacks[k].start)
+      m.waves[i] = { x: p.x + p.face * 27, dir: p.face, kind: k, origin: p.x };
+    const wave = m.waves[i];
+    if (!wave) return;
+    wave.x += wave.dir * (wave.kind === "push" ? 9 : 7);
+    if (
+      wave.x < -20 ||
+      wave.x > 660 ||
+      (wave.kind === "push" && Math.abs(wave.x - wave.origin) > 204)
+    ) {
+      m.waves[i] = null;
+      return;
+    }
+    return contact(p, m.p[1 - i], wave);
+  });
   const one = contact(a, b),
     two = contact(b, a);
   if (one?.k === "t" && two?.k === "t") {
@@ -440,7 +501,7 @@ export function step(m: Match, inputs: string[], buffer = 5) {
     if (one && !(two && one.k === "t")) resolve(m, one);
     if (two && !(one && two.k === "t")) resolve(m, two);
   }
-  if (shot) resolve(m, shot);
+  for (const shot of shots) if (shot) resolve(m, shot);
   separate(m.p);
   m.left--;
   if (!m.cinema) checkRound(m);

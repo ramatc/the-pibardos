@@ -188,7 +188,7 @@ test("round keeps statistics but clears projectiles, passives and cooldowns", ()
   run(m, 120);
   assert.equal(m.stats[0].damage, 134);
   assert.equal(m.p[0].cool, 0);
-  assert.equal(m.wave, null);
+  assert.deepEqual(m.waves, [null, null]);
 });
 test("ultimate requires 100, commits on startup, and can miss, be blocked or interrupted", () => {
   const poor = pair();
@@ -264,4 +264,105 @@ test("normal play builds capped meter on damage received as well as on hit", () 
     m.p.map((p) => p.power),
     [12, 12],
   );
+});
+function rosterPair(ids, gap = 43, full = false) {
+  const m = duel([0, 0], full, ids);
+  m.p[0].x = 300;
+  m.p[1].x = 300 + gap;
+  return m;
+}
+test("all 16 lineups survive round resets and both finishers resolve by slot", () => {
+  for (let i = 0; i < 4; i++)
+    for (let j = 0; j < 4; j++)
+      for (const side of [0, 1]) {
+        const m = rosterPair([i, j], 43, true);
+        run(m, 23, side ? "" : "u", side ? "u" : "");
+        assert.equal(m.cinema.id, side);
+        assert.equal(m.stats[side].damage, 260);
+        run(m, 160);
+        m.left = 1;
+        run(m, 109);
+        assert.deepEqual(
+          m.p.map((p) => p.kind),
+          [i, j],
+        );
+      }
+});
+test("each special follows its character on either side", () => {
+  const kits = [
+    ["evade", "rush", "upper"],
+    ["sound", "rhythm", "bass"],
+    ["gank", "tilt", "push"],
+    ["shift", "flash", "tap"],
+  ];
+  kits.forEach((kit, id) =>
+    kit.forEach((name, k) =>
+      [0, 1].forEach((side) => {
+        const m = rosterPair([id, id]);
+        const move = ["e", side ? "ae" : "de", "se"][k];
+        run(m, 1, side ? "" : move, side ? move : "");
+        assert.equal(m.p[side].action, name);
+      }),
+    ),
+  );
+});
+test("both Lizorzos can fire at once", () => {
+  const m = rosterPair([1, 1], 170);
+  run(m, 52, "e", "e");
+  assert.deepEqual(
+    m.p.map((p) => p.hp),
+    [910, 910],
+  );
+});
+test("Gank closes distance, Tilt builds a bounded streak, Push reaches beyond melee", () => {
+  const m = rosterPair([2, 3], 125);
+  run(m, 22, "e");
+  assert.ok(m.p[1].hp < 1000);
+  const n = rosterPair([2, 3]);
+  run(n, 50, "de");
+  assert.equal(n.p[0].charge, 3);
+  assert.equal(n.stats[0].best, 3);
+  run(n, 140);
+  assert.equal(n.p[0].charge, 0);
+  const p = rosterPair([2, 3], 162);
+  run(p, 40, "se");
+  assert.equal(p.p[1].hp, 900);
+  const r = rosterPair([2, 3]);
+  run(r, 19, "f");
+  run(r, 14, "", "g");
+  assert.equal(r.p[0].charge, 0);
+});
+test("Llanos has a deliberate strike, Flash repositions only on hit and One Tap needs a trigger", () => {
+  const m = rosterPair([2, 3]);
+  run(m, 17, "", "e");
+  assert.equal(m.p[0].hp, 1000);
+  run(m, 4);
+  assert.equal(m.p[0].hp, 850);
+  const n = rosterPair([2, 3]);
+  run(n, 20, "", "ae");
+  assert.ok(n.p[1].x > 365);
+  const miss = rosterPair([2, 3], 150);
+  run(miss, 20, "", "ae");
+  assert.equal(miss.p[1].x, 450);
+  const p = rosterPair([2, 3]);
+  run(p, 26, "f", "se");
+  assert.deepEqual(
+    p.p.map((p) => p.hp),
+    [865, 1000],
+  );
+  assert.equal(run(rosterPair([2, 3]), 25, "", "se")[0].hp, 1000);
+});
+test("Llanos rewards precise guard only", () => {
+  const m = rosterPair([3, 0]);
+  run(m, 4, "", "f");
+  run(m, 3, "a", "f");
+  assert.ok(m.p[0].buff > 0);
+  run(m, 13);
+  run(m, 10, "f");
+  assert.equal(m.p[1].hp, 946);
+  assert.equal(m.p[0].buff, 0);
+  const n = rosterPair([3, 0]);
+  run(n, 9, "sa", "");
+  run(n, 10, "sa", "f");
+  assert.equal(n.p[0].buff, 0);
 });

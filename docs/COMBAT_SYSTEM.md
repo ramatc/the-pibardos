@@ -55,3 +55,9 @@ Me saqué: al recibir 300 de daño, Rama obtiene +15 % durante 240 pasos. No vue
 Rama: Y, El último deploy. Lizorzo: L, 925 — Volvió el viejo Lizorzo. Un intento desde el suelo consume 100 al comenzar. Se gana también un punto por cada diez de daño recibido en un impacto no definitivo, redondeando hacia abajo. B antes de jugar o en resultados permite probar con 100 iniciales cada round.
 
 Preparación 22 pasos, actividad 4, recuperación 32. Distancia entre centros menor a 93 píxeles. Bloqueable, interrumpible y evitable. Daño base 260 con escalado habitual, aplicado una vez. Solo al conectar se detiene la simulación durante 120 pasos de presentación y se difiere el resultado. Si ambas conectan a la vez se intercambia daño sin cinemática. Una revancha conserva la opción B.
+
+## Reglas del plantel
+Cada lado elige luchador independientemente del estilo. Los proyectiles se registran por lado, incluso en duelos espejo. La selección persiste al cambiar de round.
+
+- Gasty: Gank recorre hasta 80 px antes del impacto. Tilt encadena tres golpes. Push a producción emite una onda de hasta 204 px. Cada acierto suma 4 % al próximo daño hasta tres cargas. Recibir daño o pasar 120 pasos sin acertar reinicia la racha.
+- Llanos: Turno tarde tiene 18 pasos de preparación y 150 de daño base. Flash aleja a Llanos si conecta. One Tap responde a un golpe recibido en los primeros 12 pasos, no a un agarre. Bloquear durante los cuatro primeros pasos de guardia potencia el siguiente acierto un 20 % durante 90 pasos.

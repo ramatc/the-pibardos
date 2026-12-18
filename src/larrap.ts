@@ -114,8 +114,13 @@ export function summary(
   text("E / P · CAMBIAR ESTILO", 320, 339, 11);
 }
 export function effects(m: Match) {
-  if (m.wave) {
-    const { x, dir } = m.wave;
+  for(const wave of m.waves){
+    if(!wave)continue
+    const {x,dir}=wave
+    if(wave.kind==="push"){
+      for(let j=0;j<7;j++)rect(x-dir*(j%3)*6,228+j*8,12,6,"#58f599")
+      continue
+    }
     for (let k = 0; k < 4; k++) {
       c.strokeStyle = k ? tones[1] : paper;
       c.lineWidth = 3;
