@@ -1,0 +1,10 @@
+{
+  "name": "the-pibardos",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test tests/duel.mjs",
+    "build": "node build.mjs",
+    "typecheck": "tsc --noEmit"
+  }
+}
