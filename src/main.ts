@@ -13,9 +13,22 @@ import { draw, tones } from "./fighter.ts";
 import { duel, step, styles, kits, specials } from "./core.ts";
 import { arena, venues, venueStrip } from "./venues.ts";
 let venue = 0;
-import { versus, summary, effects, portrait } from "./larrap.ts";
+import { versus, summary, effects, portrait, statusBars } from "./larrap.ts";
 import { sound, beat, unlock, muted, toggleAudio } from "./audio.ts";
 import { finisher, stinger, titles } from "./finish.ts";
+import { spectators } from "./mascots.ts";
+import {
+  resetShow,
+  updateShow,
+  camera,
+  showImpact,
+  streaks,
+  sparks,
+  healthTrail,
+  impactBadges,
+  roundCard,
+  curtain,
+} from "./polish.ts";
 let practice = false;
 let presentation = 0,
   matchIndex = -1;
@@ -146,6 +159,7 @@ function showCup() {
   );
 }
 function resetLab() {
+  resetShow();
   game = duel(picks, energy, chosen);
   bots = [createBot(), createBot()];
   historyKeys = [];
@@ -239,6 +253,7 @@ function mapInputs(inputs: string[], pads: (Gamepad | undefined)[]) {
 function trainingHud() {
   if (boxes) {
     c.save();
+    camera();
     c.lineWidth = 1;
     for (const p of game.p) {
       const floor = 311 - p.y;
@@ -401,6 +416,7 @@ function enter() {
     }
     bots = [createBot(), createBot()];
     presentation = 240;
+    resetShow();
     matchIndex++;
     sound(220, 660, 0.24);
     game = duel(picks, practice, chosen);
@@ -528,6 +544,8 @@ function tick() {
     return;
   }
   if (intro) {
+    if (intro === 75) sound(740, 732, 0.32, 0.063, "triangle");
+    if (intro === 24) sound(988, 960, 0.41, 0.068, "triangle");
     intro--;
     taps.clear();
     return;
@@ -541,7 +559,10 @@ function tick() {
   mapInputs(inputs, pads);
   const wait = game.wait;
   const previousStop = game.stop;
+  const health = [game.p[0].hp, game.p[1].hp];
   step(game, inputs);
+  updateShow(game);
+  if (!wait && !previousStop) showImpact(game, health);
   if (mode === 3) {
     for (const p of game.p) {
       if (infinite) p.hp = 1000;
@@ -553,10 +574,9 @@ function tick() {
     return;
   }
   if (!wait && !previousStop) {
-    if (game.wait) sound(440, 42, 0.7, 0.15, "triangle");
-    else if (game.stop) {
-      const block = game.p.some((p) => p.pose === "block" && p.flash === 12);
-      sound(block ? 620 : 180, block ? 350 : 38, 0.14, 0.14, "triangle");
+    if (game.wait) {
+      sound(440, 42, 0.7, 0.15, "triangle");
+      sound(98, 36, 0.84, 0.12);
     }
     for (const p of game.p)
       if (p.cool === 120)
@@ -569,6 +589,7 @@ function tick() {
         );
   }
   if (wait && !game.wait) {
+    resetShow();
     intro = 75;
     clear();
   }
@@ -593,6 +614,7 @@ function hud() {
     text(String(p.hp), x + 257, 22, 13, paper, "right");
     rect(x, 28, 257, 12, "#483748");
     const w = (257 * p.hp) / 1000;
+    healthTrail(i, x, p.hp);
     rect(x + (i ? 257 - w : 0), 28, w, 12, col);
     rect(x + (i ? 257 - w : 0), 28, w, 3, "#ffffff88");
     for (let j = 1; j < 10; j++) rect(x + 25.7 * j, 28, 1, 12, "#17142380");
@@ -689,7 +711,16 @@ function paint() {
     nav.dataset.locked = String(locked);
     nav.querySelectorAll("button").forEach((b) => (b.disabled = locked));
   }
-  arena(scene, prefs.motion ? 0 : clock, venue, chosen);
+  const live = !ready && !presentation && game.champion < 0;
+  const sceneTime = prefs.motion ? 0 : clock;
+  if (!game.cinema || paused) {
+    c.save();
+    if (live) camera();
+    arena(scene, sceneTime, venue, chosen);
+    if (live)
+      spectators(prefs.motion ? 0 : game.elapsed, venue, chosen.includes(1));
+    c.restore();
+  }
   const win = game.champion;
   const statusLabel = paused
     ? "Pausa"
@@ -737,6 +768,7 @@ function paint() {
   }
   if (presentation && !paused) {
     versus(chosen, presentation, matchIndex, venue);
+    curtain(presentation - 228, gold);
     return;
   }
   if (win >= 0) {
@@ -748,26 +780,34 @@ function paint() {
     text(practice ? "B · PRÁCTICA" : "B · NORMAL", 540, 337, 11, gold);
     return;
   }
-  if (game.cinema && !paused && !prefs.motion && !prefs.flashes) {
-    finisher(game);
+  if (game.cinema && !paused) {
+    finisher(game, !!prefs.motion || !!prefs.flashes);
     return;
   }
   c.save();
+  if (live) camera();
   if (!prefs.motion && prefs.shake && game.stop && !paused)
     c.translate((clock % 2 ? 1 : -1) * prefs.shake, 0);
+  streaks(game);
   game.p.forEach((p, i) =>
     draw(prefs.flashes ? { ...p, flash: 0 } : p, i, game.frame),
   );
+  sparks();
+  effects(game, !!prefs.flashes, !!prefs.motion);
   c.restore();
-  hud();
-  if (!prefs.flashes) effects(game);
   if (mode === 3 && !paused) trainingHud();
+  hud();
+  statusBars(game);
+  if (!paused) impactBadges();
+  c.save();
+  if (live) camera();
   if (chosen[0] === chosen[1])
     game.p.forEach((p, i) => {
       const y = Math.max(86, 150 - p.y);
       rect(p.x - 12, y - 12, 24, 15, i ? gold : paper);
       text(i ? "J2" : "J1", p.x, y, 11, ink);
     });
+  c.restore();
   if (!paused)
     game.p.forEach((p, i) => {
       const x = i ? 494 : 146;
@@ -795,8 +835,8 @@ function paint() {
     : game.result ||
       (intro > 24 ? "ROUND " + game.round : intro ? "¡PELEÁ!" : "");
   if (title && !paused) {
-    rect(178, 90, 284, 48, ink);
-    text(title, 320, 124, 30, gold);
+    roundCard(title, game.result ? 0 : intro);
+    if (intro) curtain(intro - 67, gold);
   }
   if (paused) {
     rect(0, 70, 640, 275, "#100e20f2");

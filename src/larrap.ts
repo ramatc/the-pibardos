@@ -82,7 +82,7 @@ export function summary(m: Match, picks: number[], index: number) {
   text("ENTER  ›  REVANCHA", 320, 313, 17, ink);
   text("C · LUCHADORES    E / P · ESTILO", 320, 339, 11);
 }
-export function effects(m: Match) {
+export function effects(m: Match, reduceFlash: boolean, reduceMotion: boolean) {
   for (const wave of m.waves) {
     if (!wave) continue;
     const { x, dir } = wave;
@@ -99,7 +99,7 @@ export function effects(m: Match) {
       c.stroke();
     }
   }
-  m.p.forEach((p, i) => {
+  m.p.forEach((p) => {
     const col = tones[p.kind];
     const name =
       p.action && p.action in specials
@@ -110,7 +110,7 @@ export function effects(m: Match) {
       const yy = Math.max(80, 151 - p.y);
       rect(mid - 64, yy - 14, 128, 19, ink);
       text(name, mid, yy, 12, col);
-      if (p.pose === "active") {
+      if (p.pose === "active" && !reduceFlash && !reduceMotion) {
         const cx = p.x + p.face * 48;
         if (p.action === "sound") {
           rect(cx - 3, 222, 6, 22, ink);
@@ -133,7 +133,7 @@ export function effects(m: Match) {
         }
       }
     }
-    if (p.buff)
+    if (p.buff && !reduceFlash && !reduceMotion)
       for (let n = 0; n < 15; n++)
         rect(
           p.x + Math.sin(n * 5) * 36,
@@ -142,6 +142,11 @@ export function effects(m: Match) {
           5,
           col,
         );
+  });
+}
+export function statusBars(m: Match) {
+  m.p.forEach((p, i) => {
+    const col = tones[p.kind];
     const x = i ? 365 : 18;
     const label =
       p.kind === 2

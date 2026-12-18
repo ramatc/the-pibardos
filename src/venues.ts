@@ -63,6 +63,10 @@ export function faceoff(ids: number[], index: number, venue: number) {
   }
   return exchange(ids, index);
 }
+const scaledStage = document.createElement("canvas");
+scaledStage.width = 640;
+scaledStage.height = 360;
+let cachedVenue = -1;
 export function arena(
   fallback: HTMLCanvasElement,
   t: number,
@@ -70,8 +74,17 @@ export function arena(
   ids: number[],
 ) {
   const image = venues[venue].image;
-  c.drawImage(image.naturalWidth ? image : fallback, 0, 0, 640, 360);
-  if (!image.naturalWidth) return;
+  if (!image.naturalWidth) {
+    c.drawImage(fallback, 0, 0);
+    return;
+  }
+  if (cachedVenue !== venue) {
+    const surface = scaledStage.getContext("2d")!;
+    surface.imageSmoothingEnabled = c.imageSmoothingEnabled;
+    surface.drawImage(image, 0, 0, 640, 360);
+    cachedVenue = venue;
+  }
+  c.drawImage(scaledStage, 0, 0);
   switch (venue) {
     case 1:
       for (let i = 0; i < 12; i++) {

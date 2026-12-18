@@ -30,20 +30,24 @@ export function stinger(id: number, t: number) {
     sound(id ? 160 : 420, id ? 38 : 140, 0.16, 0.11, id ? "sine" : "triangle");
   if (t === 78) sound(id ? 124 : 300, 32, 0.65, 0.2, id ? "sine" : "sawtooth");
 }
-export function finisher(m: Match) {
+export function finisher(m: Match, still: boolean) {
   if (!m.cinema) return;
   const { id: side, t } = m.cinema,
     id = m.p[side].kind,
     col = tones[id],
     rival = 1 - side;
   const hit = t >= 78;
-  rect(
-    0,
-    0,
-    640,
-    360,
-    ["#24083bef", "#041432ef", "#03261df5", "#311415f5"][id],
-  );
+  if (still) {
+    rect(0, 0, 640, 360, ink);
+    rect(32, 59, 242, 242, col);
+    portrait(panels[id >> 1], id % 2, 35, 62, 236);
+    text(crew[id].name, 452, 132, 34, col);
+    text(crew[id].alias, 452, 160, 15, paper);
+    text("DEFINITIVA", 452, 220, 16, gold);
+    text(titles[id], 320, 337, 22, paper);
+    return;
+  }
+  rect(0, 0, 640, 360, ["#24083b", "#041432", "#03261d", "#311415"][id]);
   if (id === 2) {
     for (let j = 0; j < 10; j++) {
       rect(j * 72, 42, 34, 277, "#09130f");
@@ -100,9 +104,22 @@ export function finisher(m: Match) {
     }
   }
   if (t < 30) {
-    const x = id ? 347 : -2;
+    const slide = Math.max(0, 10 - t) ** 2;
+    const x = id ? 347 + slide : -2 - slide;
+    for (let j = 0; j < 14; j++) {
+      const shift = (t * 14 + j * 51) % 860;
+      rect(
+        id ? shift - 180 : 640 - shift,
+        54 + j * 19,
+        110 + (j % 4) * 25,
+        2,
+        col + "50",
+      );
+    }
     portrait(panels[id >> 1], id % 2, x, 37, 286);
     const mid = id ? 170 : 465;
+    rect(mid - 113, 61, 226, 24, ink);
+    text(crew[id].alias, mid, 79, 15, col);
     text(["404", "925", "×5", "18:00"][id], mid, 187, id === 3 ? 72 : 92, col);
     text(
       [
@@ -124,6 +141,13 @@ export function finisher(m: Match) {
     const punch = pulse < 7 || hit;
     const offset = hit ? Math.min(130, (t - 78) * 6) : pulse < 4 ? 10 : 0;
     const target = 320 + dir * (34 + offset);
+    c.save();
+    const punchZoom = hit
+      ? Math.max(0, 1 - (t - 78) / 22) * 0.16
+      : 0.045 * Math.max(0, 1 - pulse / 6);
+    c.translate(320, 224);
+    c.scale(1 + punchZoom, 1 + punchZoom);
+    c.translate(-320, -224);
     draw(
       {
         ...b,
@@ -150,6 +174,7 @@ export function finisher(m: Match) {
       side,
       t,
     );
+    c.restore();
     const r = hit ? 12 + (t - 78) * 8 : 8 + pulse * 4;
     if (id === 3) {
       for (let j = 0; j < 52; j++)
@@ -181,6 +206,22 @@ export function finisher(m: Match) {
       }
     }
     if (hit) {
+      for (let j = 0; j < 24; j++) {
+        const angle = (j * Math.PI) / 12;
+        c.save();
+        c.translate(320, 204);
+        c.rotate(angle);
+        rect(
+          154 + (t - 78) * 3 + (j % 3) * 17,
+          -2,
+          135,
+          3,
+          j % 2 ? col : paper,
+        );
+        c.restore();
+      }
+      rect(238, 52, 164, 22, col);
+      text("IMPACTO FINAL", 320, 68, 13, ink);
       rect(164, 79, 312, 51, ink);
       text(
         ["BUILD FAILED", "BASS DROP", "PENTAKILL", "FIN DE TURNO"][id],

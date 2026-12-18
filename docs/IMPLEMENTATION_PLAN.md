@@ -69,3 +69,7 @@ Selección por miniatura o teclas 1–5. El Mc, Fábrica Dharma, Error 500 y Ges
 ## Fase 5 · Modos de juego
 
 El menú integra Versus, Arcade, Pibardolimpiadas, entrenamiento, opciones y Salón de la Fama. Consultar README.md, CPU.md y CUP.md. Las pruebas en Chromium cubren una escalera completa de tres encuentros, torneo con bronce, recarga del historial, opciones, daño y reinicio en entrenamiento y dos mandos simulados. Pendientes: comprobar mandos físicos, escucha y balance entre personas. El historial guarda resultados locales, no torneos interrumpidos.
+
+## Fase 6 · Presentación y respuesta
+
+La cámara sigue el centro del combate sin desplazar los indicadores. La presentación avanza con el reloj de simulación, no con la frecuencia de dibujo. Se reutiliza un único fondo escalado por escenario activo. Las mascotas se dibujan detrás de los luchadores y no participan en la simulación. La versión reducida de las definitivas conserva el cartel y el tiempo. El audio sintetizado distingue contacto y bloqueo. Para la fase 7 quedan las pruebas físicas de mandos, escucha y balance.
