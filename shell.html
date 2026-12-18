@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="es-AR">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  />
+  <title>The Pibardos: Fight Club · Versus local</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      min-height: 100dvh;
+      display: grid;
+      place-items: center;
+      background: #0d0c15;
+      color: #eee9da;
+      font:
+        bold clamp(11px, 1.03vw, 16px) Consolas,
+        monospace;
+    }
+    main {
+      width: min(100%, calc((100dvh - 104px) * 16 / 9), 1600px);
+      min-width: min(640px, 100%);
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      image-rendering: pixelated;
+      cursor: pointer;
+    }
+    section {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 14px 2% 10px;
+      background: #191724;
+      border-bottom: 1px solid #39344c;
+    }
+    b {
+      color: #cb98ff;
+    }
+    b:last-child {
+      color: #65dcff;
+    }
+    kbd {
+      color: #fff3d5;
+      font: inherit;
+    }
+    footer {
+      text-align: center;
+      color: #bbb1cb;
+      padding: 12px 6px;
+      line-height: 1.6;
+    }
+    strong {
+      color: #ffca43;
+    }
+    @media (max-width: 900px) {
+      section {
+        flex-wrap: wrap;
+        justify-content: center;
+      }
+    }
+  </style>
+  <main>
+    <canvas width="640" height="360" aria-label="Versus local"></canvas>
+    <section>
+      <b
+        >J1　<kbd>WASD</kbd> mover　<kbd>F G H</kbd> golpes　<kbd>R</kbd>
+        dash　<kbd>T</kbd> agarre</b
+      ><b
+        >J2　<kbd>← ↑ ↓ →</kbd> mover　<kbd>U I O</kbd> golpes　<kbd>J</kbd>
+        dash　<kbd>K</kbd> agarre</b
+      >
+    </section>
+    <footer>
+      <strong>Atrás</strong> bloquear　·　<strong>Abajo + ligero</strong>
+      bajo　·　<strong>Salto + medio</strong> aéreo　·　<strong>Esc</strong>
+      pausa
+    </footer>
+  </main>
+  <script>
+    /*GAME*/
+  </script>
+</html>

@@ -1,5 +1,5 @@
 # THE PIBARDOS: FIGHT CLUB · Plan de producción
-**Estado: preproducción documentada. Falta aprobar la Fase 1.** La primera entrega jugable será una pelea local completa, no un menú. No hay código de juego ni arte final en esta entrega.
+**Fase 1: prototipo jugable.** Abrir dist/index.html. 1A–1D implementados. 1E pendiente de prueba física por dos jugadores. Ver README.md para controles y reproducción de pruebas.
 
 ## Qué revisar primero
 1. [Reglas y controles](COMBAT_SYSTEM.md): cómo atacar, bloquear, empatar y pedir revancha.
@@ -35,3 +35,10 @@ Desde la primera fase ejecutable: comprobar tipos, lint, pruebas unitarias e int
 - **Antes de dibujar:** confirmar lateralidad de detalles en selfies y aprobar proporciones a tamaño real de juego. No inventar rasgos de antiguos integrantes.
 - **Antes de cerrar combate:** medir simultaneidad del teclado, duración de aturdimientos y facilidad de escape en esquinas. Los valores iniciales son hipótesis.
 - **Antes de distribuir:** verificar que no se incluyan fotos privadas, que los recursos sean originales o autorizados y que las pruebas físicas pendientes estén identificadas.
+
+
+## Evidencia de Fase 1
+- TypeScript estricto, análisis de variables y retornos, Prettier, ocho pruebas de núcleo y compilación local correctos. ESLint no disponible sin conexión.
+- Chromium automatizado: puñetazo de 120, pausa manual, pérdida de foco, victoria 2–0 y revancha. Resultado 2–1 y empates probados en el núcleo. Coincidencia de HUD y muestras de píxeles en 150 puntos de una secuencia a 30, 60 y 120 Hz simulados. No es una medición de rendimiento.
+- El retroceso en guardia se redujo a 1,15 píxeles por paso para permitir el agarre a corta distancia. Probar a dos manos si permite escapar de la esquina y castigar un fuerte fallado. Registrar combinaciones perdidas y demora percibida antes del ajuste final.
+- Pendientes: teclado físico compartido, balance, arte aprobado y medición en hardware real. Las pruebas de Fase 1 no cubren modos posteriores.

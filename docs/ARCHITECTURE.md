@@ -23,3 +23,6 @@ La IA opera sobre observaciones anteriores. Las repeticiones de prueba registran
 
 ## Prueba de frontera
 Ejecutar el mismo registro en el núcleo sin navegador y con dibujo a 30, 60 y 120 Hz. Comparar estado por paso. Un cambio de cámara, audio o animación no debe modificar el resultado.
+
+## Decisión provisional de Fase 1
+Phaser no estaba en la caché local. Para ejecutar sin red se usa Canvas 2D, un ensamblador local de Node y pruebas de node:test en lugar de Phaser, Vite y Vitest. El núcleo src/core.ts no conoce el DOM. El adaptador src/main.ts lee estados directamente para dibujar; aún no hay bus de eventos ni repeticiones persistentes. Reevaluar el motor al integrar atlas y audio.
