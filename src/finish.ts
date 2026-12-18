@@ -4,21 +4,71 @@ import { portrait } from "./larrap.ts";
 import { sound } from "./audio.ts";
 import type { Match } from "./core.ts";
 
-export const titles = ["EL ÚLTIMO DEPLOY", "925 · VOLVIÓ EL VIEJO LIZORZO"];
+import { crew, panels } from "./roster.ts";
+export const titles = [
+  "EL ÚLTIMO DEPLOY",
+  "925 · VOLVIÓ EL VIEJO LIZORZO",
+  "PENTAKILL DE MATADEROS",
+  "TURNO COMPLETO EN DHARMA",
+];
 export function stinger(id: number, t: number) {
+  if (id >= 2) {
+    if (t === 0)
+      sound(id === 2 ? 130 : 420, id === 2 ? 370 : 720, 0.5, 0.06, "triangle");
+    if ([30, 42, 54, 66, 78].includes(t))
+      sound(
+        id === 2 ? 160 : 220,
+        t === 78 ? 35 : 82,
+        t === 78 ? 0.7 : 0.16,
+        0.13,
+        "triangle",
+      );
+    return;
+  }
   if (!t) sound(id ? 220 : 730, id ? 660 : 90, 0.45, 0.1, "triangle");
   if ([30, 42, 54, 66].includes(t))
     sound(id ? 160 : 420, id ? 38 : 140, 0.16, 0.11, id ? "sine" : "triangle");
   if (t === 78) sound(id ? 124 : 300, 32, 0.65, 0.2, id ? "sine" : "sawtooth");
 }
-export function finisher(m: Match, img: HTMLImageElement) {
+export function finisher(m: Match) {
   if (!m.cinema) return;
-  const { id, t } = m.cinema,
+  const { id: side, t } = m.cinema,
+    id = m.p[side].kind,
     col = tones[id],
-    rival = 1 - id;
+    rival = 1 - side;
   const hit = t >= 78;
-  rect(0, 0, 640, 360, id ? "#041432ef" : "#24083bef");
-  if (id) {
+  rect(
+    0,
+    0,
+    640,
+    360,
+    ["#24083bef", "#041432ef", "#03261df5", "#311415f5"][id],
+  );
+  if (id === 2) {
+    for (let j = 0; j < 10; j++) {
+      rect(j * 72, 42, 34, 277, "#09130f");
+      rect(j * 72, 265 + Math.sin(j + t * 0.24) * 9, 34, 46, "#185635");
+    }
+    for (let n = 0; n < 58; n++)
+      rect(
+        (n * 31 + t * 2) % 640,
+        42 + ((n * 59 + t * 3) % 270),
+        5,
+        9,
+        n % 2 ? col : paper,
+      );
+  } else if (id === 3) {
+    for (const y of [130, 284]) {
+      rect(0, y, 640, 21, "#090714");
+      for (let j = 0; j < 11; j++) {
+        const x = ((j * 66 + t * 3) % 720) - 50;
+        rect(x, y - 13, 39, 13, "#ba6230");
+        rect(x + 4, y - 17, 31, 12, "#ffbf62");
+        for (let k = 0; k < 3; k++) rect(x + 7 + 10 * k, y - 16, 4, 6, paper);
+        rect(x, y + 6, 44, 4, "#633740");
+      }
+    }
+  } else if (id === 1) {
     for (let j = 0; j < 6; j++) {
       const x = 64 + 104 * j;
       c.fillStyle = "#6ce3ff20";
@@ -51,14 +101,25 @@ export function finisher(m: Match, img: HTMLImageElement) {
   }
   if (t < 30) {
     const x = id ? 347 : -2;
-    portrait(img, id, x, 37, 286);
+    portrait(panels[id >> 1], id % 2, x, 37, 286);
     const mid = id ? 170 : 465;
-    text(id ? "925" : "404", mid, 187, 92, col);
-    text(id ? "Bueno, una sola pelea." : "Me saqué.", mid, 226, 18, paper);
+    text(["404", "925", "×5", "18:00"][id], mid, 187, id === 3 ? 72 : 92, col);
+    text(
+      [
+        "Me saqué.",
+        "Bueno, una sola pelea.",
+        "¡Chicago, papá!",
+        "Terminé el turno.",
+      ][id],
+      mid,
+      226,
+      18,
+      paper,
+    );
   } else {
-    const a = m.p[id],
+    const a = m.p[side],
       b = m.p[rival],
-      dir = id ? -1 : 1;
+      dir = side ? -1 : 1;
     const pulse = (t - 30) % 12;
     const punch = pulse < 7 || hit;
     const offset = hit ? Math.min(130, (t - 78) * 6) : pulse < 4 ? 10 : 0;
@@ -86,11 +147,20 @@ export function finisher(m: Match, img: HTMLImageElement) {
         action: t > 99 ? null : pulse < 4 ? "g" : "h",
         flash: 0,
       },
-      id,
+      side,
       t,
     );
     const r = hit ? 12 + (t - 78) * 8 : 8 + pulse * 4;
-    if (id) {
+    if (id === 3) {
+      for (let j = 0; j < 52; j++)
+        rect(
+          target + Math.cos(j * 4) * r * 0.52,
+          210 + Math.sin(j * 1.2) * r * 0.38,
+          4 + (j % 7),
+          5,
+          "#fff4d6cc",
+        );
+    } else if (id === 1) {
       for (let j = 0; j < 3; j++) {
         c.strokeStyle = j ? col : paper;
         c.lineWidth = 4 - j;
@@ -113,7 +183,7 @@ export function finisher(m: Match, img: HTMLImageElement) {
     if (hit) {
       rect(164, 79, 312, 51, ink);
       text(
-        id ? "BASS DROP" : "BUILD FAILED",
+        ["BUILD FAILED", "BASS DROP", "PENTAKILL", "FIN DE TURNO"][id],
         320,
         115,
         34,
@@ -121,9 +191,13 @@ export function finisher(m: Match, img: HTMLImageElement) {
       );
     } else
       text(
-        id
-          ? "♪  9  ·  2  ·  5  ♪"
-          : "DEPLOYING... " + Math.floor((t - 30) * 2) + "%",
+        id === 2
+          ? "GOLPE " + (1 + Math.floor((t - 30) / 12)) + " / 5"
+          : id === 3
+            ? "CAMBIO DE TURNO"
+            : id
+              ? "♪  9  ·  2  ·  5  ♪"
+              : "DEPLOYING... " + Math.floor((t - 30) * 2) + "%",
         320,
         108,
         19,
@@ -135,11 +209,5 @@ export function finisher(m: Match, img: HTMLImageElement) {
   text(titles[id], 320, 29, 22, paper);
   rect(0, 318, 640, 42, ink);
   rect(0, 318, 640 * (1 - t / 120), 3, col);
-  text(
-    id ? "LIZORZO   /   EL DUEÑO DEL BEAT" : "RAMA   /   DODO",
-    320,
-    345,
-    13,
-    gold,
-  );
+  text(crew[id].name + "   /   " + crew[id].alias, 320, 345, 13, gold);
 }

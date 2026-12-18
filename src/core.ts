@@ -59,16 +59,16 @@ export const specials = {
   flash: "FLASH",
   tap: "ONE TAP",
 };
+export const kits = [
+  ["evade", "rush", "upper"],
+  ["sound", "rhythm", "bass"],
+  ["gank", "tilt", "push"],
+  ["shift", "flash", "tap"],
+] as const;
 function specialKey(p: Fighter, s: string) {
   const forward =
     s.includes(p.face === 1 ? "d" : "a") &&
     !s.includes(p.face === 1 ? "a" : "d");
-  const kits = [
-    ["evade", "rush", "upper"],
-    ["sound", "rhythm", "bass"],
-    ["gank", "tilt", "push"],
-    ["shift", "flash", "tap"],
-  ] as const;
   return kits[p.kind][s.includes("s") ? 2 : forward ? 1 : 0];
 }
 type Key = keyof typeof attacks;

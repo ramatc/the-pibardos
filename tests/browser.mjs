@@ -48,12 +48,10 @@ try {
   ]) {
     assert.ok(await page.evaluate((t) => window.messages.has(t), trait), trait);
   }
-  for (const key of "gasty") await press(key);
+  await press("a");
+  await press("d");
   await wait(50);
-  assert.doesNotMatch(
-    await state(),
-    /Inicio · J1 1000 · J2 1000 · EQUILIBRIO \/ EQUILIBRIO · EL TORITO/,
-  );
+  assert.match(await state(), /J1 RAMA · J2 LIZORZO/);
   await page.screenshot({
     path: resolve(process.env.TOOL_ROOT || ".", "open.png"),
   });

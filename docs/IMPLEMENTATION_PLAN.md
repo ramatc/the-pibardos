@@ -56,3 +56,8 @@ Pruebas: 17 de núcleo, Chromium con victoria, cambio de estilo, revancha y espe
 
 ## Fase 3 · Primer corte
 Rama y Lizorzo: definitivas y opción de prueba. 22 pruebas de núcleo, Chromium con ambas cinemáticas, revancha y 150 muestras a 30/60/120 Hz simulados. Sonido sin evaluar de oído. Gasty y Llanos: lámina para revisión, aún sin sprites ni integración jugable. Próximo paso: aprobar diseños antes de animar y ampliar la selección.
+
+## Fase 3 · Plantel completo
+Rama, Lizorzo, Gasty y Llanos son seleccionables en ambos lados. A/D y flechas eligen; E/P cambia el estilo; B habilita la prueba con barra completa. Esc muestra los movimientos reales de ambos kits. En pausa o al finalizar, C vuelve al plantel. Dos jugadores pueden elegir el mismo personaje. La interfaz, las estadísticas, los proyectiles y la cinemática distinguen el lado del jugador de la identidad del luchador.
+
+Evidencia: 28 pruebas del núcleo, incluyendo las 16 combinaciones y ambos lados para definitivas. Chromium automatizado: Gasty contra Llanos, espejo de Gasty, Rama contra Lizorzo, las cuatro definitivas, pausa, selección, resultados y revancha. La muestra a 30/60/120 Hz es simulada. Pendientes: partida de balance con personas, ajuste de poses intermedias y evaluación auditiva. Los efectos son sintetizados; no hay grabaciones de hinchada. Próxima fase: escenarios restantes.

@@ -1,7 +1,12 @@
 import { c, rect, line, ink, paper, gold, text } from "./stage.ts";
 import type { Fighter } from "./core.ts";
-export const tones = ["#bb87ff", "#51dcff"];
-const sheets = ["__RAMA_PNG__", "__LIZORZO_PNG__"].map((data) => {
+export const tones = ["#bb87ff", "#51dcff", "#6cea93", "#ff7878"];
+const sheets = [
+  "__RAMA_PNG__",
+  "__LIZORZO_PNG__",
+  "__GASTY_PNG__",
+  "__LLANOS_PNG__",
+].map((data) => {
   const sheet = new Image();
   sheet.src = "data:image/png;base64," + data;
   return sheet;
@@ -37,13 +42,42 @@ const frames: Frame[][] = [
     [589, 861, 892, 1233, 741, 1217],
     [892, 846, 1245, 1235, 1045, 1217],
   ],
+  [
+    [10, 25, 270, 416, 137, 404],
+    [346, 9, 563, 416, 455, 404],
+    [669, 8, 873, 310, 768, 299],
+    [955, 132, 1187, 414, 1071, 403],
+    [4, 426, 297, 813, 123, 801],
+    [268, 458, 641, 813, 425, 800],
+    [617, 538, 970, 814, 734, 801],
+    [925, 426, 1254, 697, 1049, 684],
+    [11, 844, 232, 1245, 118, 1231],
+    [282, 851, 538, 1245, 406, 1231],
+    [570, 876, 892, 1239, 730, 1222],
+    [878, 875, 1254, 1246, 1037, 1230],
+  ],
+  [
+    [24, 40, 294, 424, 155, 414],
+    [361, 28, 589, 425, 470, 414],
+    [670, 9, 864, 321, 765, 308],
+    [984, 144, 1210, 426, 1096, 414],
+    [10, 438, 309, 814, 134, 800],
+    [290, 475, 636, 813, 449, 797],
+    [618, 561, 976, 815, 745, 800],
+    [935, 438, 1254, 701, 1068, 690],
+    [19, 845, 264, 1245, 142, 1230],
+    [311, 857, 554, 1245, 435, 1230],
+    [588, 879, 908, 1240, 751, 1222],
+    [907, 865, 1249, 1246, 1070, 1230],
+  ],
 ];
 function frameFor(p: Fighter, t: number) {
   switch (p.pose) {
     case "active":
-      if (p.action === "rush" || p.action === "rhythm")
+      if (p.action === "tilt" || p.action === "rush" || p.action === "rhythm")
         return Math.floor(p.age / 4) % 2 ? 4 : 5;
-      if (p.action === "sound" || p.action === "bass") return 11;
+      if (p.action === "push" || p.action === "sound" || p.action === "bass")
+        return 11;
       return p.action === "low"
         ? 6
         : p.action === "air"
@@ -68,6 +102,7 @@ function frameFor(p: Fighter, t: number) {
     case "walk":
       return p.holding ? 8 : Math.floor(t / 7) % 2;
     case "wind":
+      if (p.action === "gank") return 10;
       if (p.action === "evade") return 10;
       if (p.action === "upper") return 3;
       return p.y ? 2 : p.low ? 3 : 8;
@@ -77,21 +112,21 @@ function frameFor(p: Fighter, t: number) {
       return 0;
   }
 }
-export function draw(p: Fighter, i: number, t: number) {
+export function draw(p: Fighter, _side: number, t: number) {
   const x = Math.round(p.x),
     y = 311 - Math.round(p.y);
-  const sheet = sheets[i];
+  const sheet = sheets[p.kind];
   if (!sheet.naturalWidth) {
     text(sheet.complete ? "ERROR DE CARGA" : "CARGANDO", x, 245, 11);
     return;
   }
   const pose = frameFor(p, t);
-  const [left, top, right, bottom, pivot, floor] = frames[i][pose];
+  const [left, top, right, bottom, pivot, floor] = frames[p.kind][pose];
   const w = right - left,
     h = bottom - top;
   const bob = p.pose === "idle" ? Math.sin(t / 9) * 2 : 0;
-  const sy = (i ? 0.36 : 0.35) + bob / h;
-  let sx = i ? 0.312 : 0.31;
+  const sy = [0.35, 0.36, 0.322, 0.38][p.kind] + bob / h;
+  let sx = [0.31, 0.312, 0.31, 0.3][p.kind];
   if (p.pose === "active") {
     const reach = {
       f: 48,
@@ -106,7 +141,12 @@ export function draw(p: Fighter, i: number, t: number) {
       sound: 58,
       rhythm: 55,
       bass: 63,
-      gank:57,tilt:54,push:56,shift:63,flash:56,tap:66,
+      gank: 57,
+      tilt: 54,
+      push: 56,
+      shift: 63,
+      flash: 56,
+      tap: 66,
       u: 73,
     }[p.action!];
     sx = reach / (right - pivot - 6);
@@ -173,8 +213,28 @@ export function draw(p: Fighter, i: number, t: number) {
     c.closePath();
     c.clip();
   }
+  if (p.mirror) {
+    c.shadowColor = gold;
+    c.shadowBlur = 5;
+    c.filter = "brightness(1.12) contrast(1.05)";
+  }
   c.drawImage(sheet, left, top, w, h, 0, 0, w, h);
+  if (p.mirror) {
+    // Change the trouser palette below the waist, not the face or arms.
+    c.beginPath();
+    c.rect(
+      0,
+      h * (pose === 2 || pose === 3 || pose === 6 || pose === 7 ? 0.74 : 0.64),
+      w,
+      h * 0.36,
+    );
+    c.clip();
+    c.shadowBlur = 0;
+    c.filter = "sepia(1) saturate(3.5) brightness(1.45)";
+    c.drawImage(sheet, left, top, w, h, 0, 0, w, h);
+  }
   c.restore();
+
   if (p.flash && p.hp) {
     const bx = x + Math.max(-22, Math.min(22, p.face * 15)),
       by = y - (p.low ? 40 : 92);
@@ -187,7 +247,7 @@ export function draw(p: Fighter, i: number, t: number) {
         bx + Math.cos(angle) * r,
         by + Math.sin(angle) * r,
         p.flash > 7 ? 3 : 1,
-        p.note === "BLOQUEO" ? tones[i] : j % 2 ? gold : paper,
+        p.note === "BLOQUEO" ? tones[p.kind] : j % 2 ? gold : paper,
       );
     }
     if (p.note) {

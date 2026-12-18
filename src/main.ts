@@ -10,7 +10,7 @@ import {
   logo,
 } from "./stage.ts";
 import { draw, tones } from "./fighter.ts";
-import { duel, step, styles } from "./core.ts";
+import { duel, step, styles, kits, specials } from "./core.ts";
 import { arena, versus, summary, effects, portrait } from "./larrap.ts";
 import { sound, beat, unlock, muted, toggleAudio } from "./audio.ts";
 import { finisher, stinger, titles } from "./finish.ts";
@@ -18,10 +18,8 @@ let practice = false;
 let presentation = 0,
   matchIndex = -1;
 const picks = [0, 0];
-const portraits = new Image();
-const guests = new Image();
-guests.src = "data:image/png;base64,__DUO2_PNG__";
-portraits.src = "data:image/png;base64,__DUO_PNG__";
+import { crew, panels } from "./roster.ts";
+const chosen = [0, 1];
 const scene = backdrop();
 let game = duel(),
   ready = true,
@@ -82,7 +80,7 @@ function enter() {
     presentation = 240;
     matchIndex++;
     sound(220, 660, 0.24);
-    game = duel(picks, practice);
+    game = duel(picks, practice, chosen);
     ready = false;
     intro = 75;
   } else paused = !paused;
@@ -101,6 +99,23 @@ window.addEventListener("keydown", (e) => {
   )
     e.preventDefault();
   if (e.repeat) return;
+  if (e.code === "KeyC" && (paused || game.champion >= 0)) {
+    nextPick = 0;
+    ready = true;
+    paused = false;
+    intro = presentation = 0;
+    game = duel(picks, practice, chosen);
+    clear();
+    return;
+  }
+  if (ready) {
+    const key = ["KeyA", "KeyD", "ArrowLeft", "ArrowRight"].indexOf(e.code);
+    if (key >= 0) {
+      const slot = key >> 1;
+      chosen[slot] = (chosen[slot] + (key % 2 ? 1 : 3)) % 4;
+      return;
+    }
+  }
   if (e.code === "KeyB" && (ready || game.champion >= 0)) {
     practice = !practice;
     return;
@@ -129,7 +144,21 @@ window.addEventListener("keydown", (e) => {
   }
 });
 window.addEventListener("keyup", (e) => keys.delete(e.code));
-screen.onclick = enter;
+let nextPick = 0;
+screen.onclick = (e) => {
+  if (ready) {
+    const box = screen.getBoundingClientRect();
+    const x = ((e.clientX - box.left) * 640) / box.width,
+      y = ((e.clientY - box.top) * 360) / box.height;
+    const index = Math.floor((x - 12) / 155);
+    if (y >= 93 && y <= 287 && index >= 0 && index < 4) {
+      chosen[nextPick] = index;
+      nextPick = 1 - nextPick;
+      return;
+    }
+  }
+  enter();
+};
 function tick() {
   if (paused) return;
   clock++;
@@ -155,7 +184,7 @@ function tick() {
   const previousStop = game.stop;
   step(game, inputs);
   if (game.cinema) {
-    stinger(game.cinema.id, game.cinema.t);
+    stinger(game.p[game.cinema.id].kind, game.cinema.t);
     return;
   }
   if (!wait && !previousStop) {
@@ -166,7 +195,13 @@ function tick() {
     }
     for (const p of game.p)
       if (p.cool === 120)
-        sound(p.id ? 164 : 550, p.id ? 820 : 95, 0.29, 0.06, "triangle");
+        sound(
+          [550, 164, 330, 118][p.kind],
+          [95, 820, 640, 53][p.kind],
+          0.29,
+          0.06,
+          "triangle",
+        );
   }
   if (wait && !game.wait) {
     intro = 75;
@@ -177,10 +212,10 @@ function hud() {
   rect(0, 0, 640, 56, "#110f20e8");
   game.p.forEach((p, i) => {
     const x = i ? 365 : 18,
-      col = tones[i];
+      col = tones[p.kind];
     rect(x, 9, 27, 15, col);
     text("J" + (i + 1), x + 13, 21, 12, ink);
-    text(i ? "LIZORZO" : "RAMA", x + 34, 22, 16, paper, "left");
+    text(crew[p.kind].name, x + 34, 22, 16, paper, "left");
     text(
       styles[ready || game.champion >= 0 ? picks[i] : p.style].name,
       x + 142,
@@ -202,32 +237,6 @@ function hud() {
   text(String(Math.ceil(game.left / 60)).padStart(2, "0"), 320, 34, 32, gold);
   text("ROUND " + game.round, 320, 48, 10);
 }
-const crew = [
-  {
-    name: "RAMA",
-    alias: "DODO",
-    lines: ["Una serie más", "y vamos a bajonear."],
-    color: tones[0],
-  },
-  {
-    name: "LIZORZO",
-    alias: "EL DUEÑO DEL BEAT",
-    lines: ["Vos tirá la primera.", "Yo pongo el beat."],
-    color: tones[1],
-  },
-  {
-    name: "GASTY",
-    alias: "EL TORITO DE MATADEROS",
-    lines: ["¡Chicago, papá!", "Hoy se juega de local."],
-    color: "#6cea93",
-  },
-  {
-    name: "LLANOS",
-    alias: "CHICO BESTIA",
-    lines: ["Hoy no puedo, tengo", "el cumple de mi hermana."],
-    color: "#ff7878",
-  },
-];
 function roster() {
   c.drawImage(scene, 0, 0);
   rect(0, 0, 640, 360, "#0b071d9c");
@@ -241,35 +250,45 @@ function roster() {
       mid = x + 75;
     rect(x, 93, 150, 194, ink);
     rect(x, 93, 150, 3, color);
-    portrait(i < 2 ? portraits : guests, i % 2, x + 21, 96, 108);
+    portrait(panels[i >> 1], i % 2, x + 21, 96, 108);
     rect(x, 194, 150, 24, color);
     text(name, mid, 212, 19, ink);
     text(alias, mid, 232, 10, color);
     lines.forEach((s, j) => text(s, mid, 248 + 12 * j, 10, paper));
+    const selected = chosen.flatMap((kind, slot) =>
+      kind === i ? ["J" + (slot + 1)] : [],
+    );
+    if (selected.length) {
+      c.strokeStyle = color;
+      c.lineWidth = 2;
+      c.strokeRect(x + 1, 94, 148, 192);
+      rect(x + 3, 98, selected.length * 26, 17, color);
+      text(selected.join("+"), x + 3 + selected.length * 13, 111, 12, ink);
+    }
     text(
-      i < 2
-        ? "J" +
-            (i + 1) +
-            " · " +
-            (i ? "P" : "E") +
-            " › " +
-            styles[picks[i]].name
-        : "PRÓXIMAMENTE",
+      ["FURIA", "DISTANCIA", "PRESIÓN", "CONTRAATAQUE"][i],
       mid,
-      279,
-      11,
-      i < 2 ? color : "#ad9fb5",
+      280,
+      10,
+      color,
     );
   });
   rect(0, 290, 640, 70, ink);
   picks.forEach((pick, i) => {
     const a = styles[pick].heavy;
     text(
+      (i ? "J2  ← →" : "J1  A D") + "  ·  " + styles[pick].name,
+      i ? 525 : 115,
+      307,
+      13,
+      tones[chosen[i]],
+    );
+    text(
       "FUERTE " + a.damage + " · RECUP. " + (a.total - a.start - a.live) + " f",
       i ? 525 : 115,
-      316,
-      11,
-      tones[i],
+      324,
+      10,
+      tones[chosen[i]],
     );
   });
   rect(232, 298, 176, 29, gold);
@@ -297,7 +316,7 @@ function paint() {
           ? "LARRAP"
           : game.result || "Combate";
   const label =
-    (game.cinema && !paused ? titles[game.cinema.id] : mode) +
+    (game.cinema && !paused ? titles[game.p[game.cinema.id].kind] : mode) +
     " · J1 " +
     game.p[0].hp +
     " · J2 " +
@@ -308,7 +327,11 @@ function paint() {
     (ready
       ? " · " + crew.map((p) => p.name + " / " + p.alias).join(" · ")
       : "") +
-    (practice ? " · Práctica" : "");
+    (practice ? " · Práctica" : "") +
+    " · J1 " +
+    crew[chosen[0]].name +
+    " · J2 " +
+    crew[chosen[1]].name;
   if (screen.getAttribute("aria-label") !== label)
     screen.setAttribute("aria-label", label);
   if (ready) {
@@ -316,27 +339,39 @@ function paint() {
     return;
   }
   if (presentation && !paused) {
-    versus(portraits, presentation, matchIndex);
+    versus(chosen, presentation, matchIndex);
     return;
   }
   if (win >= 0) {
-    summary(game, portraits, picks, matchIndex);
+    summary(game, picks, matchIndex);
     text(practice ? "B · PRÁCTICA" : "B · NORMAL", 540, 337, 11, gold);
     return;
   }
   if (game.cinema && !paused) {
-    finisher(game, portraits);
+    finisher(game);
     return;
   }
   game.p.forEach((p, i) => draw(p, i, ready ? clock : game.frame));
   hud();
-  if (!ready) effects(game);
+  effects(game);
+  if (chosen[0] === chosen[1])
+    game.p.forEach((p, i) => {
+      const y = Math.max(86, 150 - p.y);
+      rect(p.x - 12, y - 12, 24, 15, i ? gold : paper);
+      text(i ? "J2" : "J1", p.x, y, 11, ink);
+    });
   if (!paused)
     game.p.forEach((p, i) => {
       const x = i ? 494 : 146;
       if (p.action === "u" && p.pose === "wind") {
         rect(x - 108, 87, 216, 27, ink);
-        text("¡BLOQUEÁ!  ·  " + (i ? "925" : "DEPLOY"), x, 105, 14, gold);
+        text(
+          "¡BLOQUEÁ!  ·  " + ["DEPLOY", "925", "PENTA", "DHARMA"][p.kind],
+          x,
+          105,
+          14,
+          gold,
+        );
       }
       rect(x - 42, 53, 84, 17, ink);
       text(
@@ -351,18 +386,37 @@ function paint() {
     ? "PAUSA"
     : game.result ||
       (intro > 24 ? "ROUND " + game.round : intro ? "¡PELEÁ!" : "");
-  if (title) {
+  if (title && !paused) {
     rect(178, 90, 284, 48, ink);
     text(title, 320, 124, 30, gold);
   }
-  if (ready || paused) {
-    rect(239, 220, 162, 29, ink);
-    rect(242, 217, 156, 28, gold);
-    text(ready ? "ENTER  ▶  PELEAR" : "ENTER  ▶  SEGUIR", 320, 236, 13, ink);
+  if (paused) {
+    rect(0, 70, 640, 275, "#100e20f2");
+    text("PAUSA  /  MOVIMIENTOS", 320, 108, 20, gold);
+    game.p.forEach(({ kind }, side) => {
+      const x = side ? 473 : 167,
+        key = side ? "P" : "E",
+        color = tones[kind];
+      text("J" + (side + 1) + "  ·  " + crew[kind].name, x, 142, 18, color);
+      kits[kind].forEach((k, j) => {
+        text(
+          ["", "ADELANTE + ", "ABAJO + "][j] + key,
+          x - 132,
+          171 + j * 26,
+          11,
+          paper,
+          "left",
+        );
+        text(specials[k], x + 132, 171 + j * 26, 12, color, "right");
+      });
+      text((side ? "L" : "Y") + "  ·  " + titles[kind], x, 260, 12, gold);
+    });
+    rect(224, 287, 192, 29, gold);
+    text("ENTER  ▶  SEGUIR", 320, 307, 14, ink);
   }
   rect(0, 345, 640, 15, ink);
   text(
-    (ready ? "THE PIBARDOS  /  LA ESQUINA" : "LARRAP  /  DONDE EMPEZÓ TODO") +
+    (paused ? "C · CAMBIAR LUCHADORES" : "LARRAP  /  DONDE EMPEZÓ TODO") +
       "    •    M · " +
       (muted ? "SIN SONIDO" : "SONIDO"),
     320,

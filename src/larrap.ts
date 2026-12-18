@@ -3,11 +3,7 @@ import { tones } from "./fighter.ts";
 import { styles, specials, type Match } from "./core.ts";
 const plaza = new Image();
 plaza.src = "data:image/png;base64,__LARRAP_PNG__";
-const banter = [
-  ["Pensar que nos hicimos amigos acá.", "Acá se arreglan las cosas rapeando."],
-  ["¿Metemos una serie más?", "Dale, yo pongo el beat."],
-  ["¿Una más y vamos a bajonear?", "Bueno, una sola pelea."],
-];
+import { crew, panels, exchange, wins } from "./roster.ts";
 export function arena(fallback: HTMLCanvasElement, t: number) {
   c.drawImage(plaza.naturalWidth ? plaza : fallback, 0, 0, 640, 360);
   if (!plaza.naturalWidth) return;
@@ -33,49 +29,38 @@ export function portrait(
   if (img.naturalWidth)
     c.drawImage(img, 20, i ? 508 : 4, 450, 432, x, y, size, size);
 }
-export function versus(img: HTMLImageElement, t: number, index: number) {
+export function versus(ids: number[], t: number, index: number) {
   rect(0, 0, 640, 360, "#100d20bb");
   text("LARRAP", 320, 36, 25, gold);
   text("DONDE EMPEZÓ TODO", 320, 53, 12);
   for (let i = 0; i < 2; i++) {
     const x = 160 + 320 * i + (i ? 1 : -1) * Math.max(0, t - 222) * 8;
-    rect(x - 99, 66, 198, 198, tones[i]);
-    portrait(img, i, x - 96, 69, 192);
+    rect(x - 99, 66, 198, 198, tones[ids[i]]);
+    portrait(panels[ids[i] >> 1], ids[i] % 2, x - 96, 69, 192);
     rect(x - 102, 242, 204, 31, ink);
-    text(i ? "LIZORZO" : "RAMA", x, 265, 24, tones[i]);
+    text(crew[ids[i]].name, x, 265, 24, tones[ids[i]]);
     rect(x - 145, 285, 290, 26, ink);
-    text(banter[index % banter.length][i], x, 302, 12, paper);
+    text(exchange(ids, index)[i], x, 302, 12, paper);
   }
   text("VS", 320, 186, 48, gold);
   text("ENTER  ›  SALTAR", 320, 342, 12);
 }
-export function summary(
-  m: Match,
-  img: HTMLImageElement,
-  picks: number[],
-  index: number,
-) {
-  const win = m.champion;
+export function summary(m: Match, picks: number[], index: number) {
+  const win = m.champion,
+    ids = m.p.map((p) => p.kind);
   rect(0, 0, 640, 360, "#100d20ea");
-  const side = win ? "LIZORZO" : "RAMA";
-  text("VICTORIA DE " + side, 320, 37, 26, tones[win]);
-  text(
-    win
-      ? "“Te marqué el ritmo desde el primer round.”"
-      : "“¿Vamos a bajonear? Invita el que perdió.”",
-    320,
-    59,
-    13,
-  );
+  const side = crew[ids[win]].name + " · J" + (win + 1);
+  text("VICTORIA DE " + side, 320, 37, 26, tones[ids[win]]);
+  text("“" + wins[ids[win]] + "”", 320, 59, 13);
   for (let i = 0; i < 2; i++) {
     const x = i ? 455 : 55;
-    portrait(img, i, x, 90, 130);
+    portrait(panels[ids[i] >> 1], ids[i] % 2, x, 90, 130);
     text(
       (i ? "P" : "E") + " · " + styles[picks[i]].name,
       x + 65,
       242,
       13,
-      tones[i],
+      tones[ids[i]],
     );
   }
   const labels = ["ROUNDS", "DAÑO", "COMBO MÁX.", "ESPECIALES"];
@@ -89,7 +74,7 @@ export function summary(
         i ? 410 : 230,
         y,
         16,
-        tones[i],
+        tones[ids[i]],
       ),
     );
   }
@@ -111,15 +96,16 @@ export function summary(
   );
   rect(211, 292, 218, 30, gold);
   text("ENTER  ›  REVANCHA", 320, 313, 17, ink);
-  text("E / P · CAMBIAR ESTILO", 320, 339, 11);
+  text("C · LUCHADORES    E / P · ESTILO", 320, 339, 11);
 }
 export function effects(m: Match) {
-  for(const wave of m.waves){
-    if(!wave)continue
-    const {x,dir}=wave
-    if(wave.kind==="push"){
-      for(let j=0;j<7;j++)rect(x-dir*(j%3)*6,228+j*8,12,6,"#58f599")
-      continue
+  for (const wave of m.waves) {
+    if (!wave) continue;
+    const { x, dir } = wave;
+    if (wave.kind === "push") {
+      for (let j = 0; j < 7; j++)
+        rect(x - dir * (j % 3) * 6, 228 + j * 8, 12, 6, "#58f599");
+      continue;
     }
     for (let k = 0; k < 4; k++) {
       c.strokeStyle = k ? tones[1] : paper;
@@ -130,7 +116,7 @@ export function effects(m: Match) {
     }
   }
   m.p.forEach((p, i) => {
-    const col = tones[i];
+    const col = tones[p.kind];
     const name =
       p.action && p.action in specials
         ? specials[p.action as keyof typeof specials]
@@ -150,6 +136,10 @@ export function effects(m: Match) {
           const h = Math.sin(n * 13 + p.age) * 24;
           rect(cx + p.face * n * 5, 230 + h, 4, 6, col);
         }
+        if (p.action === "shift")
+          for (let n = 0; n < 26; n++)
+            rect(cx + Math.cos(n) * n, 220 + Math.sin(4 * n) * n, 4, 4, paper);
+        if (p.action === "flash") rect(cx - 2, 182, 4, 96, col);
         if (p.action === "bass") {
           c.strokeStyle = col;
           c.lineWidth = 4;
@@ -169,15 +159,22 @@ export function effects(m: Match) {
           col,
         );
     const x = i ? 365 : 18;
-    const label = p.buff
-      ? i
-        ? "CONTRA +20%"
-        : "ME SAQUÉ +15%"
-      : i
-        ? "GUARDIA " + p.charge + "/2"
-        : p.rest
-          ? "EN CALMA"
-          : "FURIA " + p.charge + "/300";
+    const label =
+      p.kind === 2
+        ? "RACHA " + p.charge + "/3"
+        : p.kind === 3
+          ? p.buff
+            ? "CONTRA +20%"
+            : "NI ME INMUTO"
+          : p.buff
+            ? p.kind
+              ? "CONTRA +20%"
+              : "ME SAQUÉ +15%"
+            : p.kind
+              ? "GUARDIA " + p.charge + "/2"
+              : p.rest
+                ? "EN CALMA"
+                : "FURIA " + p.charge + "/300";
     rect(x, 53, 257, 17, ink);
     text(label, x + 6, 65, 10, p.buff ? gold : col, "left");
     text(

@@ -30,7 +30,7 @@ La foto grupal fija el orden de izquierda a derecha: Gasty, Lizorzo, Rama y Llan
 **Firma:** llega sin apuro. TURNO COMPLETO EN DHARMA combina sirena, cintas y panes; se sacude la ropa, mira la hora y se va. “Mañana laburo.”
 
 ## El grupo en Larrap
-Las cuatro fichas aparecen desde el inicio, sin códigos. La frase de Rama, «Una serie más y vamos a bajonear», une el gimnasio con la costumbre del grupo de salir a comer. Lizorzo marca el ritmo. Gasty, el Torito de Mataderos, lleva el verde y negro de Nueva Chicago. Llanos, Chico Bestia, conserva su actitud de señor y alterna la excusa del cumpleaños de su hermana o su hermano cuando Gasty pide revancha. Los dos comentan la pelea sin ser seleccionables todavía.
+Las cuatro fichas aparecen desde el inicio, sin códigos. La frase de Rama, «Una serie más y vamos a bajonear», une el gimnasio con la costumbre del grupo de salir a comer. Lizorzo marca el ritmo. Gasty, el Torito de Mataderos, lleva el verde y negro de Nueva Chicago. Llanos, Chico Bestia, conserva su actitud de señor y alterna la excusa del cumpleaños de su hermana o su hermano cuando Gasty pide revancha. Los cuatro son seleccionables en ambos lados del versus local.
 
 ## Diálogos editables
 Orden de búsqueda: evento y escenario con rival → escenario → pareja → personaje. Excluir la última variante si existe otra. Respetar al hablante al invertir J1 y J2. Ejemplo: en Gesell, Gasty abre con “Hubieras venido, boludo.”; en el resto de los escenarios puede responder “Primero aprendé a programar.” al desafío de Rama sobre el pull request.
