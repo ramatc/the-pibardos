@@ -1,0 +1,41 @@
+{
+  "ediciones": [
+    {
+      "id": "inicial",
+      "disciplinas": [
+        {
+          "disciplina": "Fútbol",
+          "ganador": "Rama"
+        },
+        {
+          "disciplina": "Básquet",
+          "ganador": "Llanos"
+        },
+        {
+          "disciplina": "Videojuegos",
+          "ganador": "Gasty"
+        },
+        {
+          "disciplina": "Fuerza",
+          "ganador": "Llanos"
+        },
+        {
+          "disciplina": "Carrera",
+          "ganador": "Rama"
+        },
+        {
+          "disciplina": "Ping-pong",
+          "ganador": null
+        },
+        {
+          "disciplina": "Cartas",
+          "ganador": null
+        },
+        {
+          "disciplina": "Panchos",
+          "ganador": null
+        }
+      ]
+    }
+  ]
+}

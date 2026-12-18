@@ -1,0 +1,37 @@
+# THE PIBARDOS: FIGHT CLUB · Plan de producción
+**Estado: preproducción documentada. Falta aprobar la Fase 1.** La primera entrega jugable será una pelea local completa, no un menú. No hay código de juego ni arte final en esta entrega.
+
+## Qué revisar primero
+1. [Reglas y controles](COMBAT_SYSTEM.md): cómo atacar, bloquear, empatar y pedir revancha.
+2. [Fichas de los cuatro](CHARACTERS.md) y [dirección artística](ART_DIRECTION.md): cómo reconocerlos sin depender del color.
+3. [Diseño de juego](GAME_DESIGN.md), [arquitectura](ARCHITECTURE.md) y [recursos](ASSET_MANIFEST.md): alcance posterior y límites de producción.
+
+## Fase 1 · Orden de construcción
+| Paso | Entrega | Prueba de salida |
+|---|---|---|
+| 1A | Proyecto estático, núcleo a 60 Hz y arena sin menú | Reproducir entradas con distintas frecuencias de dibujo y comparar posiciones. |
+| 1B | Dos figuras provisionales, salto, agachado, dash, orientación y límites | Ambos llegan a las dos esquinas, saltan y aterrizan sin atravesar el suelo ni quedar superpuestos. |
+| 1C | Ataques básicos, agarre, bloqueo, empuje y respuesta visual | Un golpe sostenido no se duplica; bajo vence guardia alta, agarre vence defensa y golpes simultáneos intercambian daño. |
+| 1D | Vida, reloj, marcador, pausa, resultado y revancha | Terminar 2–0 y 2–1, forzar empate y victoria por tiempo, perder foco con una tecla sostenida y reiniciar sin residuos. |
+| 1E | Partida a dos manos y ajuste | Dos personas intercambian lados y pueden castigar un fuerte fallido. Registrar teclas perdidas, legibilidad y latencia percibida. |
+
+Usar pruebas deterministas antes de implementar cada regla. Automatizar el flujo con teclado y verificar manualmente el teclado físico. Reservar especiales, arte definitivo, selección y CPU para fases posteriores.
+
+## Hitos siguientes
+| Fase | Resultado | Criterio para avanzar |
+|---|---|---|
+| 2 | Rama y Lizorzo en Larrap, láminas aprobadas, versus, HUD, pasivas, especiales, resultados y audio | Verificar expiración de furia, respuesta defensiva, proyectil, revancha y partida sin audio. |
+| 3 | Gasty y Llanos, cuatro definitivas y diálogos | Probar las seis parejas y cuatro espejos. Cada definitiva puede fallar y solo descuenta vida una vez. |
+| 4 | MC, Dharma, Error 500 y Gesell | La misma repetición da el mismo resultado en los cinco fondos. Revisar música y diálogo contextual. |
+| 5 | Menú, selección, arcade, versus, entrenamiento, Pibardolimpiadas, Salón de la Fama, logros y opciones | Completar torneo con y sin tercer puesto, reasignar controles, recargar y verificar medallero real intacto. Probar tres dificultades. |
+| 6 | Cinemáticas, transiciones, mascotas, mezcla y accesibilidad | Probar efectos reducidos, foco visible y HUD en horizontal. Las mascotas nunca reciben impactos. |
+| 7 | Candidato estático y guía de ejecución | Validar recursos, instalación limpia, partidas repetidas, dos mandos, táctil y rendimiento en equipo identificado. No publicar automáticamente. |
+
+## Control de calidad
+Desde la primera fase ejecutable: comprobar tipos, lint, pruebas unitarias e integración con Vitest, flujo de navegador con Playwright, compilación y revisión visual. Registrar resultados y limitaciones por fase. Para rendimiento, capturar tiempos de cuadro y memoria durante diez revanchas; informar equipo, navegador, percentil 95 y caídas respecto de 60 FPS. No confundir simulación de mando con uso físico.
+
+## Evidencia y decisiones pendientes
+- **Fase 0:** carpeta de referencias con diez imágenes y sin repositorio. Espacio de entrega separado. Node, pnpm, Git y FFmpeg detectados; no se instalaron dependencias. Generación de imágenes disponible, aún sin producir láminas. No hay compilación, lint, pruebas de juego ni commits aplicables a esta documentación inicial.
+- **Antes de dibujar:** confirmar lateralidad de detalles en selfies y aprobar proporciones a tamaño real de juego. No inventar rasgos de antiguos integrantes.
+- **Antes de cerrar combate:** medir simultaneidad del teclado, duración de aturdimientos y facilidad de escape en esquinas. Los valores iniciales son hipótesis.
+- **Antes de distribuir:** verificar que no se incluyan fotos privadas, que los recursos sean originales o autorizados y que las pruebas físicas pendientes estén identificadas.

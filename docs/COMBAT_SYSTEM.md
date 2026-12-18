@@ -1,0 +1,40 @@
+# Combate · Contrato del prototipo
+**La simulación decide el impacto.** La animación lo muestra. Dos reproducciones de las mismas entradas deben terminar con idéntica vida, posición, reloj y ganador aunque se dibujen a distintas frecuencias.
+
+## Una partida
+1000 de vida por jugador, 5400 pasos efectivos por round a 60 Hz, primero en ganar dos rounds. Pausa, presentación y congelación de impacto no consumen reloj. Resolver primero los contactos del último paso y luego comparar vida. Doble K.O. o igualdad al vencer el tiempo: mostrar EMPATE y repetir el round sin otorgar puntos. Una revancha borra también el marcador y las estadísticas.
+
+## Teclado inicial
+| Acción | J1 | J2 |
+|---|---|---|
+| Moverse, saltar, agacharse | A/D, W, S | ←/→, ↑, ↓ |
+| Ligero, medio, fuerte | F, G, H | U, I, O |
+| Dash, agarre | R, T | J, K |
+| Especial y definitiva, desde Fase 2 | E, Y | P, L |
+
+Atrás respecto del rival bloquea de pie; abajo y atrás bloquea bajos. Un aéreo exige guardia alta. Agarre vence guardia en suelo. Abajo más ligero genera bajo; medio en salto genera aéreo. Dash hacia atrás si se sostiene atrás, hacia adelante en otro caso. Esc pausa; perder foco limpia pulsaciones y exige reanudación manual. Probar combinaciones reales: algunos teclados omiten pulsaciones simultáneas.
+
+## Orden de un paso
+1. Leer ambas máscaras de acciones. Separar pulsaciones nuevas de sostenidas. Guardar ataques hasta cinco pasos, incluido el actual; consumir una vez. Direcciones horizontales opuestas se neutralizan.
+2. Actualizar estados, gravedad y límites. Separar cajas corporales; si uno está contra la pared, desplazar al otro. Fijar orientación al iniciar un ataque.
+3. Tomar una instantánea de las cajas de ataque y vulnerabilidad de ambos. Exigir solapamiento positivo en ambos ejes. Un contacto por atacante, instancia, impacto y objetivo.
+4. Resolver ambos resultados antes de aplicar daño. Dos golpes válidos intercambian daño; golpe válido vence agarre simultáneo; dos agarres se separan sin daño. Detectar contragolpe durante preparación.
+5. Aplicar daño, retroceso, energía y aturdimiento; resolver round y emitir eventos únicos. Reiniciar posiciones, estados, reloj, entradas, efectos, recursos y enfriamientos entre rounds.
+
+Estados propuestos: quieto, caminar, salto, agachado, dash, guardia, preparar, activo, recuperar, impacto, bloqueo, derribo, levantarse y fuera de combate. Solo un estado habilitado inicia ataques. El derribo termina con levantada sin recepción de golpes hasta devolver el control.
+
+## Primer ajuste experimental
+Valores propuestos, no balance probado. Tiempos en pasos; alcance desde el borde corporal, empuje en píxeles internos. P/A/R = preparación, actividad y recuperación.
+
+| Ataque | P/A/R | Daño | Aturdimiento / bloqueo | Alcance / empuje | Energía al acertar |
+|---|---|---:|---|---|---:|
+| Ligero | 5/3/9 | 45 | 13/7 | 28/4 | 5 |
+| Medio | 8/4/14 | 75 | 17/10 | 36/7 | 8 |
+| Fuerte | 14/4/23 | 120 | 22/13 | 42/13 | 12 |
+| Bajo | 7/3/14 | 55 | 14/8 | 32/5 | 6 |
+| Aéreo | 8/5/12 | 70 | 15/9 | 30/6 | 7 |
+| Agarre | 6/2/24 | 95 | derribo/— | 12/18 | 8 |
+
+Probar cancelación de ligero a medio y de medio a fuerte en los primeros tres pasos de recuperación solo al acertar. Daño sucesivo al 100/85/70/55/40 %, redondeado hacia abajo. Quinto impacto causa derribo; reiniciar cadena al recuperar control. Bloqueo básico sin daño, +3 energía. Medir si un fuerte fallido deja tiempo para responder con un medio.
+
+Desde Fase 2: energía limitada a 0–100. Especial neutro, adelante o abajo; enfriamiento por habilidad. La definitiva gasta 100 al iniciarse, anuncia su alcance y puede fallar. Solo un acierto dispara la escena y una única transacción de daño; los impactos audiovisuales no la repiten. Verificar devolución del control incluso al terminar el round.
