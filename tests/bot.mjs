@@ -3,6 +3,16 @@ import assert from "node:assert/strict";
 import { duel } from "../src/core.ts";
 import { createBot } from "../src/bot.ts";
 
+test("CPU jumps over approaching waves and punishes recovery", () => {
+  const m = matchFor(1, 110);
+  m.waves[1] = { kind: "push", x: 377, dir: -1, origin: 410 };
+  assert.match(createBot()(m, 0, 2), /w/);
+  m.waves[1] = null;
+  m.p[1].x = 344;
+  m.p[1].pose = "recover";
+  assert.equal(createBot()(m, 0, 2), "g");
+});
+
 function matchFor(kind, gap = 80) {
   const m = duel([0, 0], false, [kind, (kind + 1) % 4]);
   m.p[0].x = 300;

@@ -78,9 +78,34 @@ export function createBot() {
       plan.last = "";
       return "";
     }
-    if (plan.frame % cpuTiming[level]) return "";
+    const cadence = cpuTiming[level];
+    if (plan.frame % cadence) return plan.last.replace(/[^ads]/g, "");
+    const { forward, back } = cpuKeys(side);
+    const rival = m.p[1 - side];
+    const wave = m.waves[1 - side];
     const distance = cpuDistance(m, side);
     const threat = cpuThreat(m, side);
+    const hesitate =
+      ((plan.frame / cadence) * 37 + fighter.kind * 17) % 101 <
+      [28, 12, 2][level];
+    if (hesitate && plan.frame > 6) return (plan.last = "");
+    if (
+      wave &&
+      !fighter.y &&
+      Math.abs(wave.x - fighter.x) < 95 &&
+      wave.dir * (fighter.x - wave.x) > 0
+    )
+      return (plan.last = forward + "w");
+    if (rival.pose === "recover" && distance < 72 && level > 0)
+      return (plan.last = "g");
+    if (fighter.y) return (plan.last = distance < 85 ? forward + "g" : forward);
+    if (threat && distance < 80 && fighter.cool)
+      return (plan.last = back + (rival.low ? "s" : ""));
+    if (distance < 60 && fighter.landed && level > 0) return (plan.last = "g");
+    if (distance < 50 && rival.holding && level > 0) return (plan.last = "t");
+    if (distance > 100 && fighter.cool)
+      return (plan.last =
+        forward + (level && plan.frame % 49 === 0 ? "w" : ""));
     if (fighter.power === 100 && distance < 86 && !threat) {
       plan.last = "u";
       return plan.last;
