@@ -1,0 +1,149 @@
+import { createRequire } from "node:module";
+import { resolve } from "node:path";
+import { pathToFileURL } from "node:url";
+import assert from "node:assert/strict";
+
+const root = process.env.TOOL_ROOT || ".";
+const { chromium } = createRequire(resolve(root, "package.json"))("playwright");
+const browser = await chromium.launch();
+try {
+  const context = await browser.newContext({
+    viewport: { width: 844, height: 390 },
+    hasTouch: true,
+    isMobile: true,
+  });
+  const page = await context.newPage();
+  page.setDefaultTimeout(5000);
+  const errors = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.addInitScript(() => {
+    window.requestAnimationFrame = (fn) => {
+      window.next = fn;
+      return 1;
+    };
+    window.time = 0;
+    window.run = (n) => {
+      while (n--) window.next(100 + (1000 * window.time++) / 60);
+    };
+  });
+  await page.goto(pathToFileURL(resolve("dist/index.html")).href);
+
+  const run = (n) => page.evaluate((n) => window.run(n), n);
+  await run(4);
+  const controls = page.locator("#touch-controls");
+  await assert.doesNotReject(() => controls.waitFor({ state: "visible" }));
+  await expectBounds(page);
+
+  const received = await page.evaluate(async () => {
+    const seen = [];
+    addEventListener("keydown", (event) => seen.push("down:" + event.code));
+    addEventListener("keyup", (event) => seen.push("up:" + event.code));
+    const left = document.querySelector('[data-touch-key="KeyA"]');
+    const light = document.querySelector('[data-touch-key="KeyF"]');
+    const medium = document.querySelector('[data-touch-key="KeyG"]');
+    const event = (type, id) =>
+      new PointerEvent(type, {
+        bubbles: true,
+        cancelable: true,
+        pointerId: id,
+        pointerType: "touch",
+      });
+    left.dispatchEvent(event("pointerdown", 1));
+    light.dispatchEvent(event("pointerdown", 2));
+    light.dispatchEvent(event("pointerup", 2));
+    medium.dispatchEvent(event("pointerdown", 3));
+    medium.dispatchEvent(event("pointerup", 3));
+    dispatchEvent(new Event("blur"));
+    return seen;
+  });
+  assert.deepEqual(received.slice(0, 6), [
+    "down:KeyA",
+    "down:KeyF",
+    "up:KeyF",
+    "down:KeyG",
+    "up:KeyG",
+    "up:KeyA",
+  ]);
+
+  await page.getByRole("button", { name: "Opciones" }).tap();
+  await page.locator("#level").waitFor({ state: "visible" });
+  await page.getByRole("button", { name: "Versus" }).tap();
+  await run(2);
+  const game = page.locator("#frame > canvas");
+  const tapStart = async () => {
+    const b = await game.boundingBox();
+    await page.touchscreen.tap(b.x + b.width / 2, b.y + b.height * 0.86);
+  };
+  await tapStart();
+  await run(2);
+  await tapStart();
+  await run(85);
+  await page.evaluate(() => {
+    const dir = document.querySelector('[data-touch-key="KeyD"]');
+    for (const type of ["pointerdown", "pointerup"]) {
+      dir.dispatchEvent(
+        new PointerEvent(type, {
+          bubbles: true,
+          pointerId: 22,
+          pointerType: "touch",
+        }),
+      );
+      if (type === "pointerdown") window.run(95);
+    }
+  });
+  await page.locator('[data-touch-key="KeyH"]').tap();
+  await run(18);
+  assert.match(await game.getAttribute("aria-label"), /J2 880/);
+  await expectBounds(page);
+  await page.screenshot({ path: resolve(root, "touch7.png") });
+  for (const [width, height] of [
+    [667, 375],
+    [1024, 768],
+    [740, 360],
+  ]) {
+    await page.setViewportSize({ width, height });
+    await expectBounds(page);
+  }
+  assert.deepEqual(errors, []);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.locator(".touch-rotate").waitFor({ state: "visible" });
+  await page
+    .locator("#touch-controls [data-touch-key]")
+    .first()
+    .waitFor({ state: "hidden" });
+  await context.close();
+  console.log("Touch controls dispatch multi-input safely outside the canvas");
+} finally {
+  await browser.close();
+}
+
+async function expectBounds(page) {
+  const bounds = await page.evaluate(() => {
+    const c = document.querySelector("#frame > canvas").getBoundingClientRect();
+    const buttons = [...document.querySelectorAll(".touch-key")].map((b) =>
+      b.getBoundingClientRect(),
+    );
+    return {
+      aspect: c.width / c.height,
+      count: buttons.length,
+      inside:
+        c.bottom <= innerHeight + 1 &&
+        buttons.every(
+          (b) =>
+            b.width > 0 &&
+            b.bottom <= innerHeight + 1 &&
+            b.right <= innerWidth + 1 &&
+            b.left >= -1 &&
+            (b.left >= c.right - 1 ||
+              b.right <= c.left + 1 ||
+              b.top >= c.bottom - 1),
+        ),
+    };
+  });
+  assert.ok(
+    bounds.count >= 11 &&
+      bounds.inside &&
+      Math.abs(bounds.aspect - 16 / 9) < 0.01,
+    JSON.stringify(bounds),
+  );
+}

@@ -240,6 +240,156 @@
     nav button:disabled {
       cursor: default;
     }
+    #touch-controls {
+      display: none;
+    }
+    .touch-capable #touch-controls {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      gap: 5px;
+      padding: 6px;
+      background: #151223;
+      border: 1px solid #49445d;
+      touch-action: none;
+      user-select: none;
+    }
+    #touch-controls[hidden] {
+      display: none;
+    }
+    .touch-key {
+      min-height: 42px;
+      padding: 5px;
+      border: 2px solid #655874;
+      border-radius: 6px;
+      background: #2a2440;
+      color: #fff3d5;
+      font: inherit;
+      font-weight: bold;
+      touch-action: none;
+    }
+    .touch-key[data-touch-key="KeyF"],
+    .touch-key[data-touch-key="KeyG"],
+    .touch-key[data-touch-key="KeyH"] {
+      background: #562943;
+    }
+    .touch-key[data-touch-key="KeyE"],
+    .touch-key[data-touch-key="KeyY"] {
+      background: #5a4925;
+    }
+    .touch-key:active,
+    .touch-key.is-held {
+      background: #ffca43;
+      border-color: #fff3d5;
+      color: #191426;
+      transform: translateY(1px);
+    }
+    .touch-key:focus-visible {
+      outline: 3px solid #65dcff;
+      outline-offset: 2px;
+    }
+    .touch-rotate {
+      display: none;
+      grid-column: 1 / -1;
+      padding: 8px;
+      color: #ffcf5b;
+      text-align: center;
+    }
+    :focus-visible {
+      outline: 2px solid #65dcff;
+      outline-offset: 1px;
+    }
+    .touch-capable main {
+      width: 100%;
+      min-width: 0;
+      max-width: 1440px;
+    }
+    .touch-capable section,
+    .touch-capable footer {
+      display: none;
+    }
+    .touch-capable nav {
+      gap: 3px;
+      padding: 3px;
+    }
+    .touch-capable nav button {
+      padding: 7px 3px;
+    }
+    .touch-capable #hint {
+      font-size: 10px;
+      padding: 3px;
+    }
+    @media (orientation: landscape) {
+      .touch-capable #frame {
+        position: relative;
+        display: grid;
+        place-items: center;
+        min-height: min(55vw, calc(100dvh - 64px));
+      }
+      .touch-capable #frame > canvas {
+        width: min(68vw, calc((100dvh - 64px) * 16 / 9), 970px);
+        height: auto;
+        touch-action: manipulation;
+      }
+      .touch-capable #touch-controls {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        pointer-events: none;
+        background: none;
+        border: none;
+        padding: 0;
+      }
+      .touch-group {
+        width: 15.7%;
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 5px;
+        padding: 3px;
+        pointer-events: auto;
+      }
+      .touch-key {
+        min-height: clamp(40px, 12dvh, 70px);
+        font-size: clamp(11px, 1.45vw, 18px);
+        padding: 2px;
+        box-shadow: 0 3px #100b20;
+      }
+      .touch-group:first-of-type button {
+        font-size: 24px;
+        color: #dfc8ff;
+      }
+      .touch-group:first-of-type button:nth-child(3) {
+        grid-area: 1/1/2/3;
+      }
+      .touch-group:first-of-type button:last-child,
+      .touch-group:last-child button:last-child {
+        grid-column: 1/-1;
+      }
+      #panel {
+        z-index: 2;
+      }
+      .touch-capable .grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .touch-capable #panel {
+        padding: 10px 5%;
+      }
+      .touch-capable #panel h1 {
+        font-size: 23px;
+      }
+    }
+    @media (orientation: portrait) {
+      .touch-capable #touch-controls {
+        display: block;
+      }
+      .touch-capable .touch-key {
+        display: none;
+      }
+      .touch-capable .touch-rotate {
+        display: block;
+      }
+    }
   </style>
   <main>
     <nav aria-label="Modos de juego"></nav>
@@ -269,5 +419,100 @@
   </main>
   <script>
     /*GAME*/
+  </script>
+  <script>
+    (() => {
+      const capable =
+        matchMedia("(pointer: coarse)").matches || navigator.maxTouchPoints > 0;
+      if (!capable) return;
+      document.documentElement.classList.add("touch-capable");
+      const frame = document.querySelector("#frame"),
+        panel = document.querySelector("#panel"),
+        nav = document.querySelector("nav");
+      const root = document.createElement("div");
+      root.id = "touch-controls";
+      root.setAttribute("role", "group");
+      root.setAttribute("aria-label", "Controles táctiles de J1");
+      root.innerHTML = `<button class="touch-key" type="button" data-touch-key="KeyA" aria-label="J1 izquierda">←</button><button class="touch-key" type="button" data-touch-key="KeyD" aria-label="J1 derecha">→</button><button class="touch-key" type="button" data-touch-key="KeyW" aria-label="J1 salto">↑</button><button class="touch-key" type="button" data-touch-key="KeyS" aria-label="J1 abajo">↓</button><button class="touch-key" type="button" data-touch-key="KeyF" aria-label="J1 golpe ligero">F</button><button class="touch-key" type="button" data-touch-key="KeyG" aria-label="J1 golpe medio">G</button><button class="touch-key" type="button" data-touch-key="KeyH" aria-label="J1 golpe fuerte">H</button><button class="touch-key" type="button" data-touch-key="KeyR" aria-label="J1 dash">R</button><button class="touch-key" type="button" data-touch-key="KeyT" aria-label="J1 agarre">T</button><button class="touch-key" type="button" data-touch-key="KeyE" aria-label="J1 especial">E</button><button class="touch-key" type="button" data-touch-key="KeyY" aria-label="J1 definitiva">Y</button><p class="touch-rotate">Giralo para jugar cómodo en horizontal.</p>`;
+      const buttons = [...root.querySelectorAll("button")];
+      const actions = [
+        "Leve",
+        "Medio",
+        "Fuerte",
+        "Dash",
+        "Agarre",
+        "Esp.",
+        "Definitiva",
+      ];
+      buttons.slice(4).forEach((b, i) => (b.textContent = actions[i]));
+      for (const keys of [buttons.slice(0, 4), buttons.slice(4)]) {
+        const group = document.createElement("div");
+        group.className = "touch-group";
+        group.append(...keys);
+        root.append(group);
+      }
+      frame.append(root);
+      const pointers = new Map(),
+        codes = new Map();
+      const emit = (type, code) =>
+        window.dispatchEvent(new KeyboardEvent(type, { bubbles: true, code }));
+      const release = (id) => {
+        const code = pointers.get(id);
+        if (!code) return;
+        pointers.delete(id);
+        const ids = codes.get(code);
+        ids.delete(id);
+        if (!ids.size) {
+          codes.delete(code);
+          emit("keyup", code);
+          root
+            .querySelector(`[data-touch-key="${code}"]`)
+            ?.classList.remove("is-held");
+        }
+      };
+      const clear = () => [...pointers.keys()].forEach(release);
+      root.querySelectorAll("[data-touch-key]").forEach((button) => {
+        const code = button.dataset.touchKey;
+        button.addEventListener("pointerdown", (event) => {
+          if (!panel.hidden || event.pointerType === "mouse") return;
+          event.preventDefault();
+          if (pointers.has(event.pointerId)) return;
+          pointers.set(event.pointerId, code);
+          const ids = codes.get(code) || new Set();
+          codes.set(code, ids);
+          if (!ids.size) emit("keydown", code);
+          ids.add(event.pointerId);
+          button.classList.add("is-held");
+          try {
+            button.setPointerCapture(event.pointerId);
+          } catch {}
+        });
+        ["pointerup", "pointercancel", "lostpointercapture"].forEach((type) =>
+          button.addEventListener(type, (event) => release(event.pointerId)),
+        );
+      });
+      addEventListener("blur", clear);
+      document.addEventListener(
+        "visibilitychange",
+        () => document.hidden && clear(),
+      );
+      new MutationObserver(() => {
+        if (root.hidden === panel.hidden) root.hidden = !panel.hidden;
+        const current = nav.querySelector(
+          'button[aria-current="true"]',
+        )?.textContent;
+        root.dataset.state =
+          nav.dataset.locked === "true" ? "combate" : "selección";
+        root.setAttribute(
+          "aria-label",
+          `Controles táctiles de J1${current ? ` · ${current}` : ""}`,
+        );
+        if (!panel.hidden) clear();
+      }).observe(document.querySelector("main"), {
+        attributes: true,
+        attributeFilter: ["hidden", "data-locked", "aria-current"],
+        subtree: true,
+      });
+    })();
   </script>
 </html>
