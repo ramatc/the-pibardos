@@ -21,7 +21,14 @@ function cpuThreat(m: Match, side: number) {
   return rival.pose === "active" || rival.pose === "wind";
 }
 
-function cpuSpecial(m: Match, side: number, distance: number, threat: boolean) {
+function cpuSpecial(
+  m: Match,
+  side: number,
+  distance: number,
+  threat: boolean,
+  level: number,
+  boost: boolean,
+) {
   const kind = m.p[side].kind;
   const { forward, back } = cpuKeys(side);
   if (kind === 0) {
@@ -31,7 +38,7 @@ function cpuSpecial(m: Match, side: number, distance: number, threat: boolean) {
   }
   if (kind === 1) {
     if (distance > 124) return "e";
-    if (distance < 64) return "se";
+    if (distance < (level === 2 && boost ? 106 : 64)) return "se";
     return forward + "e";
   }
   if (kind === 2) {
@@ -40,20 +47,34 @@ function cpuSpecial(m: Match, side: number, distance: number, threat: boolean) {
     return "se";
   }
   if (threat && distance < 86) return back;
+  if (level === 0 && distance > 112) return forward;
   if (distance > 112) return forward + "e";
   if (distance < 58) return "e";
   return "se";
 }
 
-function cpuStrike(m: Match, side: number, distance: number, frame: number) {
+function cpuStrike(
+  m: Match,
+  side: number,
+  distance: number,
+  frame: number,
+  level: number,
+) {
   const { forward, back } = cpuKeys(side);
   const kind = m.p[side].kind;
   if (kind === 0)
     return distance < 62 ? forward + (frame % 3 ? "g" : "h") : forward;
-  if (kind === 1) return distance < 68 ? back + "f" : back;
+  if (kind === 1)
+    return distance < 68 ? (level === 2 ? forward + "g" : back + "f") : back;
   if (kind === 2)
     return distance < 66 ? forward + (frame % 2 ? "f" : "g") : forward;
-  return distance < 60 ? (frame % 3 ? back + "f" : "h") : back;
+  return distance < 60
+    ? level === 0
+      ? forward + "g"
+      : frame % 3
+        ? back + "f"
+        : "h"
+    : back;
 }
 
 /**
@@ -87,7 +108,7 @@ export function createBot() {
     const threat = cpuThreat(m, side);
     const hesitate =
       ((plan.frame / cadence) * 37 + fighter.kind * 17) % 101 <
-      [28, 12, 2][level];
+      [28, 12, 2][level] - (fighter.kind === 3 && level === 0 ? 28 : 0);
     if (hesitate && plan.frame > 6) return (plan.last = "");
     if (
       wave &&
@@ -111,10 +132,10 @@ export function createBot() {
       return plan.last;
     }
     if (!fighter.cool) {
-      plan.last = cpuSpecial(m, side, distance, threat);
+      plan.last = cpuSpecial(m, side, distance, threat, level, plan.frame > 1);
       return plan.last;
     }
-    plan.last = cpuStrike(m, side, distance, plan.frame);
+    plan.last = cpuStrike(m, side, distance, plan.frame, level);
     return plan.last;
   };
 }
