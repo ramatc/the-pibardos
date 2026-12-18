@@ -29,6 +29,8 @@ export const prefs = {
   music: 80,
   fx: 90,
   device: 0,
+  deadzone: 35,
+  sensitivity: 50,
 };
 type Preference = keyof typeof prefs;
 const recent: string[] = [];
@@ -46,7 +48,7 @@ try {
   storageOK = false;
 }
 function limit(k: Preference) {
-  return ["music", "fx", "volume"].includes(k)
+  return ["music", "fx", "volume", "sensitivity", "deadzone"].includes(k)
     ? 100
     : ["level", "shake", "device"].includes(k)
       ? 2
@@ -86,6 +88,8 @@ export function options() {
     level: "CPU",
     shake: "Sacudida",
     device: "Controles",
+    deadzone: "Zona muerta",
+    sensitivity: "Sensibilidad",
     motion: "Reducir movimiento",
     flashes: "Reducir destellos",
   };
@@ -108,7 +112,7 @@ export function options() {
         return `<label>${labels[k]}${field}</label>`;
       })
       .join("") +
-    `</div><p>Mandos · Cruceta o stick para moverte. A / X / Y para golpes, B especial, LB dash, RB agarre, RT definitiva, Start pausa.</p><button id="full">Pantalla completa</button> <span id="save"></span><h2>Créditos</h2>The Pibardos · Rama, Lizorzo, Gasty y Llanos`;
+    `</div><p>Menú · LT / RT modo, cruceta navegar, A aceptar, B volver. Selección · LB / RB escenario, X estilo.</p><p>Pelea · Cruceta o stick para moverte. A / X / Y golpes, B especial, LB dash, RB agarre, RT definitiva, Start pausa.</p><button id="full">Pantalla completa</button> <span id="save"></span><h2>Créditos</h2>The Pibardos · Rama, Lizorzo, Gasty y Llanos`;
   const status = () =>
     (panel.querySelector("#save")!.textContent = storageOK
       ? "Preferencias locales"

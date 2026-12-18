@@ -73,3 +73,7 @@ El menú integra Versus, Arcade, Pibardolimpiadas, entrenamiento, opciones y Sal
 ## Fase 6 · Presentación y respuesta
 
 La cámara sigue el centro del combate sin desplazar los indicadores. La presentación avanza con el reloj de simulación, no con la frecuencia de dibujo. Se reutiliza un único fondo escalado por escenario activo. Las mascotas se dibujan detrás de los luchadores y no participan en la simulación. La versión reducida de las definitivas conserva el cartel y el tiempo. El audio sintetizado distingue contacto y bloqueo. Para la fase 7 quedan las pruebas físicas de mandos, escucha y balance.
+
+## Fase 7 · Candidata local
+
+Se probaron los controles de J1 en pantallas táctiles simuladas, la navegación y la reconexión con mandos simulados, el balance de CPU en 108 partidas y la apertura sin conexión. Ver QA.md para el detalle y los controles físicos pendientes antes de una publicación.

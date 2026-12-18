@@ -39,13 +39,13 @@ El menú superior está disponible en la selección, en pausa (Esc) y al termina
 - **Pibardolimpiadas:** asigná teclado, mando o CPU a cada participante. En cada cruce, el primero usa J1 y el segundo J2 si juegan con teclado. Activá el bronce antes de la primera semifinal. Elegí escenario y presioná Pelear. Enter después del resultado abre el cuadro o el podio. El cuadro en curso se mantiene solo hasta recargar.
 - **Entrenamiento:** Enter inicia sin presentación. V alterna quieto, guardia y CPU. N alterna energía infinita, Z vida infinita, X muestra áreas de contacto aproximadas y Retroceso reinicia. El historial indica las teclas de J1 y el panel muestra combo, máximo y daño. El reloj no corre.
 - **Salón de la Fama:** los datos reales son fijos. Se guardan hasta 100 resultados virtuales recientes (Versus normal, peleas Arcade y medallas de torneos completos). El navegador puede limitar el almacenamiento local, especialmente al cambiar el archivo o abrirlo en privado.
-- **Opciones:** volumen, CPU, sacudida, destellos, movimiento, pantalla completa y asignación de mandos. Los mandos se consultan durante la pelea; para los menús usá el mouse o el teclado.
+- **Opciones:** volumen, CPU, sacudida, destellos, movimiento, pantalla completa y asignación de mandos. Los mandos se consultan durante la pelea; para cambiar de modo usá LT/RT. En la selección, cruceta horizontal para elegir, X para estilo, LB/RB para escenario y A para confirmar. En paneles, arriba/abajo mueve el foco e izquierda/derecha ajusta valores. B vuelve. Start pausa o reanuda. Si se desconecta un mando en uso, la pelea se pausa.
 
 ## Versus
 
 Antes de pelear, elegí el escenario con **1–5** o hacé clic en su miniatura: Larrap, El Mc, Fábrica Dharma, Error 500 o Gesell. **Esc** y después **C** permite cambiar la selección. La revancha conserva el escenario. M alterna el audio.
 
-Las [reglas de combate](docs/COMBAT_SYSTEM.md) detallan las pasivas. Cada personaje dispone de doce poses, no de ciclos de animación completos. El combate admite teclado y mandos estándar. No hay controles táctiles. Las fotos privadas no se distribuyen.
+Las [reglas de combate](docs/COMBAT_SYSTEM.md) detallan las pasivas. Cada personaje dispone de doce poses, no de ciclos de animación completos. El combate admite teclado y mandos estándar. En horizontal hay [controles táctiles para J1](docs/TOUCH.md). Las fotos privadas no se distribuyen.
 ## Presentación de combate · Fase 6
 
 El cartel del atacante muestra el daño real, la intensidad, los contragolpes y las cadenas. La defensa tiene un aro celeste y su propio sonido. La franja naranja de la barra muestra la vida recién perdida. Los efectos no alteran el reloj ni el daño.
@@ -53,6 +53,10 @@ El cartel del atacante muestra el daño real, la intensidad, los contragolpes y 
 En Larrap, Gesell o cualquier pelea con Lizorzo, buscá a Nano a la izquierda y a Chiqui y Biggie a la derecha. Son espectadores, no objetivos. En Opciones, reducir movimiento desactiva el seguimiento de cámara y las cortinas. Reducir movimiento o destellos reemplaza las definitivas animadas por una placa fija de igual duración. M silencia el juego.
 
 Con el HTML compilado y Playwright disponible, ejecutar `node tests/polish.mjs` para verificar las nuevas señales y la caché del escenario.
+
+## Candidata local · Fase 7
+
+Ver [informe de pruebas, limitaciones y distribución](docs/QA.md). No se publicó el juego.
 
 ## Desarrollo local
 

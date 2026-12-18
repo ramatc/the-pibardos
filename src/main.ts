@@ -1,4 +1,11 @@
 import {
+  directions,
+  readPads,
+  padEdges,
+  panelInput,
+  cycleMode,
+} from "./pads.ts";
+import {
   screen,
   c,
   rect,
@@ -191,30 +198,60 @@ function trainingKey(code: string) {
 function padKeys(pad: Gamepad | undefined) {
   if (!pad) return "";
   const pressed = (i: number) => pad.buttons[i]?.pressed;
-  const [x, y] = pad.axes;
-  return [
-    pressed(14) || x < -0.35,
-    pressed(15) || x > 0.35,
-    pressed(12) || y < -0.35,
-    pressed(13) || y > 0.35,
-    ...[0, 2, 3, 4, 5, 1, 7].map(pressed),
-  ]
+  return [...directions(pad), ...[0, 2, 3, 4, 5, 1, 7].map(pressed)]
     .map((v, i) => (v ? "adwsfghrteu"[i] : ""))
     .join("");
 }
-let padStart = false;
+let connectedPads = [false, false];
 function devices() {
-  let pads: (Gamepad | null)[] = [];
-  try {
-    pads = Array.from(navigator.getGamepads?.() ?? []);
-  } catch {
-    return [];
+  const pads = readPads();
+  const active = !ready && !paused && game.champion < 0;
+  const allowed = mode === 2 || prefs.device !== 2;
+  for (const index of [0, 1]) {
+    const pad = pads[index],
+      press = padEdges(pad, index);
+    const used =
+      mode === 2
+        ? chosen.some((id) => seats[id] === index + 2)
+        : index + prefs.device < (mode === 1 || mode === 3 ? 1 : 2);
+    const disconnected = connectedPads[index] && !pad;
+    connectedPads[index] = !!pad;
+    if (!allowed) continue;
+    if (active && used && disconnected) {
+      pause();
+      continue;
+    }
+    if (!pad || document.hidden) continue;
+    if (!active && (press(6) || press(7))) {
+      cycleMode(mode, press(6) ? -1 : 1);
+      break;
+    }
+    if (!panel.hidden) {
+      if (press(1)) menu(0);
+      else panelInput(press);
+      continue;
+    }
+    if (press(9) || ((!active || presentation) && press(0))) {
+      enter();
+      break;
+    }
+    if (active) continue;
+    if (press(1) && (paused || game.champion >= 0)) {
+      menu(mode);
+      break;
+    }
+    if (!ready) continue;
+    const slot = mode === 1 ? 0 : Math.min(index + prefs.device, 1);
+    const move = Number(press(15)) - Number(press(14));
+    if (move) {
+      chosen[slot] = (chosen[slot] + move + crew.length) % crew.length;
+      if (mode === 1) chosen[1] = (chosen[0] + 1) % crew.length;
+    }
+    if (press(4) || press(5))
+      venue = (venue + (press(4) ? -1 : 1) + venues.length) % venues.length;
+    if (press(2)) picks[slot] = (picks[slot] + 1) % styles.length;
   }
-  const start = pads.some((p) => p?.buttons[9]?.pressed);
-  if (start && !padStart && panel.hidden && (mode === 2 || prefs.device !== 2))
-    enter();
-  padStart = start;
-  return pads.map((p) => p ?? undefined);
+  return pads;
 }
 function mapInputs(inputs: string[], pads: (Gamepad | undefined)[]) {
   for (const i of [0, 1]) {
@@ -431,6 +468,11 @@ document.addEventListener("visibilitychange", () => {
   if (document.hidden) pause();
 });
 window.addEventListener("keydown", (e) => {
+  if (
+    e.target instanceof HTMLButtonElement &&
+    (e.code === "Enter" || e.code === "Space")
+  )
+    return;
   if (!panel.hidden) {
     if (e.code === "Escape") menu(0);
     return;
