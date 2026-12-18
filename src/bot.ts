@@ -131,7 +131,9 @@ export function createBot() {
       plan.last = "u";
       return plan.last;
     }
-    if (!fighter.cool) {
+    const quietBar =
+      level === 0 && fighter.kind === 1 && plan.frame % 240 < 120;
+    if (!fighter.cool && !quietBar) {
       plan.last = cpuSpecial(m, side, distance, threat, level, plan.frame > 1);
       return plan.last;
     }
