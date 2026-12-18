@@ -1,3 +1,5 @@
+export const mix = { master: 1, music: 1, effects: 1 };
+let inBeat = false;
 let audio: AudioContext | undefined;
 export let muted = false;
 export function unlock() {
@@ -23,7 +25,8 @@ export function sound(
   volume = 0.06,
   type: OscillatorType = "sine",
 ) {
-  if (!audio || muted || audio.state !== "running") return;
+  volume *= mix.master * (inBeat ? mix.music : mix.effects);
+  if (!volume || !audio || muted || audio.state !== "running") return;
   try {
     const o = audio.createOscillator(),
       g = audio.createGain(),
@@ -50,6 +53,7 @@ const tracks = [
 export function beat(frame: number, venue: number) {
   const interval = [10, 8, 12, 7, 11][venue];
   if (frame % interval) return;
+  inBeat = true;
   const n = (frame / interval) % 16;
   const root = tracks[venue][Math.floor(n / 4)];
   const melody = [
@@ -75,4 +79,5 @@ export function beat(frame: number, venue: number) {
     sound(root, root, 0.42, 0.08, "triangle");
     sound(root * 3, root * 3, 0.31, 0.022);
   }
+  inBeat = false;
 }

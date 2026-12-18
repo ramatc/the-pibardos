@@ -4,7 +4,7 @@
     name="viewport"
     content="width=device-width,initial-scale=1"
   />
-  <title>The Pibardos: Fight Club · Versus local</title>
+  <title>The Pibardos: Fight Club</title>
   <style>
     * {
       box-sizing: border-box;
@@ -21,7 +21,7 @@
         monospace;
     }
     main {
-      width: min(100%, calc((100dvh - 104px) * 16 / 9), 1600px);
+      width: min(100%, calc((100dvh - 158px) * 16 / 9), 1600px);
       min-width: min(640px, 100%);
     }
     canvas {
@@ -63,9 +63,191 @@
         justify-content: center;
       }
     }
+    nav,
+    .row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    nav {
+      padding: 6px 0;
+      background: #0d0c15;
+    }
+    button,
+    select,
+    input {
+      font: inherit;
+      cursor: pointer;
+      accent-color: #ffca43;
+    }
+    button,
+    select {
+      padding: 9px 10px;
+      border: 1px solid #49445d;
+      background: #242135;
+      color: #f7f2ee;
+    }
+    nav button {
+      flex: auto;
+      border: 0;
+      border-bottom: 3px solid #49445d;
+    }
+    button:hover,
+    button:focus-visible,
+    select:hover {
+      border-color: #65dcff;
+      color: #65dcff;
+    }
+    button[aria-current="true"],
+    button.primary {
+      background: #ffca43;
+      color: #191426;
+      border-color: #d28a28;
+    }
+    #frame {
+      position: relative;
+    }
+    #panel {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(110deg, #100d20fc, #171332f5);
+      padding: 3% 5%;
+      overflow: auto;
+      border-top: 3px solid #ffca43;
+    }
+    #panel h1 {
+      font:
+        bold clamp(22px, 3vw, 42px) Impact,
+        sans-serif;
+      letter-spacing: 1px;
+      margin: 0 0 12px;
+      color: #ffca43;
+    }
+    #panel h2 {
+      font: inherit;
+      color: #65dcff;
+      text-transform: uppercase;
+      letter-spacing: 2px;
+      margin: 1em 0 0.6em;
+    }
+    #panel p {
+      line-height: 1.5;
+      color: #d0cce2;
+    }
+    #panel label {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 7px;
+      background: #242039;
+    }
+    #panel input[type="range"] {
+      width: 45%;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 9px;
+    }
+    .tile {
+      background: #29243d;
+      border-left: 4px solid #81759f;
+      padding: 12px;
+    }
+    .tile.active {
+      border-color: #ffca43;
+      background: #463545;
+    }
+    .faces {
+      display: flex;
+      align-items: end;
+      gap: 8px;
+      justify-content: center;
+      text-align: center;
+    }
+    .faces article {
+      width: 23%;
+      background: #29243d;
+      padding: 8px;
+      border-bottom: 5px solid currentColor;
+    }
+    .faces canvas {
+      width: min(100%, 14vh);
+      margin: 0 auto 5px;
+      cursor: default;
+    }
+    .rise article {
+      animation: rise 0.55s ease-out both;
+    }
+    @keyframes rise {
+      from {
+        transform: translateY(22px);
+        opacity: 0.2;
+      }
+    }
+    #hint {
+      padding: 6px;
+      background: #262039;
+      text-align: center;
+      color: #ffcf5b;
+    }
+    #hint:empty {
+      display: none;
+    }
+    @media (max-width: 760px) {
+      nav button {
+        padding: 6px 3px;
+      }
+      .grid {
+        grid-template-columns: 1fr;
+      }
+    }
+    #panel {
+      background:
+        radial-gradient(ellipse at top right, #37234c, transparent 68%),
+        repeating-linear-gradient(-54deg, #18152a 0 15px, #19162c 15px 30px);
+    }
+    #panel h1 {
+      font-style: italic;
+      text-shadow: 3px 3px #952e48;
+    }
+    .standings article {
+      margin-top: 8px;
+      border: 2px solid currentColor;
+      background: linear-gradient(#120e21, #362638);
+    }
+    .standings article:first-child {
+      order: 2;
+      padding-bottom: 36px;
+      color: #ffce53 !important;
+    }
+    .standings article:nth-child(2) {
+      order: 1;
+      padding-bottom: 20px;
+      color: #d0dcff !important;
+    }
+    .standings article:nth-child(3) {
+      order: 3;
+      color: #ee9957 !important;
+    }
+    .standings article:first-child:before {
+      content: "★";
+      display: block;
+      margin-bottom: 5px;
+    }
+    nav button:disabled {
+      cursor: default;
+    }
   </style>
   <main>
-    <canvas width="640" height="360" aria-label="Versus local"></canvas>
+    <nav aria-label="Modos de juego"></nav>
+    <div id="frame">
+      <canvas width="640" height="360" aria-label="Versus local"></canvas>
+      <div id="panel" hidden></div>
+    </div>
+    <div id="hint"></div>
     <section>
       <b
         >J1　<kbd>WASD</kbd> mover　<kbd>F G H</kbd> golpes　<kbd>R</kbd>
