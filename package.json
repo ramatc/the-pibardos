@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node --test tests/duel.mjs",
+    "test": "node --test tests/duel.mjs tests/bot.mjs tests/cup.mjs",
     "build": "node build.mjs",
     "typecheck": "tsc --noEmit"
   }

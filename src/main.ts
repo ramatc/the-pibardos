@@ -60,6 +60,300 @@ const layouts = [
     "KeyL",
   ],
 ];
+import { createBot } from "./bot.ts";
+import { createCup } from "./cup.ts";
+import { attacks } from "./core.ts";
+import {
+  nav,
+  hint,
+  panel,
+  prefs,
+  seats,
+  modes,
+  bracket,
+  hall,
+  options,
+  saveResult,
+} from "./club.ts";
+let mode = 0,
+  cup: ReturnType<typeof createCup> | null = null;
+let bots = [createBot(), createBot()];
+let ladder = 0,
+  totalDamage = 0,
+  totalBest = 0,
+  ladderStart = 0;
+let dummy = 0,
+  boxes = false,
+  energy = true,
+  infinite = true,
+  historyKeys: string[] = [];
+const trainingTargets = ["QUIETO", "GUARDIA", "CPU"];
+function menu(index: number) {
+  mode = index;
+  paused = false;
+  ready = true;
+  presentation = intro = nextPick = ladder = totalDamage = totalBest = 0;
+  practice = false;
+  clear();
+  game = duel(picks, false, chosen);
+  panel.hidden = ![2, 4, 5].includes(mode);
+  panel.replaceChildren();
+  nav
+    .querySelectorAll("button")
+    .forEach((b, i) => b.setAttribute("aria-current", String(i === mode)));
+  hint.textContent =
+    mode === 1
+      ? "ARCADE  /  Elegí con A · D o clic  •  Tres rivales  •  Enter para empezar"
+      : mode === 3
+        ? "ENTRENAMIENTO  /  V rival · N energía · Z vida · X áreas · Retroceso reinicia"
+        : "";
+  if (mode === 2) showCup();
+  if (mode === 4) hall();
+  if (mode === 5) options();
+  if (mode === 1) chosen[1] = (chosen[0] + 1) % 4;
+}
+nav.querySelectorAll("button").forEach(
+  (button, i) =>
+    (button.onclick = () => {
+      button.blur();
+      if (ready || paused || game.champion >= 0) menu(i);
+    }),
+);
+function showCup() {
+  panel.hidden = false;
+  bracket(
+    cup,
+    venue,
+    (bronze, stage) => {
+      cup ??= createCup(bronze);
+      venue = stage;
+      [chosen[0], chosen[1]] = cup.next!;
+      panel.hidden = true;
+      hint.textContent = chosen
+        .map(
+          (id, i) =>
+            crew[id].name +
+            " · " +
+            ["J" + (i + 1), "CPU", "Mando 1", "Mando 2"][seats[id]],
+        )
+        .join("   /   ");
+      enter();
+    },
+    () => {
+      cup = null;
+      showCup();
+    },
+  );
+}
+function resetLab() {
+  game = duel(picks, energy, chosen);
+  bots = [createBot(), createBot()];
+  historyKeys = [];
+  intro = presentation = 0;
+  clear();
+}
+function trainingKey(code: string) {
+  switch (code) {
+    case "KeyV":
+      dummy = (dummy + 1) % 3;
+      break;
+    case "KeyX":
+      boxes = !boxes;
+      break;
+    case "KeyN":
+      energy = !energy;
+      break;
+    case "KeyZ":
+      infinite = !infinite;
+      break;
+    case "Backspace":
+      resetLab();
+      break;
+    default:
+      return false;
+  }
+  return true;
+}
+function padKeys(pad: Gamepad | undefined) {
+  if (!pad) return "";
+  const pressed = (i: number) => pad.buttons[i]?.pressed;
+  const [x, y] = pad.axes;
+  return [
+    pressed(14) || x < -0.35,
+    pressed(15) || x > 0.35,
+    pressed(12) || y < -0.35,
+    pressed(13) || y > 0.35,
+    ...[0, 2, 3, 4, 5, 1, 7].map(pressed),
+  ]
+    .map((v, i) => (v ? "adwsfghrteu"[i] : ""))
+    .join("");
+}
+let padStart = false;
+function devices() {
+  let pads: (Gamepad | null)[] = [];
+  try {
+    pads = Array.from(navigator.getGamepads?.() ?? []);
+  } catch {
+    return [];
+  }
+  const start = pads.some((p) => p?.buttons[9]?.pressed);
+  if (start && !padStart && panel.hidden && (mode === 2 || prefs.device !== 2))
+    enter();
+  padStart = start;
+  return pads.map((p) => p ?? undefined);
+}
+function mapInputs(inputs: string[], pads: (Gamepad | undefined)[]) {
+  for (const i of [0, 1]) {
+    const control =
+      mode === 2 ? seats[chosen[i]] : mode === 1 && i === 1 ? 1 : 0;
+    if (control === 1)
+      inputs[i] = bots[i](game, i, mode === 1 ? ladder : prefs.level);
+    else if (control >= 2) inputs[i] = padKeys(pads[control - 2]);
+    else if (mode !== 2 && prefs.device !== 2 && i >= prefs.device)
+      inputs[i] += padKeys(pads[i - prefs.device]);
+  }
+  if (mode !== 3) return;
+  const target = game.p[1];
+  inputs[1] =
+    dummy === 2
+      ? bots[1](game, 1, prefs.level)
+      : dummy === 1
+        ? target.face === 1
+          ? "a"
+          : "d"
+        : "";
+  if (inputs[0] && inputs[0] !== game.p[0].prev) {
+    historyKeys.push(
+      [...inputs[0]]
+        .map((k) => layouts[0]["adwsfghrteu".indexOf(k)].slice(3))
+        .join("+"),
+    );
+    historyKeys = historyKeys.slice(-7);
+  }
+  game.left = 5400;
+  for (const p of game.p) {
+    if (infinite) p.hp = 1000;
+    if (energy) p.power = 100;
+  }
+}
+function trainingHud() {
+  if (boxes) {
+    c.save();
+    c.lineWidth = 1;
+    for (const p of game.p) {
+      const floor = 311 - p.y;
+      c.strokeStyle = "#66ffed";
+      c.strokeRect(
+        p.x - 20,
+        floor - (p.low ? 82 : 128),
+        40,
+        (p.low ? 82 : 128) + 12,
+      );
+      if (p.action) {
+        const a = attacks[p.action];
+        c.strokeStyle =
+          p.age >= a.start && p.age < a.start + a.live ? "#ff4c67" : "#ffc844";
+        c.strokeRect(p.x, floor - a.height - 3, (20 + a.reach) * p.face, 6);
+      }
+    }
+    for (const wave of game.waves)
+      if (wave) {
+        c.strokeStyle = "#ff596c";
+        c.strokeRect(wave.x - 29, 311 - attacks[wave.kind].height - 3, 58, 6);
+      }
+    c.restore();
+  }
+  rect(0, 320, 640, 25, ink);
+  text(
+    "DAÑO " +
+      game.stats[0].damage +
+      "   COMBO " +
+      game.p[0].chain +
+      "   MÁX " +
+      game.stats[0].best,
+    10,
+    337,
+    11,
+    gold,
+    "left",
+  );
+  text(historyKeys.join(" › "), 628, 337, 11, paper, "right");
+}
+function recordGame() {
+  if (mode === 3 || practice) return;
+  const winner = chosen[game.champion];
+  if (mode === 2 && cup) {
+    cup.record(game);
+    if (!cup.next)
+      saveResult(
+        "Pibardolimpiadas · " +
+          cup.podium
+            .map((id, i) => ["Oro: ", "Plata: ", "Bronce: "][i] + crew[id].name)
+            .join(" · "),
+      );
+    return;
+  }
+  if (mode === 1 && game.champion === 0) {
+    totalDamage += game.stats[0].damage;
+    totalBest = Math.max(totalBest, game.stats[0].best);
+  }
+  saveResult(
+    (mode === 1 ? "Arcade " + (ladder + 1) + "/3" : "Versus") +
+      " · " +
+      crew[chosen[0]].name +
+      " " +
+      game.wins.join("–") +
+      " " +
+      crew[chosen[1]].name +
+      " · " +
+      venues[venue].name +
+      " · Ganó " +
+      crew[winner].name,
+  );
+}
+function modeResult() {
+  rect(0, 248, 640, 112, ink);
+  const final = mode === 1 && ladder === 2 && game.champion === 0;
+  const action =
+    mode === 2
+      ? cup?.next
+        ? "VER CUADRO"
+        : "VER PODIO"
+      : mode === 3
+        ? "REINICIAR"
+        : final
+          ? "VOLVER AL MENÚ"
+          : game.champion
+            ? "REINTENTAR"
+            : "SIGUIENTE RIVAL";
+  text(
+    final
+      ? "★ CAMPEÓN ARCADE ★"
+      : mode === 1
+        ? "ARCADE · " + (ladder + 1) + " / 3"
+        : modes[mode].toUpperCase(),
+    320,
+    270,
+    16,
+    gold,
+  );
+  if (mode === 1)
+    text(
+      "Victorias: " +
+        (ladder + Number(game.champion === 0)) +
+        "   Daño en victorias: " +
+        totalDamage +
+        "   Combo máx.: " +
+        totalBest,
+      320,
+      290,
+      11,
+    );
+  rect(195, 301, 250, 29, gold);
+  text("ENTER › " + action, 320, 321, 14, ink);
+  text("C · VOLVER", 320, 346, 11);
+}
+
 function clear() {
   keys.clear();
   taps.clear();
@@ -72,6 +366,21 @@ function pause() {
   }
 }
 function enter() {
+  if (!panel.hidden) return;
+  if (game.champion >= 0) {
+    if (mode === 2) {
+      menu(2);
+      return;
+    }
+    if (mode === 1 && game.champion === 0) {
+      if (ladder === 2) {
+        menu(0);
+        return;
+      }
+      ladder++;
+      venue = (ladderStart + ladder) % venues.length;
+    }
+  }
   unlock();
   if (presentation && !paused) {
     presentation = 0;
@@ -79,12 +388,25 @@ function enter() {
     return;
   }
   if (ready || game.champion >= 0) {
+    if (mode === 1) {
+      if (ready) ladderStart = venue;
+      chosen[1] = (chosen[0] + ladder + 1) % 4;
+      hint.textContent =
+        "ARCADE   " +
+        (ladder + 1) +
+        "/3   ·   CPU " +
+        ["FÁCIL", "NORMAL", "DIFÍCIL"][ladder] +
+        "   ·   " +
+        crew[chosen[1]].name;
+    }
+    bots = [createBot(), createBot()];
     presentation = 240;
     matchIndex++;
     sound(220, 660, 0.24);
     game = duel(picks, practice, chosen);
     ready = false;
     intro = 75;
+    if (mode === 3) resetLab();
   } else paused = !paused;
   clear();
 }
@@ -93,6 +415,10 @@ document.addEventListener("visibilitychange", () => {
   if (document.hidden) pause();
 });
 window.addEventListener("keydown", (e) => {
+  if (!panel.hidden) {
+    if (e.code === "Escape") menu(0);
+    return;
+  }
   if (e.metaKey || e.ctrlKey || e.altKey) return;
   if (
     e.code === "Enter" ||
@@ -101,7 +427,21 @@ window.addEventListener("keydown", (e) => {
   )
     e.preventDefault();
   if (e.repeat) return;
+  if (
+    !ready &&
+    !paused &&
+    mode === 3 &&
+    game.champion < 0 &&
+    trainingKey(e.code)
+  ) {
+    e.preventDefault();
+    return;
+  }
   if (e.code === "KeyC" && (paused || game.champion >= 0)) {
+    if (mode !== 0) {
+      menu(mode);
+      return;
+    }
     nextPick = 0;
     ready = true;
     paused = false;
@@ -118,11 +458,13 @@ window.addEventListener("keydown", (e) => {
     const key = ["KeyA", "KeyD", "ArrowLeft", "ArrowRight"].indexOf(e.code);
     if (key >= 0) {
       const slot = key >> 1;
+      if (mode === 1 && slot) return;
       chosen[slot] = (chosen[slot] + (key % 2 ? 1 : 3)) % 4;
+      if (mode === 1) chosen[1] = (chosen[0] + 1) % 4;
       return;
     }
   }
-  if (e.code === "KeyB" && (ready || game.champion >= 0)) {
+  if (mode === 0 && e.code === "KeyB" && (ready || game.champion >= 0)) {
     practice = !practice;
     return;
   }
@@ -131,7 +473,7 @@ window.addEventListener("keydown", (e) => {
     return;
   }
   if (
-    (ready || game.champion >= 0) &&
+    (ready || (mode === 0 && game.champion >= 0)) &&
     (e.code === "KeyE" || e.code === "KeyP")
   ) {
     const side = e.code === "KeyE" ? 0 : 1;
@@ -162,6 +504,11 @@ screen.onclick = (e) => {
     }
     const index = Math.floor((x - 12) / 155);
     if (y >= 93 && y <= 287 && index >= 0 && index < 4) {
+      if (mode === 1) {
+        chosen[0] = index;
+        chosen[1] = (index + 1) % 4;
+        return;
+      }
       chosen[nextPick] = index;
       nextPick = 1 - nextPick;
       return;
@@ -170,6 +517,7 @@ screen.onclick = (e) => {
   enter();
 };
 function tick() {
+  const pads = devices();
   if (paused) return;
   clock++;
   if (ready || game.champion >= 0) return;
@@ -190,9 +538,16 @@ function tick() {
       .join(""),
   );
   taps.clear();
+  mapInputs(inputs, pads);
   const wait = game.wait;
   const previousStop = game.stop;
   step(game, inputs);
+  if (mode === 3) {
+    for (const p of game.p) {
+      if (infinite) p.hp = 1000;
+      if (energy) p.power = 100;
+    }
+  } else if (game.champion >= 0) recordGame();
   if (game.cinema) {
     stinger(game.p[game.cinema.id].kind, game.cinema.t);
     return;
@@ -266,7 +621,7 @@ function roster() {
     text(alias, mid, 232, 10, color);
     lines.forEach((s, j) => text(s, mid, 248 + 12 * j, 10, paper));
     const selected = chosen.flatMap((kind, slot) =>
-      kind === i ? ["J" + (slot + 1)] : [],
+      kind === i ? [mode === 1 && slot ? "IA" : "J" + (slot + 1)] : [],
     );
     if (selected.length) {
       c.strokeStyle = color;
@@ -287,7 +642,15 @@ function roster() {
   picks.forEach((pick, i) => {
     const a = styles[pick].heavy;
     text(
-      (i ? "J2  ← →" : "J1  A D") + "  ·  " + styles[pick].name,
+      (i
+        ? mode === 1
+          ? "CPU"
+          : mode === 3
+            ? "RIVAL"
+            : "J2  ← →"
+        : "J1  A D") +
+        "  ·  " +
+        styles[pick].name,
       i ? 525 : 115,
       307,
       13,
@@ -305,7 +668,13 @@ function roster() {
   text("ENTER  ▶  PELEAR", 320, 318, 15, ink);
   text(
     "E / P · ESTILO     " +
-      (practice ? "B · PRÁCTICA 100%" : "B · PROBAR DEFINITIVAS") +
+      (mode === 1
+        ? "ARCADE · 3 COMBATES"
+        : mode === 3
+          ? "ENTRENAMIENTO"
+          : practice
+            ? "B · PRÁCTICA 100%"
+            : "B · PROBAR DEFINITIVAS") +
       "     M · " +
       (muted ? "SIN SONIDO" : "SONIDO"),
     320,
@@ -314,9 +683,15 @@ function roster() {
   );
 }
 function paint() {
-  arena(scene, clock, venue, chosen);
+  if (!panel.hidden) return;
+  const locked = !ready && !paused && game.champion < 0;
+  if (nav.dataset.locked !== String(locked)) {
+    nav.dataset.locked = String(locked);
+    nav.querySelectorAll("button").forEach((b) => (b.disabled = locked));
+  }
+  arena(scene, prefs.motion ? 0 : clock, venue, chosen);
   const win = game.champion;
-  const mode = paused
+  const statusLabel = paused
     ? "Pausa"
     : ready
       ? "Inicio"
@@ -326,7 +701,9 @@ function paint() {
           ? venues[venue].name
           : game.result || "Combate";
   const label =
-    (game.cinema && !paused ? titles[game.p[game.cinema.id].kind] : mode) +
+    (game.cinema && !paused
+      ? titles[game.p[game.cinema.id].kind]
+      : statusLabel) +
     " · J1 " +
     game.p[0].hp +
     " · J2 " +
@@ -343,7 +720,15 @@ function paint() {
     " · J2 " +
     crew[chosen[1]].name +
     " · " +
-    venues[venue].name;
+    venues[venue].name +
+    (mode === 1
+      ? " · Arcade " + (ladder + 1) + "/3"
+      : mode === 3
+        ? " · Entrenamiento " +
+          (boxes ? "Áreas" : "") +
+          " Daño " +
+          game.stats[0].damage
+        : "");
   if (screen.getAttribute("aria-label") !== label)
     screen.setAttribute("aria-label", label);
   if (ready) {
@@ -356,16 +741,27 @@ function paint() {
   }
   if (win >= 0) {
     summary(game, picks, matchIndex);
+    if (mode !== 0) {
+      modeResult();
+      return;
+    }
     text(practice ? "B · PRÁCTICA" : "B · NORMAL", 540, 337, 11, gold);
     return;
   }
-  if (game.cinema && !paused) {
+  if (game.cinema && !paused && !prefs.motion && !prefs.flashes) {
     finisher(game);
     return;
   }
-  game.p.forEach((p, i) => draw(p, i, ready ? clock : game.frame));
+  c.save();
+  if (!prefs.motion && prefs.shake && game.stop && !paused)
+    c.translate((clock % 2 ? 1 : -1) * prefs.shake, 0);
+  game.p.forEach((p, i) =>
+    draw(prefs.flashes ? { ...p, flash: 0 } : p, i, game.frame),
+  );
+  c.restore();
   hud();
-  effects(game);
+  if (!prefs.flashes) effects(game);
+  if (mode === 3 && !paused) trainingHud();
   if (chosen[0] === chosen[1])
     game.p.forEach((p, i) => {
       const y = Math.max(86, 150 - p.y);
@@ -430,7 +826,15 @@ function paint() {
   text(
     (paused
       ? "C · CAMBIAR SELECCIÓN"
-      : venues[venue].name + "  /  " + venues[venue].subtitle) +
+      : mode === 3
+        ? trainingTargets[dummy] +
+          " · VIDA " +
+          (infinite ? "∞" : "NORMAL") +
+          " · ENERGÍA " +
+          (energy ? "∞" : "NORMAL") +
+          " · ÁREAS " +
+          (boxes ? "SÍ" : "NO")
+        : venues[venue].name + "  /  " + venues[venue].subtitle) +
       "    •    M · " +
       (muted ? "SIN SONIDO" : "SONIDO"),
     320,

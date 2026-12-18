@@ -3,6 +3,8 @@ import { readFileSync, mkdirSync, writeFileSync } from "node:fs";
 const read = (file) => readFileSync(file, "utf8");
 const bundle = [
   "core",
+  "bot",
+  "cup",
   "stage",
   "fighter",
   "roster",
@@ -10,6 +12,7 @@ const bundle = [
   "venues",
   "larrap",
   "finish",
+  "club",
   "main",
 ]
   .map((file) =>

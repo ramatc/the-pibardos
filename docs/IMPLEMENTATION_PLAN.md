@@ -65,3 +65,7 @@ Evidencia: 28 pruebas del núcleo, incluyendo las 16 combinaciones y ambos lados
 ## Fase 4 · Escenarios
 
 Selección por miniatura o teclas 1–5. El Mc, Fábrica Dharma, Error 500 y Gesell se suman a Larrap. Cada lugar cambia el fondo, los detalles animados, el diálogo y la música sintetizada, sin modificar la simulación. Ejecutar node tests/venues.mjs después de compilar para comparar el daño con las mismas entradas en los cinco escenarios.
+
+## Fase 5 · Modos de juego
+
+El menú integra Versus, Arcade, Pibardolimpiadas, entrenamiento, opciones y Salón de la Fama. Consultar README.md, CPU.md y CUP.md. Las pruebas en Chromium cubren una escalera completa de tres encuentros, torneo con bronce, recarga del historial, opciones, daño y reinicio en entrenamiento y dos mandos simulados. Pendientes: comprobar mandos físicos, escucha y balance entre personas. El historial guarda resultados locales, no torneos interrumpidos.

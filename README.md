@@ -31,16 +31,28 @@ A / D para J1 y ← / → para J2. También podés hacer clic primero en la tarj
 | Gasty | Gank | Tilt | Push a producción | Pentakill de Mataderos |
 | Llanos | Turno tarde | Flash | One Tap | Turno completo en Dharma |
 
+## Modos
+
+El menú superior está disponible en la selección, en pausa (Esc) y al terminar una partida. Elegir otro modo abandona la pelea. La selección inicial es Versus.
+
+- **Arcade:** A/D o clic para elegir tu personaje. Enfrentá a los otros tres en dificultad creciente. Enter avanza o reintenta la pelea perdida. La dificultad de Opciones se aplica a entrenamiento y torneo, no a la escalera de Arcade.
+- **Pibardolimpiadas:** asigná teclado, mando o CPU a cada participante. En cada cruce, el primero usa J1 y el segundo J2 si juegan con teclado. Activá el bronce antes de la primera semifinal. Elegí escenario y presioná Pelear. Enter después del resultado abre el cuadro o el podio. El cuadro en curso se mantiene solo hasta recargar.
+- **Entrenamiento:** Enter inicia sin presentación. V alterna quieto, guardia y CPU. N alterna energía infinita, Z vida infinita, X muestra áreas de contacto aproximadas y Retroceso reinicia. El historial indica las teclas de J1 y el panel muestra combo, máximo y daño. El reloj no corre.
+- **Salón de la Fama:** los datos reales son fijos. Se guardan hasta 100 resultados virtuales recientes (Versus normal, peleas Arcade y medallas de torneos completos). El navegador puede limitar el almacenamiento local, especialmente al cambiar el archivo o abrirlo en privado.
+- **Opciones:** volumen, CPU, sacudida, destellos, movimiento, pantalla completa y asignación de mandos. Los mandos se consultan durante la pelea; para los menús usá el mouse o el teclado.
+
+## Versus
+
 Antes de pelear, elegí el escenario con **1–5** o hacé clic en su miniatura: Larrap, El Mc, Fábrica Dharma, Error 500 o Gesell. **Esc** y después **C** permite cambiar la selección. La revancha conserva el escenario. M alterna el audio.
 
-Las [reglas de combate](docs/COMBAT_SYSTEM.md) detallan las pasivas. Cada personaje dispone de doce poses, no de ciclos de animación completos. Versus local sin CPU, mandos ni controles táctiles por ahora. Las fotos privadas no se distribuyen.
+Las [reglas de combate](docs/COMBAT_SYSTEM.md) detallan las pasivas. Cada personaje dispone de doce poses, no de ciclos de animación completos. El combate admite teclado y mandos estándar. No hay controles táctiles. Las fotos privadas no se distribuyen.
 ## Desarrollo local
 
 Con Node 24.13.1, desde la raíz:
 
-- `node --test tests/duel.mjs`: reglas del duelo.
-- `node build.mjs`: genera el HTML autónomo desde shell.html y ocho módulos TypeScript en orden explícito. El ensamblador admite las importaciones estáticas con punto y coma del prototipo, no es un empaquetador general.
+- `npm test`: reglas del duelo, CPU y cuadro de torneo.
+- `node build.mjs`: genera el HTML autónomo desde shell.html y los módulos TypeScript en orden explícito. El ensamblador admite las importaciones estáticas con punto y coma del prototipo, no es un empaquetador general.
 - Con TypeScript 5.9.3 disponible: `tsc --noEmit --noUnusedLocals --noUnusedParameters --noFallthroughCasesInSwitch --noImplicitReturns`.
-- Con Playwright 1.61.1 y Chromium instalados localmente: `node tests/browser.mjs`, `node tests/roster.mjs` y `node tests/cadence.mjs`. TOOL_ROOT puede apuntar a otra carpeta que contenga node_modules y reciba las capturas. La prueba de cadencia simula frecuencias de dibujo, no mide FPS físicos.
+- Con Playwright 1.61.1 y Chromium instalados localmente: `node tests/modes.mjs`, `node tests/venues.mjs`, `node tests/browser.mjs`, `node tests/roster.mjs` y `node tests/cadence.mjs`. TOOL_ROOT puede apuntar a otra carpeta que contenga node_modules y reciba las capturas. La prueba de cadencia simula frecuencias de dibujo, no mide FPS físicos.
 
 Ver [plan y pruebas pendientes](docs/IMPLEMENTATION_PLAN.md).
