@@ -87,3 +87,34 @@ test("simultaneous KO awards no round", () => {
   run(m, 6, "f", "f");
   assert.equal(m.result, "EMPATE");
 });
+test("corner styles trade heavy damage for recovery and survive round reset", () => {
+  for (const [style, damage, frames] of [
+    [0, 120, 41],
+    [1, 145, 49],
+    [2, 95, 33],
+  ]) {
+    const m = duel([style, 0]);
+    m.p[0].x = 300;
+    m.p[1].x = 343;
+    run(m, frames + 3, "h");
+    assert.equal(m.p[1].hp, 1000 - damage);
+    assert.equal(m.p[0].pose, "recover");
+    run(m, 4);
+    assert.equal(m.p[0].pose, "idle");
+    m.left = 1;
+    run(m, 109);
+    assert.deepEqual(
+      m.p.map((p) => p.style),
+      [style, 0],
+    );
+  }
+});
+test("J2 independently chooses power without changing a light strike", () => {
+  const m = duel([2, 1]);
+  m.p[1].x = m.p[0].x + 42;
+  run(m, 16, "", "h");
+  assert.equal(m.p[0].hp, 855);
+  run(m, 50);
+  run(m, 10, "f");
+  assert.equal(m.p[1].hp, 955);
+});

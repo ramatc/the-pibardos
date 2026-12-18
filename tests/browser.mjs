@@ -13,6 +13,15 @@ try {
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.clock.install();
+  await page.addInitScript(() => {
+    const draw = CanvasRenderingContext2D.prototype.drawImage;
+    window.atlasFrames = [];
+    CanvasRenderingContext2D.prototype.drawImage = function (image, ...args) {
+      if (image.naturalWidth === 1254)
+        window.atlasFrames.push([image.src.slice(-48), args[0], args[1]]);
+      return draw.call(this, image, ...args);
+    };
+  });
   await page.goto(pathToFileURL(resolve("dist/index.html")).href);
   await page.clock.pauseAt(
     new Date(await page.evaluate(() => Date.now() + 1000)),
@@ -25,11 +34,31 @@ try {
   });
   await press("Enter");
   await wait(1600);
+  await page.evaluate(() => (window.atlasFrames.length = 0));
+  await wait(64);
+  const frames = await page.evaluate(() => window.atlasFrames);
+  assert.equal(
+    new Set(frames.map((f) => f[0])).size,
+    2,
+    "Both combatants must draw their own atlas after Enter",
+  );
+  await page.screenshot({
+    path: resolve(process.env.TOOL_ROOT || ".", "duel.png"),
+  });
   await page.keyboard.down("d");
   await wait(1550);
   await page.keyboard.up("d");
   await press("h");
-  await wait(340);
+  await wait(265);
+  assert.ok(
+    await page.evaluate(() =>
+      window.atlasFrames.some(([, x, y]) => x > 260 && y > 400 && y < 600),
+    ),
+  );
+  await page.screenshot({
+    path: resolve(process.env.TOOL_ROOT || ".", "strike.png"),
+  });
+  await wait(75);
   console.log(await state());
   assert.match(await state(), /880/);
   await press("Escape");
@@ -55,9 +84,21 @@ try {
   }
   console.log(await state());
   assert.match(await state(), /Ganó J1/);
+  await press("e");
+  await press("p");
+  await press("p");
+  await wait(60);
+  assert.match(await state(), /POTENCIA \/ VELOCIDAD/);
   await press("Enter");
   await wait(1550);
   assert.match(await state(), /1000.*1000/);
+  await press("e");
+  await page.keyboard.down("d");
+  await wait(1550);
+  await page.keyboard.up("d");
+  await press("h");
+  await wait(340);
+  assert.match(await state(), /855.*POTENCIA \/ VELOCIDAD/);
   assert.deepEqual(errors, []);
   console.log("Revancha OK");
 } finally {

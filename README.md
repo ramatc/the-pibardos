@@ -1,4 +1,4 @@
-# The Pibardos: Fight Club · Prototipo 01
+# The Pibardos: Fight Club · La Esquina · combate ilustrado
 
 Abrí **dist/index.html** en el navegador y presioná **Enter**. Dos jugadores locales, sin servidor ni descargas. Para jugar una revancha, presioná Enter después del resultado. Esc o un clic pausa y reanuda.
 
@@ -10,9 +10,21 @@ Abrí **dist/index.html** en el navegador y presioná **Enter**. Dos jugadores l
 
 Retrocedé para bloquear. Combiná atrás y abajo contra ataques bajos. Abajo + ligero golpea abajo; usá medio durante el salto para un aéreo. El agarre vence a la defensa de cerca. Probá encadenar ligero, medio y fuerte al conectar. La energía se acumula pero no se gasta en esta fase.
 
+## La Esquina · estilos
+
+Antes de empezar o pedir revancha, usá E para Rama y P para Lizorzo. Enter confirma a los dos. El estilo solo cambia el daño y la recuperación del golpe fuerte (H / O); no acelera la preparación. La elección se mantiene entre rounds.
+
+| Estilo | Daño base | Recuperación a 60 Hz |
+|---|---:|---:|
+| Equilibrio | 120 | 23 cuadros |
+| Potencia | 145 | 31 cuadros |
+| Velocidad | 95 | 15 cuadros |
+
+Los retratos de selección se leen de art/duo.png y están integrados en el HTML. Son propuestas pendientes de aprobación. En batalla se usan art/rama.png y art/lizorzo.png, con doce poses por luchador. Los cambios de pose no son todavía ciclos completos de animación.
+
 ## Alcance
 
-Figuras y arena de prueba originales, no arte definitivo. Ambos usan el mismo conjunto básico de movimientos. Sin CPU, especiales, audio, mandos ni táctil en este corte. Las fotos privadas no se distribuyen.
+Arena de prueba original y luchadores ilustrados. Ambos usan el mismo conjunto básico de movimientos. Sin CPU, especiales, audio, mandos ni táctil en este corte. Las fotos privadas no se distribuyen.
 
 ## Desarrollo local
 

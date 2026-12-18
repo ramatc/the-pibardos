@@ -42,3 +42,9 @@ Desde la primera fase ejecutable: comprobar tipos, lint, pruebas unitarias e int
 - Chromium automatizado: puñetazo de 120, pausa manual, pérdida de foco, victoria 2–0 y revancha. Resultado 2–1 y empates probados en el núcleo. Coincidencia de HUD y muestras de píxeles en 150 puntos de una secuencia a 30, 60 y 120 Hz simulados. No es una medición de rendimiento.
 - El retroceso en guardia se redujo a 1,15 píxeles por paso para permitir el agarre a corta distancia. Probar a dos manos si permite escapar de la esquina y castigar un fuerte fallado. Registrar combinaciones perdidas y demora percibida antes del ajuste final.
 - Pendientes: teclado físico compartido, balance, arte aprobado y medición en hardware real. Las pruebas de Fase 1 no cubren modos posteriores.
+
+## Fase 2 · Primer corte: La Esquina
+Retratos integrados en selección y revancha. Lámina art/duo.png pendiente de aprobación antes de animar. Tres variantes del golpe fuerte (ver README). Diez pruebas de combate y verificación en Chromium con cambio de estilo en la revancha. Pendientes: balance físico, sprites definitivos, Larrap, versus, habilidades y audio.
+
+## Fase 2 · Integración en combate
+El juego utiliza dos atlas transparentes de 1254 × 1254 con doce poses por luchador. Los recortes y anclajes se definen en src/fighter.ts. La guardia, el desplazamiento, el salto, los ataques y las reacciones siguen el estado del núcleo. Pendientes: fotogramas intermedios, caída propia, revisión de detalles asimétricos al invertir la orientación y ajuste físico. El flujo de Chromium verifica que se dibujen ambas hojas tras Enter y una pose de golpe fuerte.

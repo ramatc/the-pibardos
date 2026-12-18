@@ -10,7 +10,10 @@ import {
   logo,
 } from "./stage.ts";
 import { draw, tones } from "./fighter.ts";
-import { duel, step } from "./core.ts";
+import { duel, step, styles } from "./core.ts";
+const picks = [0, 0];
+const portraits = new Image();
+portraits.src = "data:image/png;base64,__DUO_PNG__";
 const scene = backdrop();
 let game = duel(),
   ready = true,
@@ -48,7 +51,7 @@ function pause() {
 }
 function enter() {
   if (ready || game.champion >= 0) {
-    game = duel();
+    game = duel(picks);
     ready = false;
     intro = 75;
   } else paused = !paused;
@@ -67,6 +70,14 @@ window.addEventListener("keydown", (e) => {
   )
     e.preventDefault();
   if (e.repeat) return;
+  if (
+    (ready || game.champion >= 0) &&
+    (e.code === "KeyE" || e.code === "KeyP")
+  ) {
+    const side = e.code === "KeyE" ? 0 : 1;
+    picks[side] = (picks[side] + 1) % styles.length;
+    return;
+  }
   if (e.code === "Enter" && (ready || paused || game.champion >= 0)) enter();
   else if (e.code === "Escape" && !ready && game.champion < 0) enter();
   else if (!paused) {
@@ -106,6 +117,13 @@ function hud() {
     rect(x, 9, 27, 15, col);
     text("J" + (i + 1), x + 13, 21, 12, ink);
     text(i ? "LIZORZO" : "RAMA", x + 34, 22, 16, paper, "left");
+    text(
+      styles[ready || game.champion >= 0 ? picks[i] : p.style].name,
+      x + 142,
+      20,
+      10,
+      col,
+    );
     for (let j = 0; j < 2; j++)
       rect(x + 180 + j * 12, 12, 8, 8, game.wins[i] > j ? gold : "#605870");
     text(String(p.hp), x + 257, 22, 13, paper, "right");
@@ -120,6 +138,30 @@ function hud() {
   text(String(Math.ceil(game.left / 60)).padStart(2, "0"), 320, 34, 32, gold);
   text("ROUND " + game.round, 320, 48, 10);
 }
+function corner() {
+  picks.forEach((pick, i) => {
+    const x = i ? 506 : 12,
+      accent = tones[i],
+      style = styles[pick],
+      a = style.heavy;
+    const recovery = a.total - a.live - a.start;
+    rect(x - 2, 80, 126, 209, ink);
+    rect(x, 82, 122, 3, accent);
+    if (portraits.naturalWidth) {
+      c.drawImage(portraits, 20, i ? 508 : 4, 450, 432, x, 85, 122, 117);
+    }
+    rect(x, 202, 122, 20, accent);
+    text(i ? "P  ›  LIZORZO" : "E  ›  RAMA", x + 61, 216, 13, ink);
+    text(style.name, x + 61, 239, 14, paper);
+    text("FUERTE   " + a.damage, x + 61, 255, 11, gold);
+    text("RECUP.   " + recovery + " f", x + 61, 269, 10, paper);
+    for (let j = 0; j < styles.length; j++)
+      rect(x + 36 + 18 * j, 278, 14, 3, pick === j ? accent : "#51495e");
+  });
+  rect(234, 265, 172, 39, ink);
+  text("LA ESQUINA", 320, 280, 14, gold);
+  text("E / P · Cambiá el estilo", 320, 296, 10, paper);
+}
 function paint() {
   c.drawImage(scene, 0, 0);
   const win = game.champion;
@@ -130,12 +172,20 @@ function paint() {
       : win >= 0
         ? "Ganó J" + (win + 1)
         : game.result || "Combate";
-  const label = mode + " · J1 " + game.p[0].hp + " · J2 " + game.p[1].hp;
+  const label =
+    mode +
+    " · J1 " +
+    game.p[0].hp +
+    " · J2 " +
+    game.p[1].hp +
+    " · " +
+    picks.map((i) => styles[i].name).join(" / ");
   if (screen.getAttribute("aria-label") !== label)
     screen.setAttribute("aria-label", label);
   game.p.forEach((p, i) => draw(p, i, ready ? clock : game.frame));
   hud();
   if (ready) logo();
+  if (ready || win >= 0) corner();
   const title = paused
     ? "PAUSA"
     : win >= 0
@@ -162,7 +212,7 @@ function paint() {
     );
   }
   text(
-    "THE PIBARDOS    /    FIGHT CLUB      •      VERSUS LOCAL      •      PROTOTIPO 01",
+    "THE PIBARDOS    /    FIGHT CLUB      •      VERSUS LOCAL      •      LA ESQUINA",
     320,
     356,
     9,

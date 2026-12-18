@@ -33,8 +33,14 @@ export const attacks = {
   t: move(6, 2, 24, 95, 36, 0, 12, 18, 8, 54),
 };
 type Key = keyof typeof attacks;
-function fighter(i: number) {
+export const styles = [
+  { name: "EQUILIBRIO", heavy: attacks.h },
+  { name: "POTENCIA", heavy: { ...attacks.h, damage: 145, total: 49 } },
+  { name: "VELOCIDAD", heavy: { ...attacks.h, damage: 95, total: 33 } },
+];
+function fighter(i: number, style: number) {
   return {
+    style: styles[style] ? style : 0,
     x: i ? 454 : 186,
     y: 0,
     vy: 0,
@@ -60,9 +66,12 @@ function fighter(i: number) {
   };
 }
 export type Fighter = ReturnType<typeof fighter>;
-export function duel() {
+function strike(p: Fighter, key: Key) {
+  return key === "h" ? styles[p.style].heavy : attacks[key];
+}
+export function duel(picks: number[] = [0, 0]) {
   return {
-    p: [fighter(0), fighter(1)],
+    p: [fighter(0, picks[0]), fighter(1, picks[1])],
     left: 5400,
     wins: [0, 0],
     champion: -1,
@@ -114,7 +123,7 @@ function advance(p: Fighter, s: string, buffer: number) {
   }
   p.chain = 0;
   if (p.action) {
-    const a = attacks[p.action];
+    const a = strike(p, p.action);
     p.age++;
     const recovery = p.age - a.start - a.live;
     const cancel =
@@ -174,7 +183,7 @@ function contact(p: Fighter, q: Fighter) {
   const k = p.action;
   if (!k || p.pose !== "active" || p.used || ["down", "rise"].includes(q.pose))
     return;
-  const a = attacks[k],
+  const a = strike(p, k),
     dx = (q.x - p.x) * p.face,
     h = p.y + a.height - q.y;
   if (
@@ -230,7 +239,10 @@ export function step(m: Match, inputs: string[], buffer = 5) {
   if (m.champion >= 0) return;
   if (m.wait) {
     if (!--m.wait)
-      Object.assign(m, duel(), { wins: m.wins, round: m.round + 1 });
+      Object.assign(m, duel(m.p.map((p) => p.style)), {
+        wins: m.wins,
+        round: m.round + 1,
+      });
     return;
   }
   if (m.stop) {

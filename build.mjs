@@ -8,12 +8,15 @@ const bundle = ["core", "stage", "fighter", "main"]
       .replace(/^export /gm, ""),
   )
   .join("\n");
+const embedded = bundle.replace(/__(DUO|RAMA|LIZORZO)_PNG__/g, (_, name) =>
+  readFileSync("art/" + name.toLowerCase() + ".png").toString("base64"),
+);
 new Function(bundle);
 mkdirSync("dist", { recursive: true });
 writeFileSync(
   "dist/index.html",
   read("shell.html").replace(
     "/*GAME*/",
-    () => '"use strict";(()=>{' + bundle + "})();",
+    () => '"use strict";(()=>{' + embedded + "})();",
   ),
 );
