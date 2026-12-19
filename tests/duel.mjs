@@ -48,6 +48,44 @@ test("buffer and combo scaling", () => {
   run(m, 14);
   assert.equal(m.p[1].hp, 892);
 });
+test("human combo assist rewards deliberate normal and special cancel inputs", () => {
+  const human = (m, n, a = "", b = "") => {
+    while (n--) step(m, [a, b], 5, [true, false]);
+  };
+  const normal = pair();
+  human(normal, 1, "f");
+  human(normal, 1);
+  human(normal, 12);
+  human(normal, 1, "g");
+  human(normal, 1);
+  assert.equal(normal.p[0].action, "g");
+  const heavy = pair();
+  human(heavy, 1, "g");
+  human(heavy, 1);
+  human(heavy, 15);
+  human(heavy, 1, "h");
+  human(heavy, 1);
+  assert.equal(heavy.p[0].action, "h");
+  const special = pair();
+  human(special, 1, "f");
+  human(special, 1);
+  human(special, 12);
+  human(special, 1, "se");
+  human(special, 1);
+  assert.equal(special.p[0].action, "upper");
+});
+test("combo assist requires new human presses and never changes default simulation", () => {
+  const m = pair();
+  run(m, 40, "f");
+  assert.equal(m.p[0].action, null);
+  const bot = pair();
+  run(bot, 1, "f");
+  run(bot, 1);
+  run(bot, 12);
+  run(bot, 1, "g");
+  run(bot, 1);
+  assert.equal(bot.p[0].action, "f");
+});
 test("dash, jump, crossing, bounds and landing", () => {
   let m = pair();
   run(m, 12, "ar");

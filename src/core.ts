@@ -145,7 +145,7 @@ export function duel(picks: number[] = [0, 0], full = false, lineup = [0, 1]) {
   };
 }
 export type Match = ReturnType<typeof duel>;
-function advance(p: Fighter, s: string, buffer: number) {
+function advance(p: Fighter, s: string, buffer: number, human = false) {
   if (p.cool) p.cool--;
   if (p.buff) p.buff--;
   if (p.rest && !--p.rest) p.charge = 0;
@@ -172,7 +172,7 @@ function advance(p: Fighter, s: string, buffer: number) {
                 : null;
   if (key) {
     p.queue = key;
-    p.ttl = buffer;
+    p.ttl = buffer + (human ? 6 : 0);
   } else if (--p.ttl <= 0) p.queue = null;
   const jump = tap("w"),
     dash = tap("r");
@@ -209,12 +209,19 @@ function advance(p: Fighter, s: string, buffer: number) {
     )
       p.used = false;
     const recovery = p.age - a.start - a.live;
+    const normalChain =
+      (p.action === "f" && p.queue === "g") ||
+      (p.action === "g" && p.queue === "h");
+    const specialChain =
+      human &&
+      ["f", "g", "h"].includes(p.action) &&
+      !!p.queue &&
+      p.queue in specials;
     const cancel =
       p.landed &&
       recovery >= 0 &&
-      recovery < 3 &&
-      ((p.action === "f" && p.queue === "g") ||
-        (p.action === "g" && p.queue === "h"));
+      recovery < (human ? 9 : 3) &&
+      (normalChain || specialChain);
     if (p.age >= a.total || cancel) p.action = null;
     else {
       p.pose = recovery >= 0 ? "recover" : p.age < a.start ? "wind" : "active";
@@ -414,7 +421,12 @@ function resolve(m: Match, h: NonNullable<ReturnType<typeof contact>>) {
   }
   m.stop = Math.max(m.stop, blocked ? 2 : k === "h" ? 6 : 3);
 }
-export function step(m: Match, inputs: string[], buffer = 5) {
+export function step(
+  m: Match,
+  inputs: string[],
+  buffer = 5,
+  human = [false, false],
+) {
   if (m.champion >= 0) return;
   if (m.cinema) {
     m.p.forEach((p, i) => (p.prev = inputs[i]));
@@ -462,7 +474,7 @@ export function step(m: Match, inputs: string[], buffer = 5) {
               : k === "g" && p.y
                 ? "air"
                 : (k as Key);
-        p.ttl = buffer + 1;
+        p.ttl = buffer + (human[i] ? 6 : 0) + 1;
       }
       p.prev = inputs[i];
     }
@@ -471,8 +483,8 @@ export function step(m: Match, inputs: string[], buffer = 5) {
   m.frame++;
   m.elapsed++;
   const [a, b] = m.p;
-  advance(a, inputs[0], buffer);
-  advance(b, inputs[1], buffer);
+  advance(a, inputs[0], buffer, human[0]);
+  advance(b, inputs[1], buffer, human[1]);
   separate(m.p);
   const shots = m.p.map((p, i) => {
     const k = p.action;

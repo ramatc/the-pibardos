@@ -37,6 +37,9 @@ Valores propuestos, no balance probado. Tiempos en pasos; alcance desde el borde
 
 Probar cancelación de ligero a medio y de medio a fuerte en los primeros tres pasos de recuperación solo al acertar. Daño sucesivo al 100/85/70/55/40 %, redondeado hacia abajo. Quinto impacto causa derribo; reiniciar cadena al recuperar control. Bloqueo básico sin daño, +3 energía. Medir si un fuerte fallido deja tiempo para responder con un medio.
 
+## Asistencia de cadenas humanas
+La simulación puede recibir una marca por lado humano en `step(match, inputs, buffer, human)`. Para esos lados, una pulsación nueva conserva el ataque seis pasos extra y permite cancelar un ligero, medio o fuerte confirmado durante los nueve primeros pasos de recuperación: ligero→medio, medio→fuerte o cualquier normal→especial. La entrada debe ser una pulsación nueva; sostener el botón no reinicia ni encadena ataques. La misma tolerancia se aplica a una pulsación realizada durante la congelación de impacto. Por defecto ambos lados son `false`, por lo que CPU, pruebas de balance y partidas sin la marca mantienen exactamente la simulación anterior.
+
 Desde Fase 2: energía limitada a 0–100. Especial neutro, adelante o abajo; enfriamiento por habilidad. La definitiva gasta 100 al iniciarse, anuncia su alcance y puede fallar. Solo un acierto dispara la escena y una única transacción de daño; los impactos audiovisuales no la repiten. Verificar devolución del control incluso al terminar el round.
 
 ## Larrap · Especiales
