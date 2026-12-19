@@ -22,7 +22,10 @@ try {
     };
     const draw = CanvasRenderingContext2D.prototype.drawImage;
     window.atlasFrames = [];
+    window.stances = new Set();
     CanvasRenderingContext2D.prototype.drawImage = function (image, ...args) {
+      if (image.naturalWidth === 1254 && args[0] === 24 && args[1] === 31)
+        window.stances.add(this.getTransform().c.toFixed(4));
       if (image.naturalWidth === 1254)
         window.atlasFrames.push([image.src.slice(-48), args[0], args[1]]);
       return draw.call(this, image, ...args);
@@ -63,6 +66,11 @@ try {
   });
   await press("Enter");
   await wait(1600);
+  await wait(200);
+  assert.ok(
+    await page.evaluate(() => window.stances.size > 3),
+    "Rama shifts weight in guard",
+  );
   await page.evaluate(() => (window.atlasFrames.length = 0));
   await wait(64);
   const frames = await page.evaluate(() => window.atlasFrames);

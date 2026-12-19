@@ -1,5 +1,6 @@
 import { c, rect, line, ink, paper, gold, text } from "./stage.ts";
-import type { Fighter } from "./core.ts";
+import { attacks, type Fighter } from "./core.ts";
+import { prefs } from "./club.ts";
 export const tones = ["#bb87ff", "#51dcff", "#6cea93", "#ff7878"];
 const sheets = [
   "__RAMA_PNG__",
@@ -112,6 +113,95 @@ function frameFor(p: Fighter, t: number) {
       return 0;
   }
 }
+// Keep the pivot on the floor; all pose interpolation follows simulation time.
+function animateStance(p: Fighter, t: number) {
+  const tint = tones[p.kind];
+  const move = p.action && attacks[p.action];
+  const beat = t / [8, 5.5, 10, 6.5][p.kind] + p.id * Math.PI;
+  let lean = 0,
+    compress = 0;
+  switch (p.pose) {
+    case "idle":
+      lean = Math.sin(beat) * [0.026, 0.04, 0.018, 0.034][p.kind];
+      compress = (1 + Math.cos(beat * 2)) * 0.012;
+      break;
+    case "walk": {
+      const stride = Math.sin((t * Math.PI) / 7);
+      lean = p.holding ? -0.025 : 0.04 + stride * 0.035;
+      compress = 0.035 * (1 - Math.abs(stride));
+      break;
+    }
+    case "jump":
+      lean = Math.max(-0.07, Math.min(0.07, p.vy * 0.006));
+      compress = -Math.abs(lean) * 0.65;
+      break;
+    case "dash": {
+      const dir = p.dir * p.face;
+      const burst = Math.sin((Math.PI * (p.dash + 1)) / 10);
+      lean = dir * 0.1 * burst;
+      compress = 0.09 * burst;
+      for (let i = 0; i < 5; i++) {
+        const x = -dir * (20 + i * 4),
+          y = -13 - i * 13;
+        line(x, y, x - dir * burst * (i % 2 ? 48 : 27), y + 3, 2, tint);
+      }
+      break;
+    }
+    case "wind":
+      if (move) {
+        const load = Math.min(1, (p.age + 1) / move.start);
+        lean = -load * (p.action === "h" ? 0.105 : 0.055);
+        compress = load * 0.08;
+      }
+      break;
+    case "active":
+    case "recover":
+      if (move) {
+        const elapsed = p.age - move.start;
+        const extension =
+          p.pose === "active"
+            ? 1
+            : Math.max(0, 1 - (elapsed - move.live + 1) / 7);
+        lean = extension * (p.action === "t" ? 0.095 : 0.032);
+        compress = -extension * 0.025;
+        if (
+          extension &&
+          p.action &&
+          ["f", "g", "h", "air", "low", "upper", "t"].includes(p.action)
+        ) {
+          const swing = Math.min(1, (elapsed + 1) / (move.live + 2));
+          const level = p.action === "air" ? -43 : -move.height;
+          c.save();
+          c.globalAlpha *= extension * 0.86;
+          for (let i = 0; i < 9; i++) {
+            const angle = swing * 1.65 - 1.45 + i * 0.12;
+            const radius = move.reach + 19;
+            const dy = p.action === "upper" ? -39 : 21;
+            line(
+              radius * Math.cos(angle),
+              level + dy * Math.sin(angle),
+              radius * Math.cos(angle + 0.13),
+              level + dy * Math.sin(angle + 0.13),
+              1 + Math.floor(i / 3),
+              i > 6 ? paper : tint,
+            );
+          }
+          c.restore();
+        }
+      }
+      break;
+    case "hurt":
+    case "block":
+      lean = -Math.min(1, p.lock / 10) * (p.pose === "hurt" ? 0.12 : 0.045);
+      compress = -lean * 0.65;
+      break;
+    case "rise":
+      compress = p.lock * 0.035;
+      lean = p.lock * 0.013;
+      break;
+  }
+  c.transform(1 + compress * 0.35, 0, -lean, 1 - compress, 0, 0);
+}
 export function draw(p: Fighter, _side: number, t: number) {
   const x = Math.round(p.x),
     y = 311 - Math.round(p.y);
@@ -124,7 +214,7 @@ export function draw(p: Fighter, _side: number, t: number) {
   const [left, top, right, bottom, pivot, floor] = frames[p.kind][pose];
   const w = right - left,
     h = bottom - top;
-  const bob = p.pose === "idle" ? Math.sin(t / 9) * 2 : 0;
+  const bob = !prefs.motion && p.pose === "idle" ? Math.sin(t / 9) * 2 : 0;
   const sy = [0.35, 0.36, 0.322, 0.38][p.kind] + bob / h;
   let sx = [0.31, 0.312, 0.31, 0.3][p.kind];
   if (p.pose === "active") {
@@ -154,20 +244,36 @@ export function draw(p: Fighter, _side: number, t: number) {
   c.save();
   c.translate(x, 311);
   c.scale(p.face, 1);
-  for (let j = -5; j < 6; j++)
-    rect(-37 + Math.abs(j) * 3, j, 74 - 6 * Math.abs(j), 1, "#150e27ad");
+  for (let j = -5; j < 6; j++) {
+    const half = 37 - Math.abs(j) * 3 - Math.min(13, Math.round(p.y / 8));
+    rect(-half, j, half * 2, 1, "#150e27ad");
+  }
   c.translate(0, y - 311);
+  if (!prefs.motion) animateStance(p, t);
   if (p.action === "upper" && p.pose === "active") c.translate(0, -16);
   if (p.action === "evade" && p.pose === "wind") {
     c.globalAlpha = 0.52;
     c.translate(-14, 0);
   }
   if (p.pose === "down") {
-    c.translate(52, -31);
-    c.rotate(-Math.PI / 2);
+    const fall = prefs.motion ? 1 : Math.min(1, Math.max(0, (36 - p.lock) / 9));
+    c.translate(52 * fall, -31 * fall - 15 * Math.sin(fall * Math.PI));
+    c.rotate((-Math.PI / 2) * fall);
+    if (!prefs.motion && p.lock <= 27 && p.lock > 18) {
+      const age = 27 - p.lock;
+      for (const dir of [-1, 1])
+        for (let i = 0; i < 4; i++)
+          rect(
+            -28 + i * 2 + Math.sin((age / 9) * Math.PI) * i * 3,
+            -60 + dir * (30 + age * (3 + i)),
+            3,
+            9 - age,
+            "#d5b6a685",
+          );
+    }
   }
   if (p.pose === "wind") c.translate(-4, 2);
-  if (p.pose === "walk" && !p.holding)
+  if (!prefs.motion && p.pose === "walk" && !p.holding)
     c.translate(0, -Math.abs(Math.sin(t * 0.45)) * 3);
   if (pose === 7) c.translate(0, 23);
   c.imageSmoothingEnabled = true;
