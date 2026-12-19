@@ -28,6 +28,10 @@ try {
   const info = () => page.locator(".barrio-info").innerText();
   await page.goto(pathToFileURL(resolve("dist/index.html")).href);
   await start("RAMA");
+  const hud = () => page.locator(".daily").innerText();
+  assert.match(await hud(), /08:00/);
+  assert.match(await hud(), /\$500/);
+  assert.ok(await btn("Clase privada").isDisabled());
   assert.equal(await page.locator("[data-place]").count(), 7);
   await snap("barrio");
   await tap("Estación");
@@ -36,10 +40,33 @@ try {
   assert.equal(await btn("Canjear vale").count(), 0);
   await tap("Laburo");
   await tap("Hacer un turno");
+  assert.match(await hud(), /\$2000/);
+  assert.match(await hud(), /60%/);
   await page.reload();
   await start("RAMA");
+  assert.match(await hud(), /\$2000/);
   await tap("Pizzería");
   await tap("Canjear vale");
+  assert.match(await hud(), /Hambre 0%/i);
+  await tap("Laburo");
+  await tap("Repartir pedidos");
+  assert.match(await hud(), /20:00/);
+  assert.match(await hud(), /\$2900/);
+  assert.ok(await page.locator(".barrio-map.night").count());
+  await tap("Pizzería");
+  await tap("Comprar porciones");
+  assert.match(await hud(), /\$2200/);
+  await tap("Laburo");
+  assert.ok(await btn("Repartir pedidos").isDisabled());
+  await tap("Casa");
+  await tap("Dormir");
+  assert.match(await hud(), /Día 2/i);
+  assert.match(await hud(), /100%/);
+  await tap("Gimnasio");
+  await tap("Clase privada");
+  assert.match(await hud(), /\$400/);
+  assert.match(await page.locator(".trip-stats").innerText(), /Guardia 1/i);
+  assert.equal(await btn("Clase privada").count(), 0);
   await tap("Casa");
   assert.equal(await btn("Descansar").count(), 0);
   await tap("Gimnasio");
@@ -50,6 +77,21 @@ try {
   await page.locator("#frame > canvas[aria-label*='Energía 10%']").waitFor();
   await page.reload();
   await start("GASTY");
+  assert.match(await hud(), /\$500/);
+  for (let i = 0; i < 3; i++) {
+    await tap("Laburo");
+    await tap("Repartir pedidos");
+  }
+  await tap("Laburo");
+  assert.ok(await btn("Repartir pedidos").isDisabled());
+  await tap("Casa");
+  await tap("Dormir");
+  await tap("Laburo");
+  assert.ok(await btn("Repartir pedidos").isDisabled());
+  await tap("Casa");
+  await tap("Mate con tostadas");
+  await tap("Laburo");
+  assert.ok(await btn("Repartir pedidos").isEnabled());
   await tap("Cancha");
   await tap("Ver el partido");
   assert.match(await info(), /Técnica/i);
@@ -105,7 +147,7 @@ try {
   assert.ok(clear);
   assert.deepEqual(errors, []);
   console.log(
-    "Seven landmarks, three optional paths, no double spending, saved voucher, J1 bonus and touch layout OK",
+    "Daily economy, clock, meals, jobs, private lesson, seven landmarks, saved voucher, J1 bonus and touch layout OK",
   );
 } finally {
   await browser.close();

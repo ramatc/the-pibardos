@@ -2,6 +2,18 @@
 
 El mapa es una interpretación ficticia de Mataderos, Liniers y Barrio Naón. No reproduce calles ni domicilios particulares. Entrá en Carrera y elegí a cualquier luchador, nuevo o con una partida en curso. Cada cartel abre una parada; no consume el turno hasta que confirmás la actividad.
 
+## Los Pibardos · Chat y misiones
+
+Después de entrenar, respondé al grupo en la Plaza. El chat es ficticio y funciona sin conexión. Tu respuesta elige la primera de dos paradas. Tocá el sobre verde del encabezado y confirmá la acción en cada lugar. Completar la misión antes de pelear suma un punto de Técnica para ese combate. No consume dinero, horas ni la salida. Podés ir directo a la Estación y omitirla.
+
+Cada luchador tiene cuatro capítulos. El progreso se guarda por personaje en este navegador y vuelve a cero al confirmar una temporada nueva.
+
+## Vida cotidiana
+
+Cada luchador arranca con $500 a las 08:00. En Laburo, el turno de Dharma paga $1500 y entrega un vale; repartir pedidos paga $900 y no consume la salida. En la Pizzería, comprar porciones cuesta $700. El vale incluye +1 Foco. En Casa hay mate con tostadas gratis. Dormir recupera la energía y suma 15 de hambre sin avanzar la fecha.
+
+Con 80% de hambre o más, comé antes de trabajar o hacer una actividad física. Si una tarea termina después de las 23:00, dormí primero. A las 19:00 anochece. La clase privada del Gimnasio cuesta $1800 y suma +1 Guardia solo para esa pelea. El recorrido principal sigue siendo gratuito. Cada nueva fecha empieza a las 08:00 y conserva el dinero. La rutina se guarda por luchador en este navegador.
+
 ## Recorrido de cada fecha
 
 1. **Gimnasio:** elegí un atributo. Entrenar lo sube hasta el cierre de la temporada.

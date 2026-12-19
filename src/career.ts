@@ -3,33 +3,38 @@ import { panel, saveResult } from "./club.ts";
 import { venues } from "./venues.ts";
 import type { Match } from "./core.ts";
 import { rivalDate } from "./season.ts";
-import { neighborhood, addTripBonus, resetTrip } from "./barrio.ts";
+import {
+  neighborhood,
+  addTripBonus,
+  resetTrip,
+  nextMorning,
+} from "./barrio.ts";
 
 type Season = { training: number[]; answers: number[]; results: number[] };
 const drills = ["Foco", "Técnica", "Guardia"];
 const events = [
   [
-    "Rama mandó un audio desde el gimnasio: «Una serie más y vamos a bajonear».",
+    "Estoy en el gimnasio. ¿Una serie más o vamos a bajonear?",
     "Quedarte a hacer bolsa",
     "Ir directo al Mc",
   ],
   [
-    "Lizo quiere probar un tema nuevo. Nano ya se acomodó al lado del parlante.",
+    "Quiero probar un tema nuevo. Nano ya se acomodó al lado del parlante.",
     "Marcarle el ritmo",
     "Salir a correr con Nano",
   ],
   [
-    "Gasty consiguió dos entradas para ver a Chicago. La práctica cae a la misma hora.",
+    "Conseguí dos entradas para ver a Chicago. La práctica cae a la misma hora. ¿Qué hacemos?",
     "Ir a la cancha",
     "Practicar esquives",
   ],
   [
-    "Llanos avisa que tiene el cumple de la hermana. Ayer era el del hermano.",
+    "Hoy tengo el cumple de mi hermana. El de ayer era el de mi hermano, les juro.",
     "Caer con una torta",
     "Hacer sombra mientras esperás",
   ],
   [
-    "Llegaron a Gesell. Queda una hora para la final y el grupo se va a la playa.",
+    "En una hora sale el micro a Gesell. ¿Practicamos acá o en la playa?",
     "Cerrar la guardia en la arena",
     "Repasar la pelea anterior",
   ],
@@ -42,6 +47,174 @@ const rewards = [
   [2, 0],
 ];
 const homeArenas = [3, 0, 1, 2];
+type Task = [place: number, action: string];
+type Chapter = [
+  title: string,
+  message: string,
+  first: Task,
+  alternate: Task,
+  finish: Task,
+  reply: string,
+];
+const stories: Chapter[][] = [
+  [
+    [
+      "La mesa de DODO",
+      "DODO, somos ocho y reservaste para cuatro. ¿Nos das una mano?",
+      [5, "Pedir otra mesa"],
+      [3, "Buscar las plegables"],
+      [1, "Armar la juntada"],
+      "Al final éramos doce. Menos mal que trajiste sillas.",
+    ],
+    [
+      "El último bondi",
+      "Rama, quedó tu bolso en el 80. El chofer te reconoce por el apodo.",
+      [2, "Esperar al chofer"],
+      [4, "Llamar a la terminal"],
+      [0, "Revisar los guantes"],
+      "El bolso era tuyo. Los guantes eran de arquero.",
+    ],
+    [
+      "El bajón",
+      "DODO, están por cerrar y nadie pidió la cena.",
+      [4, "Retirar el pedido"],
+      [5, "Encargar tres grandes"],
+      [3, "Repartir la cena"],
+      "Guardamos la última porción. Nadie se animó a tocarla.",
+    ],
+    [
+      "Ahora sí",
+      "No sale el micro hasta que estemos todos. Esta vez venís, DODO.",
+      [3, "Cerrar el bolso"],
+      [1, "Juntar a los pibes"],
+      [2, "Subir al micro"],
+      "Foto del grupo completo. Ahora sí, rumbo a Gesell.",
+    ],
+  ],
+  [
+    [
+      "Prueba de sonido",
+      "Lizo, falta música en la plaza. ¿Estrenamos ese tema?",
+      [3, "Buscar el parlante"],
+      [4, "Pedir un amplificador"],
+      [1, "Probar el beat"],
+      "Nano no se movió del parlante. Ya tenés tu primer fan.",
+    ],
+    [
+      "Lado B",
+      "Nos falta un bombo para el estribillo. Grabá un sonido del barrio.",
+      [6, "Grabar a la tribuna"],
+      [2, "Grabar el tren"],
+      [3, "Mezclar la pista"],
+      "Hasta el vecino de arriba pidió el link.",
+    ],
+    [
+      "El debut",
+      "Lizo, te conseguimos tu primera fecha. Hay que llenarla.",
+      [5, "Pegar afiches"],
+      [0, "Invitar al gimnasio"],
+      [4, "Tocar en Dharma"],
+      "Te pidieron otra. Y eso que todavía no terminaste la primera.",
+    ],
+    [
+      "En vivo en Gesell",
+      "Llevate el tema nuevo a la costa. Que suene antes de la final.",
+      [3, "Exportar la mezcla"],
+      [1, "Ensayar el estribillo"],
+      [2, "Compartir el estreno"],
+      "El micro entero está cantando tu tema.",
+    ],
+  ],
+  [
+    [
+      "La bandera",
+      "Torito, se rompió el trapo de Chicago. Hay que salvarlo.",
+      [3, "Buscar hilo verde"],
+      [4, "Pedir cinta negra"],
+      [6, "Colgar la bandera"],
+      "Desde la otra punta se lee MATADEROS.",
+    ],
+    [
+      "La previa",
+      "Gasty, hoy juega Chicago y nadie organizó la previa.",
+      [5, "Buscar las pizzas"],
+      [3, "Llevar el termo"],
+      [1, "Reunir a la banda"],
+      "Vinieron hasta los que dijeron que no llegaban.",
+    ],
+    [
+      "La promesa",
+      "Torito, prometiste entrenar con los pibes del club.",
+      [6, "Pasar por el club"],
+      [1, "Armar el equipo"],
+      [0, "Dar la primera clase"],
+      "Uno de los chicos ya te pidió revancha.",
+    ],
+    [
+      "Verde y negro",
+      "Que en la costa sepan de qué barrio venimos.",
+      [6, "Buscar el bombo"],
+      [3, "Guardar la bandera"],
+      [2, "Despedir a la hinchada"],
+      "Te vas a Gesell con toda la tribuna de fondo.",
+    ],
+  ],
+  [
+    [
+      "Otro cumpleaños",
+      "Llanos, ¿esta vez cumple tu hermana o tu hermano?",
+      [3, "Consultar el calendario"],
+      [1, "Preguntar en el grupo"],
+      [5, "Encargar la torta"],
+      "Eran los dos. Esta vez tenías razón.",
+    ],
+    [
+      "Chico Bestia",
+      "Se escapó el perro del cumple. Chico Bestia, te necesitamos.",
+      [5, "Buscar una porción"],
+      [3, "Buscar la correa"],
+      [1, "Encontrar al perro"],
+      "Volvió con otro perro. Ahora tenemos dos.",
+    ],
+    [
+      "La coartada",
+      "Llanos, hoy no vale poner otro cumple de excusa. Te esperamos.",
+      [4, "Cambiar el turno"],
+      [3, "Dejar el regalo"],
+      [0, "Llegar a horario"],
+      "Primera vez que llegás antes que el entrenador.",
+    ],
+    [
+      "Sin excusas",
+      "Hay una invitación para el sábado de la final. Ni se te ocurra.",
+      [1, "Organizar el festejo"],
+      [3, "Adelantar el cumple"],
+      [2, "Mostrar el pasaje"],
+      "Chico Bestia está arriba del micro. Que alguien saque una foto.",
+    ],
+  ],
+];
+const journals = new Map<number, string>();
+function journal(id: number) {
+  if (!journals.has(id)) {
+    let log = "";
+    try {
+      log = localStorage.getItem("pibardos.missions.v1." + id) || "";
+    } catch {
+      localSave = false;
+    }
+    journals.set(id, /^[012]{4}$/.test(log) ? log : "0000");
+  }
+  return journals.get(id)!;
+}
+function saveJournal(id: number, log: string) {
+  journals.set(id, log);
+  try {
+    localStorage.setItem("pibardos.missions.v1." + id, log);
+  } catch {
+    localSave = false;
+  }
+}
 const seasons: Season[] = [];
 let localSave = true;
 function blankSeason(): Season {
@@ -109,6 +282,7 @@ export function careerResult(m: Match) {
   if (s.results.length !== career.round) return;
   const won = m.champion === 0;
   s.results.push((m.stats[1].damage + 1) * (won ? 1 : -1));
+  if (s.results.length < 4) nextMorning(career.hero);
   storeSeason();
   saveResult(
     "Carrera · " +
@@ -145,7 +319,7 @@ export function careerPanel(start: () => void) {
     : "Sin almacenamiento · Solo esta sesión";
   if (career.hero < 0) {
     view.innerHTML =
-      '<h2>CARRERA &nbsp; / &nbsp; TEMPORADA LOCAL</h2><h1>La última noche</h1><p>Elegí a tu luchador. Tenés tres fechas para entrenar y una revancha en Gesell.</p><div class="lineup"></div>';
+      '<h2>CARRERA &nbsp; / &nbsp; TEMPORADA LOCAL</h2><h1>La última noche</h1><p>Tres fechas y una revancha en Gesell. Trabajá para pagar clases privadas, comé y descansá en Casa.</p><div class="lineup"></div>';
     crew.forEach((p, i) => {
       const b = document.createElement("button"),
         count = seasons[i].results.length;
@@ -166,6 +340,9 @@ export function careerPanel(start: () => void) {
     n = s.results.length;
   prepareSeason(s);
   addTripBonus(career.hero, n, career.stats);
+  const log = journal(career.hero);
+  const progress = Number(log[n] || 0);
+  if (progress === 2 && s.answers.length > n) career.stats[1]++;
   const id = career.hero,
     hero = crew[id],
     rival = crew[career.rival],
@@ -211,14 +388,21 @@ export function careerPanel(start: () => void) {
     view.append(choice);
   }
   const event = eventAt(n);
+  const chapter = stories[id][n];
   if (n === 4) {
     choice.innerHTML = `<p>${s.results[3] > 0 ? ["DODO levantó la copa. Ahora sí, al Mc.", "Lizo soltó el micrófono. Nano se llevó la ovación.", "El Torito dio la vuelta al grito de Chicago.", "Llanos levantó la copa y se fue al cumple."][id] : "El grupo ya está pidiendo otra temporada."}</p><button>Nueva temporada</button>`;
     const restart = choice.querySelector("button")!;
+    const completed = log.split("2").length - 1;
+    restart.insertAdjacentHTML(
+      "beforebegin",
+      `<p>Historia de ${hero.alias} · ${completed} de 4 misiones${completed === 4 ? " ★ " + ["La mesa de DODO ya tiene lugar para todos.", "El barrio se sabe tu tema de memoria.", "La bandera del Torito llegó al mar.", "Este año no faltaste a ninguna juntada."][id] : ""}</p>`,
+    );
     restart.onclick = () => {
       restart.textContent = "Confirmar nueva temporada";
       restart.onclick = () => {
         seasons[id] = blankSeason();
         resetTrip(id);
+        saveJournal(id, "0000");
         storeSeason();
         render();
       };
@@ -247,7 +431,17 @@ export function careerPanel(start: () => void) {
         }),
     );
   } else if (s.answers.length === n) {
-    choice.innerHTML = `<h2>02 / El grupo</h2><p>${events[event][0]}</p><div class="row">${rewards[event].map((v, i) => `<button data-answer>${events[event][1 + i]}<small>+1 ${drills[v]}</small></button>`).join("")}</div>`;
+    const sender = crew.find((person) => person !== hero && person !== rival)!;
+    const replies = rewards[event].map(
+      (v, i) =>
+        `<button data-answer>${events[event][1 + i]}<small>+1 ${drills[v]} · ${chapter[2 + i][1]}</small></button>`,
+    );
+    choice.innerHTML = `<div class="group-chat">
+      <h2>02 / Los Pibardos · 4 en línea</h2>
+      <p><b>${rival.name}</b>${events[event][0]}</p>
+      <p><b>${sender.name}</b>${chapter[1]}</p>
+      </div><small>Tu respuesta define dónde empieza la misión opcional.</small>
+      <div class="row">${replies.join("")}</div>`;
     choice.querySelectorAll<HTMLButtonElement>("[data-answer]").forEach(
       (b, i) =>
         (b.onclick = () => {
@@ -287,9 +481,37 @@ export function careerPanel(start: () => void) {
         `<p><strong>${rival.name} ›</strong> ${reactions[event][s.answers[n]]}</p>`,
       );
     choice.querySelector("button")!.onclick = start;
+    if (progress === 2)
+      choice.insertAdjacentHTML(
+        "afterbegin",
+        `<div class="group-chat"><p><b>Misión cumplida · +1 Técnica</b>${chapter[5]}</p></div>`,
+      );
   }
   if (n < 4) {
+    const task =
+      progress === 1
+        ? chapter[4]
+        : s.answers[n] === 0
+          ? chapter[2]
+          : chapter[3];
     neighborhood(view, {
+      mission:
+        s.answers.length > n && progress < 2
+          ? {
+              title: chapter[0],
+              message: chapter[1],
+              place: task[0],
+              action: task[1],
+              progress,
+              advance: () => {
+                saveJournal(
+                  id,
+                  log.slice(0, n) + (progress + 1) + log.slice(n + 1),
+                );
+                render();
+              },
+            }
+          : undefined,
       hero: id,
       date: n,
       rival: career.rival,

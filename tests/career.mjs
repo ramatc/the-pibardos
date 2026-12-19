@@ -48,7 +48,34 @@ try {
       await click("LIZORZO");
       assert.equal(await page.locator("[data-train]").count(), 0);
     }
-    await page.locator("[data-answer]").first().click();
+    assert.match(
+      await page.locator(".group-chat").innerText(),
+      /Los Pibardos/i,
+    );
+    await page
+      .locator("[data-answer]")
+      .nth(n % 2)
+      .click();
+    assert.equal(await page.locator("[data-mission]").count(), 1);
+    if (n === 0) {
+      await click("Casa");
+      await click("Buscar el parlante");
+      await page.reload();
+      await run();
+      await click("Carrera");
+      await click("LIZORZO");
+      await page.locator("[data-mission]").click();
+      await click("Probar el beat");
+      await page.reload();
+      await run();
+      await click("Carrera");
+      await click("LIZORZO");
+      assert.match(await panel.innerText(), /Misión cumplida/i);
+      assert.match(await page.locator(".trip-stats").innerText(), /Técnica 1/i);
+      await click("Casa");
+      assert.equal(await page.locator("[data-task]").count(), 0);
+      await click("Estación");
+    }
     if (n === 1) await shot("career-hub");
     if (n === 3) assert.match(await panel.innerText(), /GESELL/);
     await click("Pelear");
@@ -95,6 +122,7 @@ try {
     await run();
   }
   assert.match(await panel.innerText(), /Temporada terminada/i);
+  assert.match(await panel.innerText(), /1 de 4 misiones/i);
   await shot("career-end");
   await click("Versus");
   await run();
@@ -106,6 +134,26 @@ try {
   await click("Carrera");
   await click("LIZORZO");
   assert.match(await panel.innerText(), /Temporada terminada/i);
+  await click("Nueva temporada");
+  await click("Confirmar nueva temporada");
+  for (const [name, action] of [
+    ["LIZORZO", "Pedir un amplificador"],
+    ["RAMA", "Buscar las plegables"],
+    ["GASTY", "Pedir cinta negra"],
+    ["LLANOS", "Preguntar en el grupo"],
+  ]) {
+    if (name !== "LIZORZO") {
+      await click("‹ Luchadores");
+      await click(name);
+    }
+    await page.locator("[data-train]").first().click();
+    await page.locator("[data-answer]").last().click();
+    await page.locator("[data-mission]").click();
+    await click(action);
+    await page.locator("[data-mission]").click();
+    await page.locator("[data-task]").click();
+    assert.match(await panel.innerText(), /Misión cumplida/i);
+  }
   await click("Salón de la Fama");
   assert.match(await panel.innerText(), /Carrera/);
   assert.deepEqual(errors, []);

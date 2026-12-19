@@ -773,6 +773,100 @@
         margin-top: 1px;
       }
     }
+    .daily {
+      display: grid;
+      grid-template-columns: auto auto 1fr 1fr;
+      gap: clamp(6px, 2vw, 32px);
+      align-items: center;
+      padding: 0.5em 0.85em;
+      background: #26203b;
+      color: #fff2c9;
+      border-left: 4px solid #ffc66c;
+      font-variant-numeric: tabular-nums;
+    }
+    .daily strong {
+      color: #8cfac3;
+    }
+    .daily span {
+      background: linear-gradient(#504361, #504361) bottom/100% 4px no-repeat;
+    }
+    .daily i {
+      display: block;
+      height: 4px;
+      margin-top: 3px;
+      background: #65eac5;
+    }
+    .daily span:last-child i {
+      background: #ff9368;
+    }
+    .barrio-map.night img {
+      filter: brightness(0.63) hue-rotate(28deg) saturate(1.25);
+    }
+    .barrio-map.morning img {
+      filter: brightness(1.16) saturate(0.85);
+    }
+    .barrio-map.night {
+      box-shadow: 0 0 0 2px #9785ff;
+    }
+    .barrio-info button[disabled] {
+      opacity: 0.68;
+      cursor: not-allowed;
+    }
+    .barrio-info button small {
+      display: block;
+      margin-top: 0.28em;
+      line-height: 1.3;
+    }
+    @media (max-height: 510px) and (orientation: landscape) {
+      .barrio-board {
+        grid-template-columns: min(67%, calc((100dvh - 167px) * 16 / 9)) minmax(
+            0,
+            1fr
+          );
+      }
+      .daily {
+        padding: 0.32em 0.7em;
+      }
+    }
+    @media (max-width: 480px) {
+      .daily {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+    .group-chat {
+      background: #122b31;
+      border-top: 3px solid #65eac5;
+      margin: 0.48em 0;
+      padding: 0.6em;
+    }
+    #panel .group-chat p {
+      background: #22444a;
+      color: #f3fffc;
+      text-align: left;
+      padding: 0.6em 0.75em;
+      border-radius: 0 0.75em 0.75em 0.75em;
+      margin: 0.4em 0;
+      line-height: 1.32;
+    }
+    .group-chat b {
+      display: block;
+      color: #86f9c8;
+      margin-bottom: 0.25em;
+    }
+    .group-chat p:nth-of-type(2) b {
+      color: #ffce76;
+    }
+    .barrio-map .quest span {
+      outline: 3px solid #65eac5;
+    }
+    .barrio-head [data-mission],
+    .barrio-info [data-task] {
+      color: #112932;
+      background: #65eac5;
+      font-weight: bold;
+      padding: 0.5em;
+      margin-left: auto;
+    }
   </style>
   <main>
     <nav aria-label="Modos de juego"></nav>
