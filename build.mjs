@@ -14,6 +14,7 @@ const bundle = [
   "finish",
   "club",
   "season",
+  "barrio",
   "career",
   "pads",
   "mascots",
@@ -27,7 +28,7 @@ const bundle = [
   )
   .join("\n");
 const embedded = bundle.replace(
-  /__(DUO|DUO2|RAMA|LIZORZO|GASTY|LLANOS|LARRAP|MC|DHARMA|ERROR|GESELL)_PNG__/g,
+  /__(DUO|DUO2|RAMA|LIZORZO|GASTY|LLANOS|LARRAP|MC|DHARMA|ERROR|GESELL|BARRIO)_PNG__/g,
   (_, name) =>
     readFileSync("art/" + name.toLowerCase() + ".png").toString("base64"),
 );

@@ -31,7 +31,7 @@ try {
     await Promise.all(window.sheets.map((img) => img.decode()));
     return window.sheets.map((img) => img.naturalWidth);
   });
-  assert.equal(sizes.length, 11);
+  assert.equal(sizes.length, 12);
   assert.ok(sizes.every((w) => w > 0));
   const canvas = page.locator("#frame > canvas");
   await page.waitForFunction(() =>
@@ -72,7 +72,7 @@ try {
     return last - start;
   });
   console.log(
-    "Chromium offline: 11 images decoded, desktop bounds OK; 120 animation callbacks in",
+    `Chromium offline: ${sizes.length} images decoded, desktop bounds OK; 120 animation callbacks in`,
     Math.round(elapsed),
     "ms",
   );
