@@ -80,6 +80,12 @@ try {
   await page.keyboard.press("Enter");
   await toggle(242);
   await toggle(397);
+  assert.equal(
+    await page.evaluate(() => localStorage.getItem("pibardos.skin.v1.1")),
+    "3",
+  );
+  await toggle(242);
+  await toggle(397);
   await page.reload();
   await page.keyboard.press("Enter");
   await page.waitForTimeout(350);
@@ -93,6 +99,8 @@ try {
   await portraits([0, 1, 2, 3]);
   if (process.env.TOOL_ROOT)
     await canvas.screenshot({ path: resolve(root, "disfraces.png") });
+  await toggle(242);
+  await toggle(397);
   await toggle(242);
   await toggle(397);
   await page.reload();
@@ -116,6 +124,35 @@ try {
     null,
     { timeout: 3000 },
   );
+  await page.reload();
+  await page.keyboard.press("Enter");
+  for (const x of [87, 242, 242, 397, 397, 552]) await toggle(x);
+  for (const [keys, names, shot] of [
+    [[], ["EZREAL", "RAGNAR"], "nordicos"],
+    [["a", "ArrowRight"], ["CHICO BESTIA", "EZIO AUDITORE"], "asesinos"],
+  ]) {
+    await page.reload();
+    await page.keyboard.press("Enter");
+    await portraits([0, 1, 2, 3]);
+    if (!keys.length && process.env.TOOL_ROOT)
+      await canvas.screenshot({ path: resolve(root, "nuevas-skins.png") });
+    for (const key of [...keys, "Enter", "Enter"])
+      await page.keyboard.press(key);
+    await page.waitForTimeout(1650);
+    await both();
+    assert.deepEqual(
+      await page.evaluate(() => [...window.drawn].sort()),
+      names.map((n) => "Disfraz: " + n),
+    );
+    if (process.env.TOOL_ROOT)
+      await canvas.screenshot({ path: resolve(root, shot + ".png") });
+    await page.keyboard.press("h");
+    await page.waitForFunction(
+      () => [...window.poses].some((p) => p.endsWith(":425")),
+      null,
+      { timeout: 3000 },
+    );
+  }
   assert.deepEqual(errors, []);
   console.log("Skins selection, reload, fight and originals OK");
 } finally {

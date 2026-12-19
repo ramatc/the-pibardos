@@ -79,7 +79,7 @@ try {
     await Promise.all(window.sheets.map((img) => img.decode()));
     return window.sheets.map((img) => img.naturalWidth);
   });
-  assert.equal(sizes.length, 17);
+  assert.equal(sizes.length, 22);
   assert.ok(sizes.every((w) => w > 0));
   const canvas = page.locator("#frame > canvas");
   await page.waitForFunction(() =>

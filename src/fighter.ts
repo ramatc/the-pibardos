@@ -4,8 +4,8 @@ import { attacks, type Fighter } from "./core.ts";
 import { prefs } from "./club.ts";
 import {
   costumeSheet,
-  costumeFrames,
-  costumeMasks,
+  outfitFrame,
+  outfitMask,
   loadingCostume,
 } from "./skins.ts";
 export const tones = ["#bb87ff", "#51dcff", "#6cea93", "#ff7878"];
@@ -233,7 +233,7 @@ export function draw(p: Fighter, _side: number, t: number) {
   }
   const pose = frameFor(p, t);
   const [left, top, right, bottom, pivot, floor] = outfit
-    ? costumeFrames[p.kind][pose]
+    ? outfitFrame(p.kind, pose)
     : frames[p.kind][pose];
   const w = right - left,
     h = bottom - top;
@@ -305,7 +305,7 @@ export function draw(p: Fighter, _side: number, t: number) {
   c.scale(sx, sy);
   // The adjacent kicks overlap their rectangular cells. Clip only the empty corners.
   if (outfit) {
-    const mask = costumeMasks[pose];
+    const mask = outfitMask(p.kind, pose);
     if (mask) {
       c.translate(-left, -top);
       c.clip(mask);

@@ -106,4 +106,13 @@ Para compartir un único archivo sin conexión usá `dist/index.html`, no el HTM
 Entrá al Salón de la Fama para ver las siete pistas y el progreso del álbum. Se guarda en este navegador desde la primera partida de esta versión. Entrenamiento y práctica no cuentan. Los logros de victoria requieren un ganador humano. Prueba de reglas: `node --test tests/album.mjs`.
 ## Aspectos alternativos
 
-En la selección de luchadores, tocá SKIN para alternar entre el original y el disfraz de cada luchador: Baraka (Rama), Luffy (Lizorzo), Goku (Gasty) o Courtois (Llanos). Cada disfraz tiene 12 poses propias. La elección se guarda por personaje en el navegador y se comparte entre ambos jugadores. No modifica las estadísticas.
+En la selección de luchadores, tocá SKIN para avanzar o la flecha izquierda para retroceder. Cada luchador conserva su aspecto original y tiene dos disfraces:
+
+| Luchador | Primer disfraz | Segundo disfraz |
+| --- | --- | --- |
+| Rama | Baraka | Ragnar |
+| Lizorzo | Luffy | Ezreal |
+| Gasty | Goku | Ezio Auditore |
+| Llanos | Courtois | Chico Bestia |
+
+Cada disfraz tiene un retrato y 12 poses propias. La elección se guarda por personaje en el navegador y se comparte entre ambos jugadores. No modifica las estadísticas.

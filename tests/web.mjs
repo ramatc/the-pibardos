@@ -9,7 +9,7 @@ assert.equal(deployment.outputDirectory, "dist/web");
 const file = resolve(deployment.outputDirectory, "index.html");
 assert.ok(statSync(file).size < 500000);
 const assets = readdirSync("dist/web/art");
-assert.equal(assets.length, 18);
+assert.equal(assets.length, 23);
 const browser = await chromium.launch();
 try {
   const page = await browser.newPage();
@@ -85,6 +85,15 @@ try {
   await page.waitForLoadState("networkidle");
   assert.ok(files.includes("costume0.png") && files.includes("portraits.png"));
   assert.ok(!files.includes("costume1.png"));
+  await page.evaluate(() => localStorage.setItem("pibardos.skin.v1.0", "3"));
+  files.length = 0;
+  await page.reload();
+  await page.locator("#startGame").click();
+  await page.waitForLoadState("networkidle");
+  assert.ok(files.includes("costume4.png") && files.includes("portraits2.png"));
+  assert.ok(
+    !files.includes("costume0.png") && !files.includes("portraits.png"),
+  );
   await page.reload();
   await page.locator('[data-mode="6"]').click();
   await page.getByRole("button", { name: "RAMA", exact: true }).click();

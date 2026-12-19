@@ -738,7 +738,7 @@ screen.onclick = (e) => {
     }
     const index = Math.floor((x - 12) / 155);
     if (index >= 0 && index < 4 && y >= 264 && y <= 287) {
-      toggleSkin(index);
+      toggleSkin(index, x < 12 + index * 155 + 36 ? -1 : 1);
       return;
     }
     if (y >= 93 && y <= 287 && index >= 0 && index < 4) {
@@ -914,7 +914,13 @@ function roster() {
       text(selected.join("+"), x + 3 + selected.length * 13, 111, 12, ink);
     }
     rect(x + 5, 265, 140, 19, "#382e52");
-    text("‹ SKIN: " + skinLabel(i) + " ›", mid, 279, 11, gold);
+    text(
+      "‹ SKIN: " + skinLabel(i) + " ›",
+      mid,
+      279,
+      skinLabel(i).length > 9 ? 9 : 11,
+      gold,
+    );
   });
   rect(0, 290, 640, 70, ink);
   picks.forEach((pick, i) => {
