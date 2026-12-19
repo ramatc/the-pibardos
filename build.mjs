@@ -12,6 +12,7 @@ const bundle = [
   "venues",
   "larrap",
   "finish",
+  "album",
   "club",
   "season",
   "barrio",

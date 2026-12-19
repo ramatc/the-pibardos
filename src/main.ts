@@ -95,6 +95,7 @@ import {
   modes,
   bracket,
   hall,
+  awardMatch,
   options,
   saveResult,
 } from "./club.ts";
@@ -664,6 +665,7 @@ function tick() {
   const wait = game.wait;
   const previousStop = game.stop;
   const health = [game.p[0].hp, game.p[1].hp];
+  const cinematic = game.cinema?.id;
   step(game, inputs);
   updateShow(game);
   if (!wait && !previousStop) showImpact(game, health);
@@ -672,7 +674,16 @@ function tick() {
       if (infinite) p.hp = 1000;
       if (energy) p.power = 100;
     }
-  } else if (game.champion >= 0) recordGame();
+  } else if (game.champion >= 0) {
+    if (!practice) {
+      const human =
+        mode === 2
+          ? seats[chosen[game.champion]] !== 1
+          : mode === 0 || game.champion === 0;
+      awardMatch(game, venue, cinematic, human);
+    }
+    recordGame();
+  }
   if (game.cinema) {
     stinger(game.p[game.cinema.id].kind, game.cinema.t);
     return;

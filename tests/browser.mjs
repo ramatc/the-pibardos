@@ -121,6 +121,12 @@ try {
   }
   console.log(await state());
   assert.match(await state(), /Ganó J1/);
+  assert.match(await page.locator(".unlock").innerText(), /DONDE EMPEZÓ TODO/);
+  await page.evaluate(() => {
+    const album = JSON.parse(localStorage.getItem("pibardos.album.v1"));
+    if (album.cards !== 32 || album.winners !== 1)
+      throw Error("Wrong collection");
+  });
   assert.ok(
     await page.evaluate(() =>
       Array.from(window.messages).some((s) =>

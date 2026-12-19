@@ -3,6 +3,8 @@ import { crew, panels } from "./roster.ts";
 import { createCup } from "./cup.ts";
 import { venues } from "./venues.ts";
 import { mix } from "./audio.ts";
+import { collectCards, stickers } from "./album.ts";
+import type { Match } from "./core.ts";
 export const panel = document.querySelector<HTMLElement>("#panel")!;
 export const hint = document.querySelector<HTMLElement>("#hint")!;
 export const nav = document.querySelector("nav")!;
@@ -165,9 +167,89 @@ function faces(ids: number[], medals: string[], animate = false) {
   });
   panel.append(row);
 }
+const albumKey = "pibardos.album.v1";
+const album = { cards: 0, winners: 0, meals: 0 };
+let albumSaved = true;
+try {
+  const data = JSON.parse(localStorage.getItem(albumKey) || "null");
+  if (
+    data &&
+    [data.cards, data.winners, data.meals].every(
+      (v, i) => Number.isInteger(v) && v >= 0 && v <= [127, 15, 10][i],
+    )
+  )
+    Object.assign(album, {
+      cards: data.cards,
+      winners: data.winners,
+      meals: data.meals,
+    });
+} catch {
+  albumSaved = false;
+}
+
+export function awardMatch(
+  match: Match,
+  stage: number,
+  cinematic: number | undefined,
+  human: boolean,
+) {
+  const side = match.champion;
+  const fresh = collectCards(
+    album,
+    stage,
+    match.p[side].kind,
+    match.p[1 - side].kind,
+    match.wins[1 - side] === 0,
+    cinematic === side && match.p[1 - side].hp === 0,
+    human,
+  );
+  try {
+    localStorage.setItem(albumKey, JSON.stringify(album));
+  } catch {
+    albumSaved = false;
+  }
+  if (!fresh.length) return;
+  const toast = document.createElement("div");
+  toast.className = "unlock";
+  toast.setAttribute("role", "status");
+  toast.textContent = "★ " + fresh.map((card) => card[0]).join(" · ");
+  document.body.append(toast);
+  setTimeout(() => toast.remove(), 3600);
+}
+function renderCollection() {
+  const count = stickers.filter((_, i) => album.cards & (1 << i)).length;
+  const book = document.createElement("section");
+  book.className = "album";
+  book.innerHTML = `<h2>Figuritas secretas · ${count}/7 ${count === 7 ? "★ Álbum completo" : ""}</h2>
+    <div class="stickers"></div><p>${albumSaved ? "Guardado en este navegador" : "Solo por esta sesión"} · No cuentan las prácticas ni el entrenamiento.</p>`;
+  stickers.forEach(([name, hint, detail, stage], i) => {
+    const won = !!(album.cards & (1 << i));
+    const card = document.createElement("article");
+    const progress =
+      i === 1
+        ? album.meals + "/10"
+        : i === 6
+          ? album.winners.toString(2).split("1").length - 1 + "/4"
+          : "";
+    card.innerHTML = `<small>0${i + 1} / 07 · ${won ? "★" : progress || "?"}</small><strong>${won ? name : "??? "}</strong><span>${won ? detail : hint}</span>`;
+    if (won) {
+      card.className = "earned";
+      const picture = venues[stage].image.cloneNode() as HTMLImageElement;
+      picture.alt = "";
+      card.prepend(picture);
+    }
+    book.querySelector(".stickers")!.append(card);
+  });
+  panel.append(book);
+}
 export function hall() {
-  panel.innerHTML =
-    "<h1>Salón de la Fama</h1><h2>Pibardolimpiadas reales · Medallas</h2>";
+  panel.scrollTop = 0;
+  panel.innerHTML = "<h1>Salón de la Fama</h1>";
+  renderCollection();
+  panel.insertAdjacentHTML(
+    "beforeend",
+    "<h2>Pibardolimpiadas reales · Medallas</h2>",
+  );
   faces(
     [0, 3, 2, 1],
     ["2 · Fútbol y carrera", "2 · Básquet y fuerza", "1 · Videojuegos", "0"],

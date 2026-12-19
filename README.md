@@ -82,3 +82,7 @@ Con Node 24.13.1, desde la raíz:
 - Con Playwright 1.61.1 y Chromium instalados localmente: `node tests/modes.mjs`, `node tests/venues.mjs`, `node tests/browser.mjs`, `node tests/roster.mjs` y `node tests/cadence.mjs`. TOOL_ROOT puede apuntar a otra carpeta que contenga node_modules y reciba las capturas. La prueba de cadencia simula frecuencias de dibujo, no mide FPS físicos.
 
 Ver [plan y pruebas pendientes](docs/IMPLEMENTATION_PLAN.md).
+
+## Figuritas secretas
+
+Entrá al Salón de la Fama para ver las siete pistas y el progreso del álbum. Se guarda en este navegador desde la primera partida de esta versión. Entrenamiento y práctica no cuentan. Los logros de victoria requieren un ganador humano. Prueba de reglas: `node --test tests/album.mjs`.
