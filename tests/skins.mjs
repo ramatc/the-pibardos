@@ -38,6 +38,65 @@ try {
     );
   };
   await toggle(242);
+  assert.equal(
+    await page.evaluate(() => localStorage.getItem("pibardos.skin.v1.1")),
+    null,
+    "A new player cannot equip Luffy",
+  );
+  await page.evaluate(() => {
+    localStorage.setItem("pibardos.skin.v1.0", "3");
+    localStorage.setItem(
+      "pibardos.wardrobe.v1.0",
+      JSON.stringify({ wins: 2, dates: 0 }),
+    );
+    localStorage.setItem(
+      "pibardos.wardrobe.v1.1",
+      JSON.stringify({ wins: 3, dates: 0 }),
+    );
+    localStorage.setItem(
+      "pibardos.wardrobe.v1.2",
+      JSON.stringify({ wins: 7, dates: 0 }),
+    );
+    localStorage.setItem(
+      "pibardos.career.v1.3",
+      JSON.stringify({ training: [0, 1], answers: [0, 0], results: [-1, -2] }),
+    );
+  });
+  await page.reload();
+  await page.keyboard.press("Enter");
+  await page.waitForTimeout(200);
+  assert.equal(
+    await page.evaluate(() => window.portraits.size),
+    0,
+    "Stored choices cannot bypass a lock",
+  );
+  for (const x of [87, 242, 397, 552]) await toggle(x);
+  await page.waitForFunction(() => window.portraits.size === 3, null, {
+    timeout: 3500,
+  });
+  assert.deepEqual(
+    await page.evaluate(() => [...window.portraits].sort()),
+    [1, 2, 3],
+  );
+  for (const x of [242, 397, 552]) await toggle(x);
+  assert.deepEqual(
+    await page.evaluate(() =>
+      [1, 2, 3].map((i) => localStorage.getItem("pibardos.skin.v1." + i)),
+    ),
+    ["0", "0", "0"],
+  );
+  await page.evaluate(() => {
+    for (let id = 0; id < 4; id++) {
+      localStorage.removeItem("pibardos.skin.v1." + id);
+      localStorage.setItem(
+        "pibardos.wardrobe.v1." + id,
+        JSON.stringify({ wins: 8, dates: 0 }),
+      );
+    }
+  });
+  await page.reload();
+  await page.keyboard.press("Enter");
+  await toggle(242);
   await toggle(397);
   assert.equal(
     await page.evaluate(() => localStorage.getItem("pibardos.skin.v1.1")),

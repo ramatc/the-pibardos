@@ -135,6 +135,13 @@ try {
   await run();
   await click("Salón de la Fama");
   assert.match(await page.locator("#panel").innerText(), /Oro:/i);
+  assert.match(await page.locator("#wardrobe").innerText(), /DISFRACES · 0\/8/);
+  assert.equal(
+    await page.evaluate(() =>
+      Object.keys(localStorage).some((k) => k.startsWith("pibardos.wardrobe.")),
+    ),
+    false,
+  );
   const medals = page.locator("#medals");
   assert.match(await medals.innerText(), /5 de 8/i);
   assert.equal(await medals.locator(".pending").count(), 3);

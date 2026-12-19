@@ -136,6 +136,12 @@ try {
   assert.match(await panel.innerText(), /Temporada terminada/i);
   await click("Nueva temporada");
   await click("Confirmar nueva temporada");
+  assert.equal(
+    await page.evaluate(
+      () => JSON.parse(localStorage.getItem("pibardos.wardrobe.v1.1")).dates,
+    ),
+    4,
+  );
   for (const [name, action] of [
     ["LIZORZO", "Pedir un amplificador"],
     ["RAMA", "Buscar las plegables"],

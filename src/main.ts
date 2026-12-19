@@ -18,7 +18,14 @@ import {
   logo,
 } from "./stage.ts";
 import { draw, tones, fighterStatus } from "./fighter.ts";
-import { skinLabel, toggleSkin, loadSavedSkins } from "./skins.ts";
+import {
+  skinLabel,
+  toggleSkin,
+  loadSavedSkins,
+  earnSkinProgress,
+  skinGoal,
+  unlockedSkins,
+} from "./skins.ts";
 import { duel, step, styles, kits, specials } from "./core.ts";
 import { arena, venues, venueStrip } from "./venues.ts";
 let venue = 0;
@@ -739,6 +746,7 @@ screen.onclick = (e) => {
     const index = Math.floor((x - 12) / 155);
     if (index >= 0 && index < 4 && y >= 264 && y <= 287) {
       toggleSkin(index, x < 12 + index * 155 + 36 ? -1 : 1);
+      skinInfoUntil[index] = clock + 300;
       return;
     }
     if (y >= 93 && y <= 287 && index >= 0 && index < 4) {
@@ -822,7 +830,22 @@ function tick() {
         mode === 2
           ? seats[chosen[game.champion]] !== 1
           : mode === 0 || game.champion === 0;
-      awardMatch(game, venue, cinematic, human);
+      const hero = mode === CAREER ? career.hero : chosen[game.champion];
+      const reward =
+        human || mode === CAREER
+          ? earnSkinProgress(
+              hero,
+              human,
+              mode === CAREER ? career.round + 1 : 0,
+            )
+          : "";
+      awardMatch(
+        game,
+        venue,
+        cinematic,
+        human,
+        reward ? "SKIN DESBLOQUEADA · " + crew[hero].name + " / " + reward : "",
+      );
     }
     recordGame();
   }
@@ -885,6 +908,7 @@ function hud() {
   text(String(Math.ceil(game.left / 60)).padStart(2, "0"), 320, 34, 32, gold);
   text("ROUND " + game.round, 320, 48, 10);
 }
+const skinInfoUntil = [0, 0, 0, 0];
 function roster() {
   rect(0, 0, 640, 360, "#0b071d9c");
   c.save();
@@ -899,6 +923,15 @@ function roster() {
     rect(x, 93, 150, 194, ink);
     rect(x, 93, 150, 3, color);
     portrait(panels[i >> 1], i % 2, x + 21, 96, 108);
+    const goal = skinGoal(i);
+    rect(x + 112, 98, 34, 16, "#171327");
+    text(unlockedSkins(i) + "/2", x + 129, 110, 10, goal ? paper : gold);
+    if (goal && clock < skinInfoUntil[i]) {
+      rect(x + 3, 139, 144, 55, "#100e22f5");
+      text(goal.name, mid, 153, 12, gold);
+      text(goal.wins + " victorias", mid, 170, 11, paper);
+      text("o " + goal.dates + " en Carrera", mid, 185, 10, color);
+    }
     rect(x, 194, 150, 24, color);
     text(name, mid, 212, 19, ink);
     text(alias, mid, 232, 10, color);
@@ -915,7 +948,9 @@ function roster() {
     }
     rect(x + 5, 265, 140, 19, "#382e52");
     text(
-      "‹ SKIN: " + skinLabel(i) + " ›",
+      unlockedSkins(i) === 0
+        ? "SKINS · CÓMO GANAR"
+        : "‹ SKIN: " + skinLabel(i) + " ›",
       mid,
       279,
       skinLabel(i).length > 9 ? 9 : 11,

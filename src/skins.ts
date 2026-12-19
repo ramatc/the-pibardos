@@ -38,17 +38,78 @@ const costumes = [
   ];
   return { key, selected, variants };
 });
+const wardrobe = costumes.map((_, id) => {
+  const key = "pibardos.wardrobe.v1." + id;
+  const state = { key, wins: 0, dates: 0 };
+  try {
+    const saved = JSON.parse(localStorage.getItem(key) || "null");
+    if (
+      Number.isSafeInteger(saved?.wins) &&
+      saved.wins >= 0 &&
+      Number.isSafeInteger(saved.dates) &&
+      saved.dates >= 0 &&
+      saved.dates <= 4
+    ) {
+      state.wins = saved.wins;
+      state.dates = saved.dates;
+    }
+  } catch {}
+  return state;
+});
+const milestones = [
+  { wins: 3, dates: 2 },
+  { wins: 8, dates: 4 },
+];
+export function unlockedSkins(id: number) {
+  const stats = wardrobe[id];
+  return milestones.filter(
+    (goal) => stats.wins >= goal.wins || stats.dates >= goal.dates,
+  ).length;
+}
+export function skinGoal(id: number) {
+  const count = unlockedSkins(id),
+    goal = milestones[count];
+  if (!goal) return null;
+  const stats = wardrobe[id];
+  return {
+    name: costumes[id].variants[count + 1]!.name,
+    wins: stats.wins + "/" + goal.wins,
+    dates: stats.dates + "/" + goal.dates,
+  };
+}
+export function earnSkinProgress(id: number, won: boolean, dates = 0) {
+  const stats = wardrobe[id],
+    previous = unlockedSkins(id);
+  if (!won && dates <= stats.dates) return "";
+  if (won) stats.wins++;
+  stats.dates = Math.max(stats.dates, dates);
+  try {
+    localStorage.setItem(
+      stats.key,
+      JSON.stringify({ wins: stats.wins, dates: stats.dates }),
+    );
+  } catch {}
+  const level = unlockedSkins(id);
+  return level > previous ? costumes[id].variants[level]!.name : "";
+}
+export function restoreSkinProgress(id: number, dates: number) {
+  earnSkinProgress(id, false, dates);
+  if (costumes[id].selected > unlockedSkins(id)) costumes[id].selected = 0;
+}
 function selectedOutfit(id: number) {
   const skin = costumes[id];
-  return skin.variants[skin.selected];
+  return skin.selected <= unlockedSkins(id)
+    ? skin.variants[skin.selected]
+    : null;
 }
 export function skinLabel(id: number) {
   return selectedOutfit(id)?.name ?? "ORIGINAL";
 }
 export function toggleSkin(id: number, step = 1) {
   const skin = costumes[id];
-  skin.selected =
-    (skin.selected + step + skin.variants.length) % skin.variants.length;
+  const available = unlockedSkins(id) + 1;
+  if (available === 1) return;
+  skin.selected = (skin.selected + step + available) % available;
   loadSavedSkins();
   try {
     localStorage.setItem(skin.key, ["0", "2", "3"][skin.selected]);

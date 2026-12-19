@@ -79,7 +79,13 @@ try {
   assert.ok(!files.some((f) => /costume|barrio|portraits/.test(f)));
   assert.ok(!files.includes("llanos.png") && !files.includes("gasty.png"));
   const fightFiles = files.length - 1;
-  await page.evaluate(() => localStorage.setItem("pibardos.skin.v1.0", "2"));
+  await page.evaluate(() => {
+    localStorage.setItem("pibardos.skin.v1.0", "2");
+    localStorage.setItem(
+      "pibardos.wardrobe.v1.0",
+      JSON.stringify({ wins: 8, dates: 0 }),
+    );
+  });
   await page.reload();
   await page.locator("#startGame").click();
   await page.waitForLoadState("networkidle");

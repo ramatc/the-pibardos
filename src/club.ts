@@ -1,5 +1,5 @@
 import { crew, panels } from "./roster.ts";
-import { panelPortrait } from "./skins.ts";
+import { panelPortrait, skinGoal, unlockedSkins } from "./skins.ts";
 
 import { createCup } from "./cup.ts";
 import { venues } from "./venues.ts";
@@ -330,6 +330,7 @@ export function awardMatch(
   stage: number,
   cinematic: number | undefined,
   human: boolean,
+  reward: string,
 ) {
   const side = match.champion;
   const fresh = collectCards(
@@ -346,11 +347,13 @@ export function awardMatch(
   } catch {
     albumSaved = false;
   }
-  if (!fresh.length) return;
+  const prizes: string[] = fresh.map((card) => card[0]);
+  if (reward) prizes.unshift(reward);
+  if (!prizes.length) return;
   const toast = document.createElement("div");
   toast.className = "unlock";
   toast.setAttribute("role", "status");
-  toast.textContent = "★ " + fresh.map((card) => card[0]).join(" · ");
+  toast.textContent = "★ " + prizes.join(" · ");
   document.body.append(toast);
   setTimeout(() => toast.remove(), 3600);
 }
@@ -527,6 +530,17 @@ export function hall() {
     history.append(result);
   }
   panel.append(history);
+  const wardrobePanel = document.createElement("div");
+  wardrobePanel.id = "wardrobe";
+  wardrobePanel.innerHTML = `<h2>Disfraces · ${crew.reduce((n, _, i) => n + unlockedSkins(i), 0)}/8</h2>
+  <p>Sumá victorias con cada luchador o completá fechas en una misma temporada de Carrera. No cuentan práctica, entrenamiento ni victorias de la CPU.</p>
+  <div class="grid">${crew
+    .map(({ name, color }, i) => {
+      const goal = skinGoal(i);
+      return `<div class="tile" style="border-color:${color}"><b>${name} · ${unlockedSkins(i)}/2</b><p>${goal ? `${goal.name} · ${goal.wins} victorias o ${goal.dates} fechas` : "★ Colección completa"}</p></div>`;
+    })
+    .join("")}</div>`;
+  panel.append(wardrobePanel);
   renderCollection();
   panel.insertAdjacentHTML(
     "beforeend",

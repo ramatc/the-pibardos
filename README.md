@@ -106,7 +106,14 @@ Para compartir un único archivo sin conexión usá `dist/index.html`, no el HTM
 Entrá al Salón de la Fama para ver las siete pistas y el progreso del álbum. Se guarda en este navegador desde la primera partida de esta versión. Entrenamiento y práctica no cuentan. Los logros de victoria requieren un ganador humano. Prueba de reglas: `node --test tests/album.mjs`.
 ## Aspectos alternativos
 
-En la selección de luchadores, tocá SKIN para avanzar o la flecha izquierda para retroceder. Cada luchador conserva su aspecto original y tiene dos disfraces:
+Cada luchador arranca con su aspecto original. Desbloqueá sus disfraces por cualquiera de estos caminos:
+
+- Primer disfraz: 3 victorias o 2 fechas de Carrera.
+- Segundo disfraz: 8 victorias en total o las 4 fechas de una temporada de Carrera, incluida la final.
+
+Las victorias son por luchador y cuentan desde esta versión en Versus, Arcade, Pibardolimpiadas y Carrera. Solo cuentan peleas completas ganadas por una persona, nunca práctica ni entrenamiento. En Carrera, incluso una derrota suma una fecha. Se reconoce la temporada guardada y se conserva el mejor avance aunque empieces otra.
+
+Tocá SKINS en la selección para ver tu próximo objetivo. Con disfraces disponibles, tocá el centro para avanzar o la flecha izquierda para retroceder. El Salón de la Fama muestra el progreso de todos. Un disfraz equipado antes de esta versión no evita el requisito.
 
 | Luchador | Primer disfraz | Segundo disfraz |
 | --- | --- | --- |

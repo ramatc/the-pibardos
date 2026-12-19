@@ -14,6 +14,11 @@ try {
   page.on("pageerror", (e) => errors.push(e.message));
   await page.clock.install();
   await page.addInitScript(() => {
+    if (!localStorage.getItem("pibardos.wardrobe.v1.0"))
+      localStorage.setItem(
+        "pibardos.wardrobe.v1.0",
+        JSON.stringify({ wins: 2, dates: 0 }),
+      );
     window.messages = new Set();
     const print = CanvasRenderingContext2D.prototype.fillText;
     CanvasRenderingContext2D.prototype.fillText = function (value, ...args) {
@@ -138,6 +143,13 @@ try {
   console.log(await state());
   assert.match(await state(), /Ganó J1/);
   assert.match(await page.locator(".unlock").innerText(), /DONDE EMPEZÓ TODO/);
+  assert.match(await page.locator(".unlock").innerText(), /BARAKA/);
+  assert.equal(
+    await page.evaluate(
+      () => JSON.parse(localStorage.getItem("pibardos.wardrobe.v1.0")).wins,
+    ),
+    3,
+  );
   await page.evaluate(() => {
     const album = JSON.parse(localStorage.getItem("pibardos.album.v1"));
     if (album.cards !== 32 || album.winners !== 1)

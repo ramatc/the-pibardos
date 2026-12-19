@@ -1,5 +1,5 @@
 import { crew, panels } from "./roster.ts";
-import { panelPortrait } from "./skins.ts";
+import { panelPortrait, restoreSkinProgress } from "./skins.ts";
 import { panel, saveResult } from "./club.ts";
 import { venues } from "./venues.ts";
 import type { Match } from "./core.ts";
@@ -246,6 +246,7 @@ function loadSeason(id: number) {
   return blankSeason();
 }
 for (let i = 0; i < 4; i++) seasons.push(loadSeason(i));
+seasons.forEach((season, id) => restoreSkinProgress(id, season.results.length));
 export const career = {
   hero: -1,
   round: 0,
@@ -314,7 +315,7 @@ export function careerPanel(start: () => void) {
     : "Sin almacenamiento · Solo esta sesión";
   if (career.hero < 0) {
     view.innerHTML =
-      '<h2>CARRERA &nbsp; / &nbsp; TEMPORADA LOCAL</h2><h1>La última noche</h1><p>Tres fechas y una revancha en Gesell. Trabajá para pagar clases privadas, comé y descansá en Casa.</p><div class="lineup"></div>';
+      '<h2>CARRERA &nbsp; / &nbsp; TEMPORADA LOCAL</h2><h1>La última noche</h1><p>Completá 2 fechas para desbloquear el primer disfraz y la final en Gesell para el segundo. No hace falta ganar.</p><div class="lineup"></div>';
     crew.forEach((p, i) => {
       const b = document.createElement("button"),
         count = seasons[i].results.length;
