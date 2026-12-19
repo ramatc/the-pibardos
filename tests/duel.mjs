@@ -48,6 +48,20 @@ test("buffer and combo scaling", () => {
   run(m, 14);
   assert.equal(m.p[1].hp, 892);
 });
+test("a timed light, medium and heavy is a real three-hit combo from either side", () => {
+  for (const side of [0, 1]) {
+    const m = duel();
+    m.p[0].x = 300;
+    m.p[1].x = 345;
+    for (let t = 0; t < 60; t++) {
+      const inputs = ["", ""];
+      inputs[side] = "fgh"[[0, 12, 26].indexOf(t)] ?? "";
+      step(m, inputs, 5, [true, true]);
+    }
+    assert.equal(m.stats[side].best, 3);
+    assert.equal(m.stats[side].damage, 192);
+  }
+});
 test("human combo assist rewards deliberate normal and special cancel inputs", () => {
   const human = (m, n, a = "", b = "") => {
     while (n--) step(m, [a, b], 5, [true, false]);

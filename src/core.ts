@@ -192,6 +192,7 @@ function advance(p: Fighter, s: string, buffer: number, human = false) {
     return;
   }
   p.chain = 0;
+  let linkedStartup = 0;
   if (p.action) {
     const a = strike(p, p.action);
     p.age++;
@@ -222,6 +223,7 @@ function advance(p: Fighter, s: string, buffer: number, human = false) {
       recovery >= 0 &&
       recovery < (human ? 9 : 3) &&
       (normalChain || specialChain);
+    if (human && cancel && normalChain) linkedStartup = p.queue === "h" ? 6 : 3;
     if (p.age >= a.total || cancel) p.action = null;
     else {
       p.pose = recovery >= 0 ? "recover" : p.age < a.start ? "wind" : "active";
@@ -254,7 +256,7 @@ function advance(p: Fighter, s: string, buffer: number, human = false) {
       p.scored = false;
     }
     p.queue = null;
-    p.age = 0;
+    p.age = linkedStartup;
     p.used = p.landed = false;
     p.low = p.action === "low";
     p.pose = "wind";

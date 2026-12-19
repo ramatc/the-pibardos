@@ -326,14 +326,19 @@ function devices() {
   }
   return pads;
 }
+function controllerFor(i: number) {
+  return mode === 2
+    ? seats[chosen[i]]
+    : (mode === 1 || mode === CAREER) && i === 1
+      ? 1
+      : 0;
+}
+function isHumanSide(i: number) {
+  return !(mode === 3 && i === 1) && controllerFor(i) !== 1;
+}
 function mapInputs(inputs: string[], pads: (Gamepad | undefined)[]) {
   for (const i of [0, 1]) {
-    const control =
-      mode === 2
-        ? seats[chosen[i]]
-        : (mode === 1 || mode === CAREER) && i === 1
-          ? 1
-          : 0;
+    const control = controllerFor(i);
     if (control === 1)
       inputs[i] = bots[i](
         game,
@@ -809,7 +814,7 @@ function tick() {
   const health = [game.p[0].hp, game.p[1].hp];
   const grounded = game.p.map((p) => !p.y && !p.dash);
   const cinematic = game.cinema?.id;
-  step(game, inputs);
+  step(game, inputs, 5, [isHumanSide(0), isHumanSide(1)]);
   game.p.forEach((p, i) => {
     if (grounded[i] && !wait && !previousStop && !p.lock) {
       if (p.dash) sound(230, 55, 0.13, 0.028, "triangle");
@@ -826,10 +831,7 @@ function tick() {
     }
   } else if (game.champion >= 0) {
     if (!practice) {
-      const human =
-        mode === 2
-          ? seats[chosen[game.champion]] !== 1
-          : mode === 0 || game.champion === 0;
+      const human = isHumanSide(game.champion);
       const hero = mode === CAREER ? career.hero : chosen[game.champion];
       const reward =
         human || mode === CAREER
