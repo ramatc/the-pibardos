@@ -81,3 +81,7 @@ Se probaron los controles de J1 en pantallas táctiles simuladas, la navegación
 ## Carrera · La última noche
 
 Temporadas independientes por luchador, decisiones del grupo, mejoras exclusivas y revancha en Gesell. Ver README.md, src/career.ts y src/season.ts. Pruebas: 39 casos de Node y diez recorridos en Chromium, incluyendo una temporada completa con recarga. Pendiente validar el balance y la interfaz de Carrera en dispositivos físicos.
+
+## Carrera · Mapa del barrio
+
+Siete paradas en un mapa ficticio del oeste porteño. La salida libre suma un beneficio por fecha, sin modificar las reglas de los otros modos. Ver BARRIO.md. Validación: TypeScript, formato, 39 pruebas de Node y 11 recorridos de Chromium, incluida una temporada y la carga sin red de 12 imágenes. Pendiente una prueba en dispositivos físicos.

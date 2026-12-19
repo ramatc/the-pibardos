@@ -35,6 +35,8 @@ A / D para J1 y ← / → para J2. También podés hacer clic primero en la tarj
 
 ### Carrera · La última noche
 
+**[Mapa del barrio](docs/BARRIO.md)** · Al elegir a tu luchador, seguí la estrella por el gimnasio, la plaza y la estación. Antes de cada pelea tenés una salida opcional: descansá en Naón, mirá a Chicago o hacé un turno y canjeá tu vale en la pizzería. El beneficio de la salida dura una fecha.
+
 Entrá a **Carrera** y elegí un luchador. Antes de cada pelea entrená una habilidad y respondé al grupo. Ambas decisiones suman un nivel. Foco suma 10 puntos de energía al empezar cada round, Técnica acorta la recarga de los especiales en 6 cuadros por nivel y Guardia suma 3 puntos adicionales de energía por bloqueo. Son mejoras exclusivas de Carrera.
 
 Jugás como J1 contra tres rivales en dificultad creciente. Las derrotas también hacen avanzar la historia. En la final de Gesell hay revancha contra quien más daño te hizo entre quienes te ganaron; si estás invicto, se consideran los tres. A igual daño, se elige el primer encuentro. La cuarta pelea define el desenlace. Usá Enter después de cada resultado para seguir.

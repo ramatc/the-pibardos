@@ -500,6 +500,279 @@
         font-size: 9px;
       }
     }
+    #panel:has(.barrio) {
+      padding: 1.2%;
+      overflow: auto;
+      background: #151125;
+    }
+    .barrio {
+      display: grid;
+      gap: clamp(5px, 0.8vw, 12px);
+      font-size: clamp(11px, 1.06vw, 16px);
+    }
+    .barrio-head,
+    .trip-stats,
+    .barrio-foot,
+    .where {
+      display: flex;
+      align-items: center;
+      gap: 1em;
+    }
+    .barrio-head strong,
+    .barrio-head span {
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+    .barrio-head span {
+      margin-left: auto;
+      text-align: right;
+    }
+    .barrio-board {
+      display: grid;
+      grid-template-columns: minmax(0, 2.85fr) minmax(0, 1fr);
+      gap: 1%;
+    }
+    .barrio-map {
+      position: relative;
+      aspect-ratio: 16/9;
+      align-self: start;
+      background: #292340;
+      box-shadow: 0 0 0 2px #514064;
+      isolation: isolate;
+    }
+    .barrio-map img,
+    .barrio-map svg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
+    .barrio-map img {
+      image-rendering: pixelated;
+    }
+    .barrio-map polyline {
+      fill: none;
+      stroke: #160f28aa;
+      stroke-width: 9;
+      stroke-linejoin: round;
+    }
+    .barrio-map polyline + polyline {
+      stroke: #ffe27d;
+      stroke-width: 5;
+      stroke-dasharray: 9 6;
+    }
+    .walk polyline + polyline {
+      animation: walk 1.3s linear infinite;
+    }
+    @keyframes walk {
+      to {
+        stroke-dashoffset: -30;
+      }
+    }
+    .barrio-map button {
+      position: absolute;
+      transform: translate(-50%, -100%);
+      padding: 0 0 0.75em;
+      border: 0;
+      background: none;
+      white-space: nowrap;
+      font: inherit;
+      text-transform: uppercase;
+      filter: drop-shadow(0 3px 0 #130c21ba);
+    }
+    .barrio-map button span {
+      display: block;
+      padding: 0.46em 0.65em;
+      background: #130e24;
+      color: #fff5e3;
+      border: 2px solid #f6e4c5;
+    }
+    .barrio-map button:after {
+      content: "";
+      position: absolute;
+      left: calc(50% - 0.45em);
+      bottom: 0;
+      border: 0.48em solid transparent;
+      border-top: 0.68em solid #fff5e3;
+      border-bottom: 0;
+    }
+    .barrio-map .visited span {
+      color: #93ffcb;
+      border-color: #93ffcb;
+    }
+    .barrio-map button:is(:hover, :focus-visible, [aria-pressed="true"]) span {
+      background: #72e3ff;
+      color: #140d20;
+      border-color: white;
+    }
+    .barrio-map button.objective span {
+      background: #ffcf4d;
+      color: #160e25;
+      border-color: #fff2a7;
+    }
+    .barrio-map button[aria-pressed="true"]:after {
+      border-top-color: #ffbc33;
+    }
+    .barrio-info {
+      background: #231e37;
+      border-top: 3px solid #ffcf4d;
+      position: relative;
+      min-height: 0;
+      height: 0;
+      min-height: 100%;
+      padding: 0 5%;
+      overflow: auto;
+      scrollbar-width: thin;
+    }
+    .where {
+      gap: 0.75em;
+      padding: 0.7em 0;
+      border-bottom: 1px solid #564961;
+    }
+    .where canvas {
+      width: 24%;
+      cursor: default;
+      border: 2px solid #665582;
+    }
+    .where h3 {
+      margin: 0;
+      font:
+        bold 1.6em Impact,
+        sans-serif;
+      letter-spacing: 0.04em;
+      color: gold;
+      text-transform: uppercase;
+    }
+    .barrio-info small {
+      color: #b7b1d3;
+      font-size: 0.89em;
+    }
+    #panel .barrio-info h2 {
+      font-size: 0.88em;
+      letter-spacing: 0.08em;
+    }
+    .barrio-info button {
+      display: block;
+      width: 100%;
+      font: inherit;
+      white-space: normal;
+      margin: 0.35em 0;
+      padding: 0.65em 0.4em;
+      background: #352d4e;
+    }
+    .barrio-info button.primary {
+      background: #ffca43;
+    }
+    .barrio-info .row {
+      display: block;
+    }
+    .barrio-info .decision button small {
+      color: #ffda87;
+      margin: 0.32em 0 0;
+    }
+    .barrio-info .decision button:hover {
+      border-color: #ffca43;
+      background: #443758;
+      color: white;
+    }
+    .trip-stats {
+      background: #29223f;
+      gap: 0;
+      padding: 0.7em 0;
+    }
+    .trip-stats span {
+      padding: 0 1em;
+      border-right: 1px solid #625476;
+    }
+    .trip-stats b {
+      margin-left: auto;
+      padding: 0 1em;
+      color: #9bf7c4;
+    }
+    .barrio-foot {
+      font-size: 0.82em;
+      color: #c3b9db;
+      letter-spacing: 0.12em;
+    }
+    .barrio-foot span {
+      margin-left: auto;
+      letter-spacing: 0;
+    }
+    @media (max-width: 930px), (max-height: 510px) {
+      .barrio {
+        font-size: 11px;
+      }
+      .barrio-board {
+        grid-template-columns: minmax(0, 2.3fr) minmax(0, 1fr);
+      }
+      .barrio-map button {
+        font-size: 10px;
+      }
+      .barrio-head button {
+        padding: 4px;
+      }
+      .barrio-map button span {
+        padding: 0.44em 0.5em;
+      }
+      .trip-stats {
+        padding: 0.4em 0;
+      }
+      .where canvas {
+        width: 36px;
+      }
+    }
+    @media (max-width: 590px) {
+      .barrio-board {
+        display: block;
+      }
+      .barrio-map button {
+        font-size: 8px;
+      }
+      .barrio-info {
+        height: auto;
+        min-height: 0;
+        padding: 4px 10px;
+      }
+      .barrio-head,
+      .trip-stats,
+      .barrio-foot {
+        flex-wrap: wrap;
+        gap: 5px;
+      }
+      .barrio-head span {
+        font-size: 0.88em;
+      }
+    }
+    @media (orientation: landscape) and (max-height: 510px) {
+      #panel:has(.barrio) {
+        padding: 5px 8px;
+      }
+      .barrio {
+        gap: 4px;
+      }
+      .barrio-board {
+        grid-template-columns: min(67%, calc((100dvh - 136px) * 16 / 9)) minmax(
+            0,
+            1fr
+          );
+      }
+      .barrio-foot {
+        display: none;
+      }
+      .barrio-info .where {
+        padding: 0.3em 0;
+      }
+      #panel .barrio-info h2 {
+        margin: 0.55em 0;
+      }
+      .barrio-info button {
+        padding: 0.4em;
+      }
+      .barrio-info .decision button small {
+        margin-top: 1px;
+      }
+    }
   </style>
   <main>
     <nav aria-label="Modos de juego"></nav>

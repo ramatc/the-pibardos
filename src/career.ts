@@ -3,6 +3,7 @@ import { panel, saveResult } from "./club.ts";
 import { venues } from "./venues.ts";
 import type { Match } from "./core.ts";
 import { rivalDate } from "./season.ts";
+import { neighborhood, addTripBonus, resetTrip } from "./barrio.ts";
 
 type Season = { training: number[]; answers: number[]; results: number[] };
 const drills = ["Foco", "Técnica", "Guardia"];
@@ -164,51 +165,51 @@ export function careerPanel(start: () => void) {
   const s = seasons[career.hero],
     n = s.results.length;
   prepareSeason(s);
+  addTripBonus(career.hero, n, career.stats);
   const id = career.hero,
     hero = crew[id],
     rival = crew[career.rival],
     stage = venues[career.stage];
   const [focus, tech, guard] = career.stats;
-  const title =
-    n === 4
-      ? "Temporada terminada"
-      : n === 3
-        ? "La revancha"
-        : "Fecha " + (n + 1);
-  view.innerHTML = `<div class="row"><button data-back>‹ Luchadores</button><strong>${hero.name} / ${hero.alias}</strong></div>
- <div class="route">${[0, 1, 2, 3].map((i) => `<span class="${n === i ? "current" : ""}">${i === 3 ? "FINAL" : crew[opponent(i)].name} &nbsp; ${i < n ? (s.results[i] > 0 ? "✓" : "✕") : i === n ? "◆" : "·"}</span>`).join("")}</div>
- <div class="duel-card"><div><h2>${title} · ${stage.name}</h2><h1>${n === 4 ? (s.results[3] > 0 ? "¡Ganaste en Gesell!" : "Se escapó la final") : hero.name + " vs " + rival.name}</h1><span>${n === 4 ? s.results.filter((v) => v > 0).length + " victorias en 4 fechas · Rival: " + rival.name : n === 3 ? "Primero cuentan las derrotas. Desempata el daño recibido." : "CPU " + ["fácil", "normal", "difícil"][n] + " · Ganés o pierdas, la historia sigue."}</span></div></div>
- <div class="attributes">${drills.map((name, i) => `<div>${name} <strong>${career.stats[i]}</strong><small>${["+" + focus * 10 + "% inicial por round", "−" + tech * 6 + " f de recarga", "+" + guard * 3 + "% por bloqueo"][i]}</small></div>`).join("")}</div>
- <div class="decision"></div>`;
-  const banner = view.querySelector<HTMLElement>(".duel-card")!;
-  banner.prepend(careerFace(id));
-  banner.append(careerFace(career.rival));
-  const art = document.createElement("canvas");
-  art.width = 640;
-  art.height = 120;
-  const drawStage = () =>
-    art
-      .getContext("2d")!
-      .drawImage(
-        stage.image,
-        0,
-        85,
-        stage.image.naturalWidth,
-        stage.image.naturalHeight * 0.64,
-        0,
-        0,
-        640,
-        120,
-      );
-  if (stage.image.naturalWidth) drawStage();
-  else stage.image.addEventListener("load", drawStage, { once: true });
-  art.className = "landscape";
-  banner.prepend(art);
-  view.querySelector<HTMLButtonElement>("[data-back]")!.onclick = () => {
+  const back = () => {
     career.hero = -1;
     render();
   };
-  const choice = view.querySelector<HTMLElement>(".decision")!;
+  const choice = document.createElement("div");
+  choice.className = "decision";
+  if (n === 4) {
+    view.innerHTML = `<div class="row"><button data-back>‹ Luchadores</button><strong>${hero.name} / ${hero.alias}</strong></div>
+ <div class="route">${[0, 1, 2, 3].map((i) => `<span class="${n === i ? "current" : ""}">${i === 3 ? "FINAL" : crew[opponent(i)].name} &nbsp; ${i < n ? (s.results[i] > 0 ? "✓" : "✕") : i === n ? "◆" : "·"}</span>`).join("")}</div>
+ <div class="duel-card"><div><h2>Temporada terminada · ${stage.name}</h2><h1>${s.results[3] > 0 ? "¡Ganaste en Gesell!" : "Se escapó la final"}</h1><span>${s.results.filter((v) => v > 0).length} victorias en 4 fechas · Rival: ${rival.name}</span></div></div>
+ <div class="attributes">${drills.map((name, i) => `<div>${name} <strong>${career.stats[i]}</strong><small>${["+" + focus * 10 + "% inicial por round", "−" + tech * 6 + " f de recarga", "+" + guard * 3 + "% por bloqueo"][i]}</small></div>`).join("")}</div>
+ `;
+    const banner = view.querySelector<HTMLElement>(".duel-card")!;
+    banner.prepend(careerFace(id));
+    banner.append(careerFace(career.rival));
+    const art = document.createElement("canvas");
+    art.width = 640;
+    art.height = 120;
+    const drawStage = () =>
+      art
+        .getContext("2d")!
+        .drawImage(
+          stage.image,
+          0,
+          85,
+          stage.image.naturalWidth,
+          stage.image.naturalHeight * 0.64,
+          0,
+          0,
+          640,
+          120,
+        );
+    if (stage.image.naturalWidth) drawStage();
+    else stage.image.addEventListener("load", drawStage, { once: true });
+    art.className = "landscape";
+    banner.prepend(art);
+    view.querySelector<HTMLButtonElement>("[data-back]")!.onclick = back;
+    view.append(choice);
+  }
   const event = eventAt(n);
   if (n === 4) {
     choice.innerHTML = `<p>${s.results[3] > 0 ? ["DODO levantó la copa. Ahora sí, al Mc.", "Lizo soltó el micrófono. Nano se llevó la ovación.", "El Torito dio la vuelta al grito de Chicago.", "Llanos levantó la copa y se fue al cumple."][id] : "El grupo ya está pidiendo otra temporada."}</p><button>Nueva temporada</button>`;
@@ -217,6 +218,7 @@ export function careerPanel(start: () => void) {
       restart.textContent = "Confirmar nueva temporada";
       restart.onclick = () => {
         seasons[id] = blankSeason();
+        resetTrip(id);
         storeSeason();
         render();
       };
@@ -285,6 +287,22 @@ export function careerPanel(start: () => void) {
         `<p><strong>${rival.name} ›</strong> ${reactions[event][s.answers[n]]}</p>`,
       );
     choice.querySelector("button")!.onclick = start;
+  }
+  if (n < 4) {
+    neighborhood(view, {
+      hero: id,
+      date: n,
+      rival: career.rival,
+      stage: stage.name,
+      step: s.training.length === n ? 0 : s.answers.length === n ? 1 : 2,
+      stats: career.stats,
+      decision: choice,
+      face: careerFace(id),
+      back,
+      refresh: render,
+      saved: localSave,
+    });
+    return;
   }
   view.insertAdjacentHTML("beforeend", "<p>" + note + "</p>");
 }
