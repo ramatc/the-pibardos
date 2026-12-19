@@ -32,6 +32,7 @@ try {
     };
   });
   await page.goto(pathToFileURL(resolve("dist/index.html")).href);
+  await page.keyboard.press("Enter");
   await page.clock.pauseAt(
     new Date(await page.evaluate(() => Date.now() + 1000)),
   );
@@ -82,11 +83,26 @@ try {
   await page.screenshot({
     path: resolve(process.env.TOOL_ROOT || ".", "duel.png"),
   });
+  await press("q");
+  await press("ShiftRight");
+  await wait(200);
+  assert.match(await state(), /¿Se te rayó el disco/);
+  assert.match(await state(), /DODO, entrás a destiempo/);
+  assert.match(await state(), /J1 1000 · J2 1000/);
+  await page.screenshot({
+    path: resolve(process.env.TOOL_ROOT || ".", "taunts.png"),
+  });
+  await wait(2000);
+  assert.doesNotMatch(await state(), /destiempo|rayó/);
   await page.keyboard.down("d");
   await wait(1550);
   await page.keyboard.up("d");
+  await press("ShiftRight");
+  await wait(45);
+  assert.match(await state(), /destiempo/);
   await press("h");
   await wait(265);
+  assert.doesNotMatch(await state(), /destiempo/);
   assert.ok(
     await page.evaluate(() =>
       window.atlasFrames.some(([, x, y]) => x > 260 && y > 400 && y < 600),

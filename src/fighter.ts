@@ -1,7 +1,13 @@
+import { queueArt, loadOptionalArt } from "./stage.ts";
 import { c, rect, line, ink, paper, gold, text } from "./stage.ts";
 import { attacks, type Fighter } from "./core.ts";
 import { prefs } from "./club.ts";
-import { costumeSheet, costumeFrames, costumeMasks } from "./skins.ts";
+import {
+  costumeSheet,
+  costumeFrames,
+  costumeMasks,
+  loadingCostume,
+} from "./skins.ts";
 export const tones = ["#bb87ff", "#51dcff", "#6cea93", "#ff7878"];
 const sheets = [
   "__RAMA_PNG__",
@@ -10,9 +16,22 @@ const sheets = [
   "__LLANOS_PNG__",
 ].map((data) => {
   const sheet = new Image();
-  sheet.src = "data:image/png;base64," + data;
+  queueArt(sheet, data, true);
   return sheet;
 });
+export function fighterStatus(ids: number[]) {
+  let loading = false;
+  for (const id of ids) {
+    const sheet = sheets[id];
+    loadOptionalArt(sheet);
+    if (loadingCostume(id)) loading = true;
+    else if (!costumeSheet(id)) {
+      if (!sheet.complete) loading = true;
+      else if (!sheet.naturalWidth) return "Error de carga";
+    }
+  }
+  return loading ? "Cargando" : "";
+}
 // Source bounds, horizontal pivot and ground line. The sheets have uneven gutters.
 type Frame = [number, number, number, number, number, number];
 const frames: Frame[][] = [

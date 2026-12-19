@@ -31,7 +31,44 @@ export function versus(ids: number[], t: number, index: number, venue: number) {
   text("VS", 320, 186, 48, gold);
   text("ENTER  ›  SALTAR", 320, 342, 12);
 }
-export function summary(m: Match, picks: number[], index: number) {
+function podiumPortrait(id: number, x: number, won: boolean, frame: number) {
+  const settle = 1 - Math.pow(1 - Math.min(1, frame / 30), 3);
+  const beat = frame / 9;
+  const lift = won
+    ? [
+        Math.abs(Math.sin(beat / 2)) * 4,
+        Math.sin(beat) * 3,
+        Math.abs(Math.sin(beat)) * 3,
+        Math.sin(beat / 2) * 4,
+      ][id]
+    : 0;
+  const size = Math.round(won ? 104 + 30 * settle : 130 - 18 * settle);
+  const left = x - Math.floor(size / 2);
+  const top = Math.round(220 - size - lift);
+  c.save();
+  if (won) {
+    rect(left - 3, top - 3, size + 6, size + 6, gold);
+    for (const dir of [-1, 1]) {
+      for (let j = 0; j < 3; j++) {
+        const t = (frame + j * 36) % 108;
+        const px = x + dir * (81 + Math.round(5 * Math.sin(t / 10)));
+        const py = 204 - t;
+        text(["✦", "♪", "★", "⚡"][id], px, py, 14, j % 2 ? tones[id] : gold);
+      }
+    }
+  } else {
+    c.globalAlpha = 1 - settle * 0.46;
+    rect(left - 2, top - 2, size + 4, size + 4, "#807993");
+  }
+  portrait(panels[id >> 1], id % 2, left, top, size);
+  c.restore();
+}
+export function summary(
+  m: Match,
+  picks: number[],
+  index: number,
+  frame: number,
+) {
   const win = m.champion,
     ids = m.p.map((p) => p.kind);
   rect(0, 0, 640, 360, "#100d20ea");
@@ -39,8 +76,8 @@ export function summary(m: Match, picks: number[], index: number) {
   text("VICTORIA DE " + side, 320, 37, 26, tones[ids[win]]);
   text("“" + wins[ids[win]] + "”", 320, 59, 13);
   for (let i = 0; i < 2; i++) {
-    const x = i ? 455 : 55;
-    portrait(panels[ids[i] >> 1], ids[i] % 2, x, 90, 130);
+    const x = i ? 469 : 41;
+    podiumPortrait(ids[i], x + 65, i === win, frame);
     text(
       (i ? "P" : "E") + " · " + styles[picks[i]].name,
       x + 65,

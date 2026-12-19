@@ -15,8 +15,11 @@ try {
   await page.addInitScript(() => {
     window.drawn = new Set();
     window.poses = new Set();
+    window.portraits = new Set();
     const draw = CanvasRenderingContext2D.prototype.drawImage;
     CanvasRenderingContext2D.prototype.drawImage = function (img, ...args) {
+      if (img.alt === "Retratos de skins")
+        window.portraits.add(Number(args[0] > 0) + 2 * Number(args[1] > 0));
       if (img.alt?.startsWith("Disfraz:") && args.length === 8) {
         window.drawn.add(img.alt);
         window.poses.add(img.alt + ":" + args[1]);
@@ -25,6 +28,7 @@ try {
     };
   });
   await page.goto(pathToFileURL(resolve("dist/index.html")).href);
+  await page.keyboard.press("Enter");
   const canvas = page.locator("#frame>canvas");
   const toggle = async (x) => {
     const b = await canvas.boundingBox();
@@ -40,11 +44,21 @@ try {
     "2",
   );
   await page.reload();
+  await page.keyboard.press("Enter");
   const both = () =>
     page.waitForFunction(() => window.drawn.size === 2, null, {
       timeout: 4000,
     });
-  await both();
+  const portraits = async (ids) => {
+    await page.waitForFunction((n) => window.portraits.size === n, ids.length, {
+      timeout: 4000,
+    });
+    assert.deepEqual(
+      await page.evaluate(() => [...window.portraits].sort()),
+      ids,
+    );
+  };
+  await portraits([1, 2]);
   for (const key of ["d", "ArrowRight", "Enter", "Enter"])
     await page.keyboard.press(key);
   await page.waitForTimeout(1650);
@@ -63,22 +77,27 @@ try {
     { timeout: 3000 },
   );
   await page.reload();
+  await page.keyboard.press("Enter");
   await toggle(242);
   await toggle(397);
   await page.reload();
+  await page.keyboard.press("Enter");
   await page.waitForTimeout(350);
   assert.equal(await page.evaluate(() => window.drawn.size), 0);
+  await portraits([]);
   await toggle(87);
   await toggle(552);
   await toggle(242);
   await toggle(397);
   await page.waitForTimeout(160);
+  await portraits([0, 1, 2, 3]);
   if (process.env.TOOL_ROOT)
     await canvas.screenshot({ path: resolve(root, "disfraces.png") });
   await toggle(242);
   await toggle(397);
   await page.reload();
-  await both();
+  await page.keyboard.press("Enter");
+  await portraits([0, 3]);
   for (const key of ["ArrowLeft", "ArrowLeft", "Enter", "Enter"])
     await page.keyboard.press(key);
   await page.waitForTimeout(1650);

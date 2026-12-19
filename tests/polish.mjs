@@ -39,6 +39,7 @@ try {
   });
   const load = async () => {
     await page.goto(pathToFileURL(resolve("dist/index.html")).href);
+    await page.keyboard.press("Enter");
     await advance(2);
   };
   const advance = (n) => page.evaluate((n) => window.advance(n), n);
@@ -49,6 +50,10 @@ try {
       await page.screenshot({ path: resolve(root, id + ".png") });
   };
   await load();
+  await page.locator('[data-mode="5"]').click();
+  await page.locator("#bindings").click();
+  await page.locator("#bind0-2").selectOption("0");
+  await page.locator('[data-mode="0"]').click();
   await key("Enter");
   await advance(24);
   await key("Enter");
@@ -63,7 +68,7 @@ try {
   await page.keyboard.down("d");
   await advance(93);
   await page.keyboard.up("d");
-  await key("h");
+  await key("f");
   const hit = await advance(18);
   assert.match(await state(), /J2 880/);
   assert.ok(hit.includes("FUERTE · 120"), hit.join(","));
@@ -96,6 +101,9 @@ try {
   await advance(2);
   await page.getByRole("button", { name: "Opciones" }).click();
   await page.locator("#motion").check();
+  await page.locator("#bindings").click();
+  await page.locator("#resetBindings").click();
+  await page.locator("#backBindings").click();
   await page.locator("#flashes").check();
   await page.getByRole("button", { name: "Versus" }).click();
   await key("Enter");

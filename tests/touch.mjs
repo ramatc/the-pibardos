@@ -27,6 +27,7 @@ try {
     };
   });
   await page.goto(pathToFileURL(resolve("dist/index.html")).href);
+  await page.locator("#startGame").tap();
 
   const run = (n) => page.evaluate((n) => window.run(n), n);
   await run(4);

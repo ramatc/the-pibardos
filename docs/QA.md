@@ -2,7 +2,11 @@
 
 ## Distribución
 
-Abrir dist/index.html en un navegador moderno. Es un archivo autónomo: incluye gráficos y lógica; el audio es sintetizado. Para preparar un sitio estático, usar únicamente index.html en la raíz del sitio. El ZIP de distribución ya incluye esa estructura. No distribuir el repositorio ni las fotos de referencia como parte del sitio. No se hizo ninguna publicación.
+Abrir dist/index.html en un navegador moderno para la versión autónoma. Para un sitio estático liviano, usar dist/web/ como raíz, incluyendo index.html y art/. No distribuir el repositorio ni las fotos de referencia como parte del sitio.
+
+La prueba tests/web.mjs sirve archivos locales en Chromium con solicitudes interceptadas. Verifica el presupuesto de la portada (<3 MB sin comprimir), una descarga demorada de Rama, la selección de disfraces guardados y la apertura del mapa. No mide latencia de producción.
+
+En difícil, la CPU se acerca antes de contraatacar a media distancia. En 36 cruces de estilos iguales, las victorias de Rama, Lizorzo, Gasty y Llanos pasaron de 12/6/12/6 a 9/9/10/8. En los 108 cruces difíciles con todas las combinaciones de estilos, el resultado fue 26/27/30/25. Estas simulaciones no reemplazan una prueba con jugadores.
 
 El historial y las preferencias pertenecen al navegador. El almacenamiento puede cambiar de un archivo local a otro o al pasar a un sitio. No hay migración automática. El medallero real no se altera.
 

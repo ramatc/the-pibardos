@@ -1,3 +1,4 @@
+import { queueArt } from "./stage.ts";
 import { tones } from "./fighter.ts";
 export const crew = [
   {
@@ -27,8 +28,8 @@ export const crew = [
 ];
 
 export const panels = [new Image(), new Image()];
-panels[0].src = "data:image/png;base64,__DUO_PNG__";
-panels[1].src = "data:image/png;base64,__DUO2_PNG__";
+queueArt(panels[0], "__DUO_PNG__");
+queueArt(panels[1], "__DUO2_PNG__");
 const pairs: Record<string, string[][]> = {
   "01": [
     [
@@ -70,4 +71,32 @@ export const wins = [
   "Te marqué el ritmo desde el primer round.",
   "¡Chicago, papá!",
   "¿Terminamos?",
+];
+
+// Row: speaker. Column: rival, including mirror matches.
+export const taunts = [
+  [
+    "¿Quién pidió dos DODO?",
+    "¿Se te rayó el disco, Lizo?",
+    "¡Torito, esto no es ranked!",
+    "¿Hoy cumple todo Naón?",
+  ],
+  [
+    "DODO, entrás a destiempo.",
+    "¿Vos sos el remix?",
+    "Torito, te falta ritmo.",
+    "¿Te canto el feliz cumple?",
+  ],
+  [
+    "¡DODO, bajá de la tribuna!",
+    "¡Tocá una de Chicago!",
+    "¿Dos toritos de local?",
+    "¡Atajá esta, Chico Bestia!",
+  ],
+  [
+    "DODO, ¿falta mucho?",
+    "Lizo, poné el último tema.",
+    "Torito, hoy te atajo todo.",
+    "¿Vos vas al otro cumple?",
+  ],
 ];

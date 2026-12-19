@@ -14,15 +14,16 @@ import {
   gold,
   paper,
   backdrop,
+  loadSelectionArt,
   logo,
 } from "./stage.ts";
-import { draw, tones } from "./fighter.ts";
-import { skinLabel, toggleSkin } from "./skins.ts";
+import { draw, tones, fighterStatus } from "./fighter.ts";
+import { skinLabel, toggleSkin, loadSavedSkins } from "./skins.ts";
 import { duel, step, styles, kits, specials } from "./core.ts";
 import { arena, venues, venueStrip } from "./venues.ts";
 let venue = 0;
 import { versus, summary, effects, portrait, statusBars } from "./larrap.ts";
-import { sound, beat, unlock, muted, toggleAudio } from "./audio.ts";
+import { sound, beat, titleBeat, unlock, muted, toggleAudio } from "./audio.ts";
 import { finisher, stinger, titles } from "./finish.ts";
 import { spectators } from "./mascots.ts";
 import {
@@ -41,7 +42,7 @@ let practice = false;
 let presentation = 0,
   matchIndex = -1;
 const picks = [0, 0];
-import { crew, panels } from "./roster.ts";
+import { crew, panels, taunts } from "./roster.ts";
 const chosen = [0, 1];
 const scene = backdrop();
 let game = duel(),
@@ -53,6 +54,7 @@ let game = duel(),
   clock = 0;
 const keys = new Set<string>(),
   taps = new Set<string>();
+import { combatButton, combatKey } from "./club.ts";
 const layouts = [
   [
     "KeyA",
@@ -113,7 +115,34 @@ let dummy = 0,
   infinite = true,
   historyKeys: string[] = [];
 const trainingTargets = ["QUIETO", "GUARDIA", "CPU"];
+const cover = document.querySelector<HTMLElement>("#cover")!;
+const themeButton = document.querySelector<HTMLButtonElement>("#theme")!;
+let themeFrame = 0;
+let preview = false;
+function setPreview(on: boolean) {
+  preview = on;
+  themeButton.setAttribute("aria-pressed", String(on));
+  themeButton.textContent = on ? "Ⅱ PAUSAR TEMA" : "♫ ESCUCHAR TEMA";
+}
+function startSelection() {
+  if (cover.hidden) return;
+  loadSelectionArt();
+  loadSavedSkins();
+  cover.hidden = true;
+  setPreview(false);
+  unlock();
+  sound(330, 660, 0.18, 0.04, "triangle");
+}
+document.querySelector<HTMLButtonElement>("#startGame")!.onclick =
+  startSelection;
+themeButton.onclick = () => {
+  if (muted) toggleAudio();
+  unlock();
+  setPreview(!preview);
+  themeButton.blur();
+};
 function menu(index: number) {
+  startSelection();
   mode = index;
   paused = false;
   ready = true;
@@ -221,7 +250,10 @@ function trainingKey(code: string) {
 function padKeys(pad: Gamepad | undefined) {
   if (!pad) return "";
   const pressed = (i: number) => pad.buttons[i]?.pressed;
-  return [...directions(pad), ...[0, 2, 3, 4, 5, 1, 7].map(pressed)]
+  return [
+    ...directions(pad),
+    ...Array.from({ length: 7 }, (_, i) => pressed(combatButton(i))),
+  ]
     .map((v, i) => (v ? "adwsfghrteu"[i] : ""))
     .join("");
 }
@@ -246,6 +278,16 @@ function devices() {
       continue;
     }
     if (!pad || document.hidden) continue;
+    if (active && !paused && press(combatButton(7)))
+      taps.add("PadTaunt" + index);
+    if (!cover.hidden) {
+      if (press(9) || press(0)) {
+        startSelection();
+        break;
+      }
+      if (press(14) || press(15) || press(6) || press(7)) startSelection();
+      else continue;
+    }
     if (!active && (press(6) || press(7))) {
       cycleMode(mode, press(6) ? -1 : 1);
       break;
@@ -367,7 +409,15 @@ function trainingHud() {
   );
   text(historyKeys.join(" › "), 628, 337, 11, paper, "right");
 }
+let resultStart = 0;
+const victoryTunes = [
+  [330, 494, 659, 988],
+  [392, 494, 587, 784],
+  [262, 349, 392, 523],
+  [440, 659, 554, 880],
+];
 function recordGame() {
+  resultStart = clock;
   if (mode === CAREER) {
     careerResult(game);
     return;
@@ -465,7 +515,48 @@ function modeResult() {
   text("C · VOLVER", 320, 346, 11);
 }
 
+const calls = [0, 0];
+function tauntLine(side: number) {
+  return calls[side] > 0 ? taunts[chosen[side]][chosen[1 - side]] : "";
+}
+function updateTaunts(pads: (Gamepad | undefined)[], inputs: string[]) {
+  game.p.forEach((p, side) => {
+    if (game.wait || game.cinema || p.lock || !p.hp) {
+      calls[side] = 0;
+      return;
+    }
+    if (calls[side] > 0) calls[side]--;
+    if (calls[side] || intro || game.stop || inputs[side] || p.pose !== "idle")
+      return;
+    if (side === 1 && (mode === 1 || mode === 3 || mode === CAREER)) return;
+    const seat = mode === 2 ? seats[p.kind] : 0;
+    if (seat === 1) return;
+    const pad = mode === 2 ? seat - 2 : side - prefs.device;
+    const keyboard = seat === 0 && taps.has(side ? "ShiftRight" : "KeyQ");
+    if (!keyboard && !(pads[pad] && taps.has("PadTaunt" + pad))) return;
+    calls[side] = 108;
+    sound(260 + p.kind * 60, 420 + p.kind * 80, 0.12, 0.035, "triangle");
+  });
+}
+function paintTaunts() {
+  if (paused || game.cinema || game.wait) return;
+  game.p.forEach((p, side) => {
+    if (!calls[side]) return;
+    const line = tauntLine(side),
+      color = tones[p.kind];
+    const width = line.length * 7 + 22;
+    const x = Math.max(width / 2 + 5, Math.min(635 - width / 2, p.x));
+    const y = side ? 128 : 92;
+    const tip = Math.min(x + width / 2 - 12, Math.max(x - width / 2 + 12, p.x));
+    rect(x - width / 2, y, width, 24, color);
+    rect(x - width / 2 + 2, y + 2, width - 4, 20, ink);
+    for (let j = 0; j < 6; j++)
+      rect(tip - 6 + j, y + 24 + j, 12 - j * 2, 1, color);
+    text(line, x, y + 16, 11, paper);
+  });
+}
 function clear() {
+  calls.fill(0);
   keys.clear();
   taps.clear();
   acc = 0;
@@ -542,6 +633,24 @@ window.addEventListener("keydown", (e) => {
     return;
   }
   if (e.metaKey || e.ctrlKey || e.altKey) return;
+  if (!cover.hidden) {
+    if (e.repeat) return;
+    if (e.code === "Enter" || e.code === "Space") {
+      e.preventDefault();
+      startSelection();
+      return;
+    }
+    if (e.code === "KeyM") {
+      themeButton.click();
+      return;
+    }
+    if (!/^(Key[ADBE]|Digit[1-5]|ArrowLeft|ArrowRight)$/.test(e.code)) return;
+    startSelection();
+  } else if (ready && e.code === "Escape" && mode === 0) {
+    cover.hidden = false;
+    clear();
+    return;
+  }
   if (
     e.code === "Enter" ||
     e.code === "Escape" ||
@@ -609,11 +718,14 @@ window.addEventListener("keydown", (e) => {
     enter();
   else if (e.code === "Escape" && !ready && game.champion < 0) enter();
   else if (!paused) {
-    keys.add(e.code);
-    taps.add(e.code);
+    const code = e.isTrusted ? combatKey(e.code) : e.code;
+    keys.add(code);
+    taps.add(code);
   }
 });
-window.addEventListener("keyup", (e) => keys.delete(e.code));
+window.addEventListener("keyup", (e) =>
+  keys.delete(e.isTrusted ? combatKey(e.code) : e.code),
+);
 let nextPick = 0;
 screen.onclick = (e) => {
   if (ready) {
@@ -646,7 +758,23 @@ function tick() {
   const pads = devices();
   if (paused) return;
   clock++;
-  if (ready || game.champion >= 0) return;
+  if (!cover.hidden || (ready && panel.hidden)) {
+    if (preview || cover.hidden) titleBeat(themeFrame++);
+    return;
+  }
+  if (ready) return;
+  if (game.champion >= 0) {
+    const elapsed = clock - resultStart;
+    if (elapsed <= 40 && elapsed % 10 === 0) {
+      const note = victoryTunes[game.p[game.champion].kind][elapsed / 10 - 1];
+      sound(note, note, elapsed === 40 ? 0.65 : 0.22, 0.055, "triangle");
+    }
+    return;
+  }
+  if (!presentation && fighterStatus(chosen)) {
+    taps.clear();
+    return;
+  }
   if (!game.cinema) beat(clock, venue);
   if (presentation) {
     presentation--;
@@ -665,13 +793,22 @@ function tick() {
       .map((key, j) => (keys.has(key) || taps.has(key) ? "adwsfghrteu"[j] : ""))
       .join(""),
   );
-  taps.clear();
   mapInputs(inputs, pads);
+  updateTaunts(pads, inputs);
+  taps.clear();
   const wait = game.wait;
   const previousStop = game.stop;
   const health = [game.p[0].hp, game.p[1].hp];
+  const grounded = game.p.map((p) => !p.y && !p.dash);
   const cinematic = game.cinema?.id;
   step(game, inputs);
+  game.p.forEach((p, i) => {
+    if (grounded[i] && !wait && !previousStop && !p.lock) {
+      if (p.dash) sound(230, 55, 0.13, 0.028, "triangle");
+      else if (p.y > 0) sound(180, 410, 0.11, 0.024, "triangle");
+    }
+    if (p.lock || game.wait || game.cinema || health[i] > p.hp) calls[i] = 0;
+  });
   updateShow(game);
   if (!wait && !previousStop) showImpact(game, health);
   if (mode === 3) {
@@ -824,6 +961,7 @@ function roster() {
   );
 }
 function paint() {
+  if (!cover.hidden) return;
   if (!panel.hidden) return;
   const locked = !ready && !paused && game.champion < 0;
   if (nav.dataset.locked !== String(locked)) {
@@ -841,6 +979,7 @@ function paint() {
     c.restore();
   }
   const win = game.champion;
+  const loading = !ready && win < 0 && !paused ? fighterStatus(chosen) : "";
   const statusLabel = paused
     ? "Pausa"
     : ready
@@ -849,7 +988,7 @@ function paint() {
         ? "Ganó J" + (win + 1)
         : presentation
           ? venues[venue].name
-          : game.result || "Combate";
+          : loading || game.result || "Combate";
   const label =
     (game.cinema && !paused
       ? titles[game.p[game.cinema.id].kind]
@@ -887,8 +1026,15 @@ function paint() {
             " Daño " +
             game.stats[0].damage
           : "");
-  if (screen.getAttribute("aria-label") !== label)
-    screen.setAttribute("aria-label", label);
+  const spoken =
+    label +
+    [0, 1]
+      .map((i) =>
+        calls[i] ? " · " + crew[chosen[i]].name + ": " + tauntLine(i) : "",
+      )
+      .join("");
+  if (screen.getAttribute("aria-label") !== spoken)
+    screen.setAttribute("aria-label", spoken);
   if (ready) {
     roster();
     return;
@@ -898,8 +1044,26 @@ function paint() {
     curtain(presentation - 228, gold);
     return;
   }
+  if (loading) {
+    rect(0, 130, 640, 96, ink);
+    text(loading.toUpperCase(), 320, 175, 24, gold);
+    text(
+      loading === "Cargando"
+        ? "Preparando a los luchadores…"
+        : "Recargá la página para volver a intentar",
+      320,
+      200,
+      13,
+    );
+    return;
+  }
   if (win >= 0) {
-    summary(game, mode === CAREER ? [0, 0] : picks, matchIndex);
+    summary(
+      game,
+      mode === CAREER ? [0, 0] : picks,
+      matchIndex,
+      prefs.motion ? 54 : clock - resultStart,
+    );
     if (mode !== 0) {
       modeResult();
       return;
@@ -926,6 +1090,7 @@ function paint() {
   hud();
   statusBars(game);
   if (!paused) impactBadges();
+  paintTaunts();
   c.save();
   if (live) camera();
   if (chosen[0] === chosen[1])

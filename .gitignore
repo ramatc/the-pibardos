@@ -2,3 +2,9 @@ node_modules/
 dist/
 *.zip
 debug.log
+
+# Local costume references, not game assets
+/art/baraka.png
+/art/courtois.png
+/art/goku.png
+/art/luffy.png

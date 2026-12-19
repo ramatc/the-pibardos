@@ -1,5 +1,9 @@
 # The Pibardos: Fight Club · La Esquina · combate ilustrado
 
+Durante una pelea, soltá los controles y usá Q (J1), Shift derecho (J2), LT en el mando o Provocar en pantalla. El diálogo depende del rival y se interrumpe al recibir un golpe. No consume energía ni modifica el daño. Los créditos están en Opciones → Ver créditos.
+
+En la portada, elegí Jugar, Enter o Start para entrar a la selección, o abrí un modo directamente desde la barra superior. Esc vuelve a la portada desde la selección de Versus. Escuchar tema reproduce la música de inicio; M controla el sonido durante la selección y el combate.
+
 Abrí **dist/index.html** en el navegador y presioná **Enter**. Dos jugadores locales, sin servidor ni descargas. Para jugar una revancha, presioná Enter después del resultado. Esc o un clic pausa y reanuda.
 
 | Acción | Jugador 1 | Jugador 2 |
@@ -82,6 +86,20 @@ Con Node 24.13.1, desde la raíz:
 - Con Playwright 1.61.1 y Chromium instalados localmente: `node tests/modes.mjs`, `node tests/venues.mjs`, `node tests/browser.mjs`, `node tests/roster.mjs` y `node tests/cadence.mjs`. TOOL_ROOT puede apuntar a otra carpeta que contenga node_modules y reciba las capturas. La prueba de cadencia simula frecuencias de dibujo, no mide FPS físicos.
 
 Ver [plan y pruebas pendientes](docs/IMPLEMENTATION_PLAN.md).
+
+## Personalizar controles
+
+En Opciones → Personalizar controles podés intercambiar golpes, dash, agarre, especial, definitiva y provocación. Cada jugador tiene su propio teclado configurado y ambos mandos comparten la misma distribución. Al elegir un botón ocupado, las dos acciones intercambian sus botones. La configuración se guarda en este navegador. Restablecer controles recupera los valores de la tabla sin borrar el progreso.
+
+Los cambios solo se aplican a las acciones de combate. El movimiento, la navegación, la pausa y los botones táctiles conservan su función original.
+
+## Versión web
+
+Para los despliegues desde Git, `vercel.json` fija la salida en `dist/web`. No uses `dist` como raíz: su HTML es la versión autónoma.
+
+`node build.mjs` también genera `dist/web/`. Para publicar la versión liviana, usá esa carpeta completa como raíz del sitio, con `index.html` y `art/` juntos. La portada solo pide su propia ilustración. Los escenarios y retratos originales se cargan al entrar, los luchadores al iniciar una pelea, los disfraces al elegirlos o recuperarlos, y el mapa al abrir el barrio. La pelea espera a que estén listos los luchadores.
+
+Para compartir un único archivo sin conexión usá `dist/index.html`, no el HTML de la carpeta web. Prueba local de la versión web: `node tests/web.mjs`.
 
 ## Figuritas secretas
 

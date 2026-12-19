@@ -34,6 +34,9 @@ try {
   };
   await run();
   await click("Opciones");
+  await click("Ver créditos");
+  assert.equal(await page.locator("#credits canvas").count(), 4);
+  await click("Volver a opciones");
   await page.locator("#level").selectOption("2");
   await page.reload();
   await run();
@@ -68,6 +71,7 @@ try {
   await key("Escape");
   await run();
   await click("Pibardolimpiadas");
+  assert.equal(await page.locator(".cup-crest").count(), 1);
   await click("Todos CPU");
   await page.locator("#bronze").check();
   await snap("bracket");
@@ -97,10 +101,30 @@ try {
       return canvas.getAttribute("aria-label");
     });
     assert.match(result, /Ganó/);
+    if (!i) {
+      const sizes = await page.evaluate(() => {
+        const ctx = document.querySelector("canvas").getContext("2d");
+        const draw = ctx.drawImage;
+        const widths = [];
+        ctx.drawImage = function (img, ...args) {
+          const w = args.at(-2);
+          if (w >= 90 && w <= 155 && w === args.at(-1)) widths.push(w);
+          return draw.call(this, img, ...args);
+        };
+        window.run(30);
+        delete ctx.drawImage;
+        return [...new Set(widths)];
+      });
+      assert.ok(
+        sizes.length > 2,
+        "Winner and runner-up animate into their final sizes",
+      );
+    }
     await key("Enter");
     await run();
   }
   assert.match(await page.locator("#panel").innerText(), /CAMPEÓN/i);
+  assert.ok(await page.locator(".champion-line").innerText());
   await page
     .locator(".faces")
     .evaluate((el) =>
@@ -111,7 +135,34 @@ try {
   await run();
   await click("Salón de la Fama");
   assert.match(await page.locator("#panel").innerText(), /Oro:/i);
+  const medals = page.locator("#medals");
+  assert.match(await medals.innerText(), /5 de 8/i);
+  assert.equal(await medals.locator(".pending").count(), 3);
+  assert.ok(
+    await medals.evaluate(
+      (el) =>
+        el.querySelector(".faces").getBoundingClientRect().bottom <=
+        el.querySelector(".events").getBoundingClientRect().top,
+    ),
+  );
+  assert.match(await page.locator("#champions").innerText(), /Oro:/);
   await snap("hall");
+  await click("Editar resultados");
+  await page.getByLabel("Ping-pong", { exact: true }).selectOption("1");
+  await page.getByLabel("Fight Club", { exact: true }).selectOption("2");
+  await click("Cancelar");
+  assert.match(await medals.innerText(), /5 de 8/i);
+  await click("Editar resultados");
+  await page.getByLabel("Ping-pong", { exact: true }).selectOption("1");
+  await page.getByLabel("Fight Club", { exact: true }).selectOption("2");
+  await click("Guardar en este navegador");
+  await page.reload();
+  await run();
+  await click("Salón de la Fama");
+  assert.match(await medals.innerText(), /7 de 9/i);
+  assert.match(await medals.innerText(), /LIZORZO\s+1 medalla/i);
+  assert.equal(await medals.locator(".pending").count(), 2);
+  assert.match(await page.locator("#champions").innerText(), /Oro:/);
   await click("Arcade");
   await key("d");
   for (let fight = 1; fight <= 3; fight++) {

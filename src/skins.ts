@@ -1,3 +1,4 @@
+import { queueArt, loadOptionalArt } from "./stage.ts";
 import { c } from "./stage.ts";
 
 const costumes = [
@@ -9,7 +10,7 @@ const costumes = [
   const name = ["BARAKA", "LUFFY", "GOKU", "COURTOIS"][id];
   const image = new Image();
   image.alt = "Disfraz: " + name;
-  image.src = "data:image/png;base64," + data;
+  queueArt(image, data, true);
   const key = "pibardos.skin.v1." + id;
   let active = false;
   try {
@@ -24,6 +25,7 @@ export function skinLabel(id: number) {
 export function toggleSkin(id: number) {
   const skin = costumes[id];
   skin.active = !skin.active;
+  if (skin.active) loadSavedSkins();
   try {
     localStorage.setItem(skin.key, skin.active ? "2" : "0");
   } catch {}
@@ -32,24 +34,52 @@ export function costumeSheet(id: number) {
   const skin = costumes[id];
   return skin?.active && skin.image.naturalWidth ? skin.image : null;
 }
-export function skinPortrait(id: number, x: number, y: number, size: number) {
-  const sheet = costumeSheet(id);
-  if (!sheet) return false;
-  const [left, top, width] = [
-    [48, 22, 222],
-    [62, 0, 222],
-    [43, 18, 226],
-    [56, 29, 214],
-  ][id];
-  c.save();
-  const glow = c.createLinearGradient(x, y, x + size, y + size);
-  glow.addColorStop(0, ["#68415e", "#744637", "#524682", "#246265"][id]);
-  glow.addColorStop(1, "#151129");
-  c.fillStyle = glow;
-  c.fillRect(x, y, size, size);
-  c.drawImage(sheet, left, top, width, width, x, y, size, size);
-  c.restore();
+export function loadingCostume(id: number) {
+  return costumes[id].active && !costumes[id].image.complete;
+}
+const portraits = new Image();
+portraits.alt = "Retratos de skins";
+queueArt(portraits, "__PORTRAITS_PNG__", true);
+export function skinPortrait(
+  id: number,
+  x: number,
+  y: number,
+  size: number,
+  ctx = c,
+) {
+  if (!costumes[id]?.active || !portraits.naturalWidth) return false;
+  const w = portraits.naturalWidth / 2,
+    h = portraits.naturalHeight / 2;
+  ctx.drawImage(portraits, (id % 2) * w, (id >> 1) * h, w, h, x, y, size, size);
   return true;
+}
+
+export function panelPortrait(
+  pic: HTMLCanvasElement,
+  id: number,
+  original: HTMLImageElement,
+) {
+  const ctx = pic.getContext("2d")!;
+  ctx.imageSmoothingEnabled = false;
+  const paint = () => {
+    if (!skinPortrait(id, 0, 0, pic.width, ctx) && original.naturalWidth)
+      ctx.drawImage(
+        original,
+        20,
+        id % 2 ? 508 : 4,
+        450,
+        432,
+        0,
+        0,
+        pic.width,
+        pic.height,
+      );
+  };
+  paint();
+  if (!original.complete)
+    original.addEventListener("load", paint, { once: true });
+  if (costumes[id].active && !portraits.complete)
+    portraits.addEventListener("load", paint, { once: true });
 }
 
 // Each atlas is 1254 square. Coordinates are measured on the complete dressed poses.
@@ -120,3 +150,11 @@ export const costumeMasks: Partial<Record<number, Path2D>> = {
   7: new Path2D("M904 419H1254V716H1000L904 670Z"),
   8: new Path2D("M0 814H254V976L272 1254H0Z"),
 };
+
+export function loadSavedSkins() {
+  for (const skin of costumes)
+    if (skin.active) {
+      loadOptionalArt(skin.image);
+      loadOptionalArt(portraits);
+    }
+}

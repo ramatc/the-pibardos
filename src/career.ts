@@ -1,4 +1,5 @@
 import { crew, panels } from "./roster.ts";
+import { panelPortrait } from "./skins.ts";
 import { panel, saveResult } from "./club.ts";
 import { venues } from "./venues.ts";
 import type { Match } from "./core.ts";
@@ -300,13 +301,7 @@ export function careerResult(m: Match) {
 function careerFace(id: number) {
   const pic = document.createElement("canvas");
   pic.width = pic.height = 144;
-  const img = panels[id >> 1],
-    ctx = pic.getContext("2d")!;
-  ctx.imageSmoothingEnabled = false;
-  const paint = () =>
-    ctx.drawImage(img, 20, id % 2 ? 508 : 4, 450, 432, 0, 0, 144, 144);
-  if (img.naturalWidth) paint();
-  else img.addEventListener("load", paint, { once: true });
+  panelPortrait(pic, id, panels[id >> 1]);
   return pic;
 }
 export function careerPanel(start: () => void) {

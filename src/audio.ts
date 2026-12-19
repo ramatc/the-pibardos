@@ -43,6 +43,29 @@ export function sound(
     muted = true;
   }
 }
+const titleBass = [110, 87.31, 130.81, 98];
+const titleLead = [
+  440, 0, 523.25, 659.25, 0, 587.33, 523.25, 0, 349.23, 440, 0, 523.25, 0, 440,
+  392, 0, 523.25, 659.25, 0, 783.99, 659.25, 0, 523.25, 0, 392, 0, 493.88,
+  587.33, 0, 493.88, 392, 329.63,
+];
+export function titleBeat(frame: number) {
+  if (frame % 8 || muted || !audio || document.hidden) return;
+  const step = (frame / 8) % 32;
+  const bass = titleBass[Math.floor(step / 8)];
+  inBeat = true;
+  if (step % 4 === 0) sound(155, 38, 0.22, 0.12);
+  if (step % 8 === 4) sound(280, 90, 0.12, 0.032, "sawtooth");
+  if (step % 2) sound(6100, 3200, 0.035, 0.009, "square");
+  if ([0, 3, 4, 6].includes(step % 8))
+    sound(bass, bass, 0.28, 0.085, "triangle");
+  const lead = titleLead[step];
+  if (lead) {
+    sound(lead, lead, 0.22, 0.038, "triangle");
+    sound(lead * 2, lead * 2, 0.12, 0.009, "square");
+  }
+  inBeat = false;
+}
 const tracks = [
   [110, 130.81, 98, 82.41],
   [130.81, 164.81, 110, 98],

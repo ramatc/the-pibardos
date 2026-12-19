@@ -17,6 +17,12 @@ try {
     if (/^https?:/.test(req.url())) errors.push("External request");
   });
   await page.addInitScript(() => {
+    window.notes = 0;
+    const start = OscillatorNode.prototype.start;
+    OscillatorNode.prototype.start = function (...args) {
+      window.notes++;
+      return start.apply(this, args);
+    };
     const Original = window.Image;
     window.sheets = [];
     window.Image = class extends Original {
@@ -27,11 +33,53 @@ try {
     };
   });
   await page.goto(pathToFileURL(resolve("dist/index.html")).href);
+  assert.ok(await page.locator('link[rel="icon"]').count(), "embedded favicon");
+  await page.locator('link[rel="icon"]').evaluate(async (link) => {
+    const image = new Image();
+    image.src = link.href;
+    await image.decode();
+  });
+  const title = page.locator("#cover");
+  assert.ok(await title.isVisible(), "Arcade cover on launch");
+  await title.locator("img").evaluate((img) => img.decode());
+  if (process.env.TOOL_ROOT)
+    await page.screenshot({ path: resolve(root, "cover.png") });
+  assert.equal(await page.evaluate(() => window.notes), 0);
+  await page.locator("#theme").click();
+  assert.equal(
+    await page.locator("#theme").getAttribute("aria-pressed"),
+    "true",
+  );
+  await page.waitForFunction(() => window.notes >= 4, null, { timeout: 3000 });
+  await page.locator("#theme").click();
+  const stopped = await page.evaluate(() => window.notes);
+  await page.waitForTimeout(350);
+  assert.equal(await page.evaluate(() => window.notes), stopped);
+  await page.locator("#startGame").click();
+  assert.ok(await title.isHidden());
+  await page.locator('[data-mode="5"]').click();
+  await page.locator("#bindings").click({ timeout: 2000 });
+  await page.locator("#bind0-0").selectOption("1");
+  assert.equal(await page.locator("#bind0-1").inputValue(), "0");
+  await page.locator("#bind2-0").selectOption("5");
+  await page.reload();
+  await page.locator("#startGame").click();
+  assert.match(await page.locator("section").innerText(), /G F H/);
+  await page.locator('[data-mode="5"]').click();
+  await page.locator("#bindings").click();
+  assert.equal(await page.locator("#bind2-5").inputValue(), "0");
+  await page.locator("#resetBindings").click();
+  assert.match(await page.locator("section").innerText(), /F G H/);
+  await page.locator('[data-mode="0"]').click();
+  await page.keyboard.press("Escape");
+  assert.ok(await title.isVisible());
+  await page.keyboard.press("Enter");
+  assert.ok(await title.isHidden());
   const sizes = await page.evaluate(async () => {
     await Promise.all(window.sheets.map((img) => img.decode()));
     return window.sheets.map((img) => img.naturalWidth);
   });
-  assert.equal(sizes.length, 16);
+  assert.equal(sizes.length, 17);
   assert.ok(sizes.every((w) => w > 0));
   const canvas = page.locator("#frame > canvas");
   await page.waitForFunction(() =>

@@ -1,4 +1,5 @@
 import { crew, panels } from "./roster.ts";
+import { panelPortrait } from "./skins.ts";
 
 import { createCup } from "./cup.ts";
 import { venues } from "./venues.ts";
@@ -83,7 +84,120 @@ function selectList(labels: string[], selected: number) {
     )
     .join("");
 }
+const actions = [
+  "Ligero",
+  "Medio",
+  "Fuerte",
+  "Dash",
+  "Agarre",
+  "Especial",
+  "Definitiva",
+  "Provocar",
+];
+const buttonsByDevice = [
+  ["F", "G", "H", "R", "T", "E", "Y", "Q"],
+  ["U", "I", "O", "J", "K", "P", "L", "Shift derecho"],
+  ["A", "X", "Y", "LB", "RB", "B", "RT", "LT"],
+];
+const defaults = () => buttonsByDevice.map((row) => row.map((_, i) => i));
+let assignments = defaults();
+try {
+  const saved = JSON.parse(
+    localStorage.getItem("pibardos.bindings.v1") || "null",
+  );
+  if (
+    Array.isArray(saved) &&
+    saved.length === 3 &&
+    saved.every(
+      (row) =>
+        Array.isArray(row) &&
+        row.length === actions.length &&
+        actions.every((_, i) => row.includes(i)),
+    )
+  )
+    assignments = saved;
+} catch {
+  storageOK = false;
+}
+export function combatButton(action: number) {
+  return [0, 2, 3, 4, 5, 1, 7, 6][assignments[2][action]];
+}
+const keyCodes = buttonsByDevice
+  .slice(0, 2)
+  .map((row) =>
+    row.map((label) => (label.length === 1 ? "Key" + label : "ShiftRight")),
+  );
+export function combatKey(code: string) {
+  for (const [side, row] of keyCodes.entries()) {
+    const physical = row.indexOf(code);
+    if (physical >= 0) return row[assignments[side].indexOf(physical)];
+  }
+  return code;
+}
+function mappedLabels(device: number) {
+  return assignments[device].map((i) => buttonsByDevice[device][i]);
+}
+function refreshKeys() {
+  document.querySelectorAll("main > section > b").forEach((line, i) => {
+    const row = mappedLabels(i);
+    const labels = [row.slice(0, 3).join(" "), ...row.slice(3, 6)];
+    line.querySelectorAll("kbd").forEach((el, j) => {
+      if (j) el.textContent = labels[j - 1];
+    });
+  });
+  document.querySelector("#ultKeys")!.textContent = [0, 1]
+    .map((i) => mappedLabels(i)[6])
+    .join(" / ");
+  document.querySelector("#callKeys")!.textContent = [0, 1]
+    .map((i) => mappedLabels(i)[7])
+    .join(" / ");
+}
+refreshKeys();
+function bindingPanel() {
+  panel.innerHTML = `<h1>Controles de pelea</h1>
+  <p>Elegí un botón para intercambiar dos acciones. El movimiento, los menús y los controles táctiles no cambian.</p>
+  <div class="grid bindings">${["Teclado J1", "Teclado J2", "Mandos"]
+    .map(
+      (name, d) =>
+        `<div><h2>${name}</h2>${actions.map((action, i) => `<label>${action}<select aria-label="${name} · ${action}" id="bind${d}-${i}">${selectList(buttonsByDevice[d], assignments[d][i])}</select></label>`).join("")}</div>`,
+    )
+    .join("")}</div>
+  <p role="status"></p><button id="resetBindings">Restablecer controles</button> <button id="backBindings" class="primary">Volver a opciones</button>`;
+  const fields = panel.querySelectorAll<HTMLSelectElement>("select");
+  function save() {
+    persist("bindings", assignments);
+    fields.forEach(
+      (el, n) =>
+        (el.selectedIndex =
+          assignments[Math.floor(n / actions.length)][n % actions.length]),
+    );
+    refreshKeys();
+    panel.querySelector('[role="status"]')!.textContent = storageOK
+      ? "Controles guardados"
+      : "Solo durante esta sesión";
+  }
+  fields.forEach(
+    (el, n) =>
+      (el.onchange = () => {
+        const row = assignments[Math.floor(n / actions.length)],
+          i = n % actions.length,
+          j = row.indexOf(el.selectedIndex);
+        [row[i], row[j]] = [row[j], row[i]];
+        save();
+      }),
+  );
+  panel.querySelector<HTMLButtonElement>("#resetBindings")!.onclick = () => {
+    assignments = defaults();
+    save();
+  };
+  panel.querySelector<HTMLButtonElement>("#backBindings")!.onclick = () => {
+    options();
+    panel.querySelector<HTMLButtonElement>("#bindings")!.focus();
+  };
+  fields[0].focus();
+}
 export function options() {
+  const pad = mappedLabels(2);
   const labels: Record<Preference, string> = {
     volume: "General",
     music: "Música",
@@ -115,7 +229,32 @@ export function options() {
         return `<label>${labels[k]}${field}</label>`;
       })
       .join("") +
-    `</div><p>Menú · LT / RT modo, cruceta navegar, A aceptar, B volver. Selección · LB / RB escenario, X estilo.</p><p>Pelea · Cruceta o stick para moverte. A / X / Y golpes, B especial, LB dash, RB agarre, RT definitiva, Start pausa.</p><button id="full">Pantalla completa</button> <span id="save"></span><h2>Créditos</h2>The Pibardos · Rama, Lizorzo, Gasty y Llanos`;
+    `</div><p>Menú · LT / RT modo, cruceta navegar, A aceptar, B volver. Selección · LB / RB escenario, X estilo.</p><p>Pelea · Cruceta o stick para moverte. ${pad.slice(0, 3).join(" / ")} golpes, ${pad[5]} especial, ${pad[3]} dash, ${pad[4]} agarre, ${pad[6]} definitiva, Start pausa. Provocar · ${[0, 1, 2].map((i) => mappedLabels(i)[7]).join(" / ")}.</p><button id="full">Pantalla completa</button> <button id="cast">Ver créditos</button> <button id="bindings">Personalizar controles</button> <span id="save"></span>`;
+  panel.querySelector<HTMLButtonElement>("#bindings")!.onclick = bindingPanel;
+  panel.querySelector<HTMLButtonElement>("#cast")!.onclick = () => {
+    panel.scrollTop = 0;
+    panel.innerHTML = `<div id="credits"><h2>THE PIBARDOS / FIGHT CLUB</h2><h1>Créditos</h1></div>`;
+    const cast = panel.querySelector<HTMLElement>("#credits")!;
+    faces(
+      [0, 1, 2, 3],
+      crew.map((p) => p.alias),
+      false,
+      cast,
+    );
+    cast.insertAdjacentHTML(
+      "beforeend",
+      `<h2>De Larrap a Gesell</h2>
+      <p>Cuatro amigos, una rivalidad que empezó en el colegio y una revancha que nunca termina.</p>
+      <p>Mataderos · Liniers · Barrio Naón<br>Con Nano, Chiqui y Biggie</p>
+      <button class="primary">Volver a opciones</button>`,
+    );
+    const back = cast.querySelector("button")!;
+    back.onclick = () => {
+      options();
+      panel.querySelector<HTMLButtonElement>("#cast")!.focus();
+    };
+    back.focus({ preventScroll: true });
+  };
   const status = () =>
     (panel.querySelector("#save")!.textContent = storageOK
       ? "Preferencias locales"
@@ -145,7 +284,12 @@ export function options() {
     }
   };
 }
-function faces(ids: number[], medals: string[], animate = false) {
+function faces(
+  ids: number[],
+  medals: string[],
+  animate = false,
+  target: HTMLElement = panel,
+) {
   const row = document.createElement("div");
   row.className =
     (animate ? "faces standings" : "faces") +
@@ -154,18 +298,12 @@ function faces(ids: number[], medals: string[], animate = false) {
     const tile = document.createElement("article"),
       pic = document.createElement("canvas");
     pic.width = pic.height = 108;
-    const ctx = pic.getContext("2d")!;
-    ctx.imageSmoothingEnabled = false;
-    const img = panels[id >> 1];
-    const drawFace = () =>
-      ctx.drawImage(img, 20, id % 2 ? 508 : 4, 450, 432, 0, 0, 108, 108);
-    if (img.naturalWidth) drawFace();
-    else img.addEventListener("load", drawFace, { once: true });
+    panelPortrait(pic, id, panels[id >> 1]);
     tile.style.color = crew[id].color;
     tile.append(pic, crew[id].name, document.createElement("br"), medals[i]);
     row.append(tile);
   });
-  panel.append(row);
+  target.append(row);
 }
 const albumKey = "pibardos.album.v1";
 const album = { cards: 0, winners: 0, meals: 0 };
@@ -242,21 +380,157 @@ function renderCollection() {
   });
   panel.append(book);
 }
+type RealEdition = {
+  id: string;
+  disciplinas: { disciplina: string; ganador: string | null }[];
+};
+const editions: RealEdition[] = JSON.parse("__REAL_EDITIONS__");
+const crest = `<svg class="cup-crest" aria-hidden="true" viewBox="0 0 80 84">
+<path fill="#130e28" stroke="#ffd461" stroke-width="3" d="M5 5H75V48L63 66L40 81L17 66L5 48Z"/>
+<path fill="#ffca43" d="M21 17H59V21H71V34L60 45H53L45 51V58H54V64H26V58H35V51L27 45H20L9 34V21H21ZM21 26H14V32L22 40H25ZM59 26L55 40H58L66 32V26Z" fill-rule="evenodd"/>
+<path fill="#fff2bd" d="M25 20H30V35L34 42L27 38Z"/>
+<path fill="#221631" d="M40 22L43 29H51L45 34L47 42L40 37L33 42L35 34L29 29H37Z"/>
+<path fill="#ff758a" d="M30 68H50L40 75Z"/></svg>`;
+function cupTitle(title: string) {
+  const flags = crew
+    .map((p) => `<i style="background:${p.color}"></i>`)
+    .join("");
+  return `<header class="cup-banner">${crest}<div><small>THE PIBARDOS / FIGHT CLUB</small><h1>${title}</h1></div><div class="pennants" aria-hidden="true">${flags}</div></header>`;
+}
+const localResults = new Map<string, number[]>();
+function medalBoard() {
+  const board = document.createElement("section");
+  board.id = "medals";
+  panel.append(board);
+  let edition = editions[editions.length - 1];
+  function show(edit = false) {
+    const events = edition.disciplinas.slice();
+    const optional = !events.some((d) => d.disciplina === "Fight Club");
+    if (optional) events.push({ disciplina: "Fight Club", ganador: null });
+    const key = "medals." + JSON.stringify([edition.id, events]);
+    if (!localResults.has(key)) {
+      let scores = events.map((d) =>
+        crew.findIndex((p) => p.name === d.ganador?.toUpperCase()),
+      );
+      try {
+        const data = JSON.parse(
+          localStorage.getItem("pibardos." + key + ".v1") || "null",
+        );
+        if (
+          Array.isArray(data) &&
+          data.length === events.length &&
+          data.every((n) => Number.isInteger(n) && n >= -1 && n < crew.length)
+        )
+          scores = data;
+      } catch {
+        storageOK = false;
+      }
+      localResults.set(key, scores);
+    }
+    const winners = localResults.get(key)!;
+    const total = events.length - Number(optional && winners.at(-1) === -1);
+    const medals = crew.map((_, id) => winners.filter((w) => w === id).length);
+    const ranking = crew.map((_, i) => i).sort((a, b) => medals[b] - medals[a]);
+    board.innerHTML = `<div class="medal-head"><h2>Medallero real · ${winners.filter((n) => n >= 0).length} de ${total}</h2>
+    <select aria-label="Edición"></select><button data-edit>Editar resultados</button></div>`;
+    const picker = board.querySelector("select")!;
+    editions.forEach((e, i) =>
+      picker.add(
+        new Option("Edición " + e.id, String(i), false, e === edition),
+      ),
+    );
+    picker.disabled = edit;
+    picker.onchange = () => {
+      edition = editions[Number(picker.value)];
+      show();
+    };
+    const editButton = board.querySelector("button")!;
+    if (edit) editButton.remove();
+    else editButton.onclick = () => show(true);
+    if (!edit)
+      faces(
+        ranking,
+        ranking.map(
+          (i) => medals[i] + (medals[i] === 1 ? " medalla" : " medallas"),
+        ),
+        false,
+        board,
+      );
+    const grid = document.createElement("div");
+    grid.className = "events";
+    board.append(grid);
+    events.forEach(({ disciplina }, i) => {
+      if (!edit && i >= total) return;
+      const row = document.createElement(edit ? "label" : "div");
+      row.textContent = disciplina;
+      const id = winners[i];
+      if (edit) {
+        const select = document.createElement("select");
+        select.setAttribute("aria-label", disciplina);
+        select.add(
+          new Option(
+            optional && i === events.length - 1 ? "Sin incluir" : "Pendiente",
+            "-1",
+          ),
+        );
+        crew.forEach((p, n) => select.add(new Option(p.name, String(n))));
+        select.value = String(id);
+        row.append(select);
+      } else {
+        const name = document.createElement("strong");
+        name.textContent = id < 0 ? "Pendiente" : crew[id].name;
+        if (id < 0) name.className = "pending";
+        else name.style.color = crew[id].color;
+        row.append(name);
+      }
+      grid.append(row);
+    });
+    if (edit) {
+      board.insertAdjacentHTML(
+        "beforeend",
+        `<p>Solo resultados reales. Fight Club es opcional. Estos cambios no se comparten con otros dispositivos.</p><div class="row"><button class="primary" data-save>Guardar en este navegador</button><button data-cancel>Cancelar</button></div>`,
+      );
+      board.querySelector<HTMLButtonElement>("[data-cancel]")!.onclick = () =>
+        show();
+      board.querySelector<HTMLButtonElement>("[data-save]")!.onclick = () => {
+        const scores = Array.from(grid.querySelectorAll("select"), (s) =>
+          Number(s.value),
+        );
+        localResults.set(key, scores);
+        persist(key, scores);
+        show();
+        const note = document.createElement("p");
+        note.setAttribute("role", "status");
+        note.textContent = storageOK
+          ? "Medallero guardado en este navegador."
+          : "Sin almacenamiento. Cambios solo para esta sesión.";
+        board.prepend(note);
+      };
+    }
+  }
+  show();
+}
 export function hall() {
   panel.scrollTop = 0;
-  panel.innerHTML = "<h1>Salón de la Fama</h1>";
+  panel.innerHTML = cupTitle("Salón de la Fama");
+  medalBoard();
+  const champions = recent.filter(
+    (line) => line.includes("Pibardolimpiadas · ") && line.includes("Oro:"),
+  );
+  const history = document.createElement("section");
+  history.id = "champions";
+  history.innerHTML = "<h2>Podios virtuales · Últimos 100 resultados</h2>";
+  if (!champions.length) history.append("Todavía no se completaron torneos.");
+  for (const line of champions) {
+    const result = document.createElement("p");
+    result.textContent = line;
+    history.append(result);
+  }
+  panel.append(history);
   renderCollection();
   panel.insertAdjacentHTML(
     "beforeend",
-    "<h2>Pibardolimpiadas reales · Medallas</h2>",
-  );
-  faces(
-    [0, 3, 2, 1],
-    ["2 · Fútbol y carrera", "2 · Básquet y fuerza", "1 · Videojuegos", "0"],
-  );
-  panel.insertAdjacentHTML(
-    "beforeend",
-    "<p>Pendientes: ping-pong, cartas y panchos.</p><h2>Historial virtual · Últimos 100 resultados</h2>",
+    "<h2>Historial virtual · Últimos 100 resultados</h2>",
   );
   if (!storageOK) panel.append("Almacenamiento no disponible. ");
   if (!recent.length) panel.append("Todavía no hay resultados.");
@@ -283,13 +557,24 @@ export function bracket(
     ...(bronze ? ["Bronce"] : []),
     "Final",
   ];
-  panel.innerHTML = "<h1>Pibardolimpiadas</h1>";
+  panel.scrollTop = 0;
+  panel.innerHTML = cupTitle("Pibardolimpiadas");
   if (cup && !cup.next) {
     panel.insertAdjacentHTML(
       "beforeend",
       "<h2>★ Campeón · " + crew[cup.podium[0]].name + " ★</h2>",
     );
     faces(cup.podium, ["🥇 Oro", "🥈 Plata", "🥉 Bronce"], true);
+    const line = [
+      "En fútbol y carrera ya me vieron. Ahora también en el ring.",
+      "Vine por la experiencia. Me llevo la copa y un tema para el próximo disco.",
+      "¿Videojuegos? Esa medalla ya tenía dueño. Esta también.",
+      "Básquet, fuerza y ahora esto. ¿Me guardan la copa? Tengo un cumple.",
+    ][cup.podium[0]];
+    panel.insertAdjacentHTML(
+      "beforeend",
+      `<blockquote class="champion-line">«${line}»</blockquote>`,
+    );
     const stats = cup.stats.map(
       (s, i) =>
         `<div class="tile">${crew[i].name} · ${s.wins} G · ${s.damage} daño · combo ${s.best} · ${s.specials} esp.</div>`,

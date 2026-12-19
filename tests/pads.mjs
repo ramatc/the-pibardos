@@ -36,6 +36,8 @@ try {
       [id, side],
     );
   await run(4);
+  await button(9);
+  assert.ok(await page.locator("#cover").isHidden());
   await button(15);
   assert.match(await state(), /J1 LIZORZO/);
   await button(15, 1);
@@ -52,6 +54,8 @@ try {
   await button(9);
   await run(85);
   assert.match(await state(), /Combate/);
+  await button(6);
+  assert.match(await state(), /Torito/);
   await page.evaluate(() => {
     window.pads[0].axes = [1, 0];
     window.frame(18);
@@ -95,6 +99,17 @@ try {
   });
   await button(6);
   assert.equal(await page.locator("#panel").isVisible(), true);
+  await page.locator('[data-mode="5"]').click();
+  await page.locator("#bindings").click();
+  await page.locator("#bind2-7").selectOption("0");
+  await page.locator('[data-mode="0"]').click();
+  await button(0);
+  await button(9);
+  await run(85);
+  assert.match(await state(), /Combate/);
+  const before = await state();
+  await button(0);
+  assert.notEqual(await state(), before, "A now triggers the fighter's taunt");
   assert.deepEqual(errors, []);
   console.log(
     "Simulated dual-pad selection, modes, unplug/pause, reconnect, sensitivity and dead zone OK",

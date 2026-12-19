@@ -5,6 +5,7 @@
     content="width=device-width,initial-scale=1"
   />
   <title>The Pibardos: Fight Club</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%23151129'/%3E%3Cpath fill='%23e33952' d='M3 4h10v7H7v4H3z'/%3E%3Cpath fill='%23ffce45' fill-rule='evenodd' d='M4 2h8v1h1v6h-1v1H7v3H4zM7 5v2h3V5z'/%3E%3Cpath fill='%23fff6bf' d='M4 2h8v1H4z'/%3E%3C/svg%3E" />
   <style>
     * {
       box-sizing: border-box;
@@ -146,6 +147,10 @@
     #panel input[type="range"] {
       width: 45%;
     }
+    #panel .bindings {
+      grid-template-columns: repeat(auto-fit,minmax(min(100%,225px),1fr));
+    }
+    .bindings select { max-width: 55%; }
     .grid {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -362,8 +367,7 @@
       .touch-group:first-of-type button:nth-child(3) {
         grid-area: 1/1/2/3;
       }
-      .touch-group:first-of-type button:last-child,
-      .touch-group:last-child button:last-child {
+      .touch-group:first-of-type button:last-child {
         grid-column: 1/-1;
       }
       #panel {
@@ -919,11 +923,292 @@
       text-align: center;
       pointer-events: none;
     }
+    .cup-banner,
+    .medal-head,
+    .pennants,
+    .events > div {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .cup-banner {
+      border-bottom: 2px solid #ffca43;
+      background: linear-gradient(105deg, #392653, transparent);
+      margin-bottom: 12px;
+      padding: 6px 10px;
+    }
+    .cup-banner small {
+      color: #bfa8ee;
+      letter-spacing: 0.18em;
+      font-size: 0.72em;
+    }
+    #panel .cup-banner h1 {
+      margin: 0;
+      line-height: 1.15;
+    }
+    .cup-crest {
+      width: clamp(42px, 5vw, 68px);
+      flex: none;
+    }
+    .pennants {
+      margin-left: auto;
+      align-self: flex-start;
+      gap: 5px;
+    }
+    .pennants i {
+      width: clamp(12px, 2vw, 27px);
+      height: clamp(22px, 3vw, 44px);
+      clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 71%, 0 100%);
+    }
+    .medal-head {
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+    #panel .medal-head h2 {
+      margin: 0 auto 0 0;
+    }
+    .events {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 198px), 1fr));
+      gap: 5px;
+      margin: 10px 0;
+    }
+    .events > div {
+      justify-content: space-between;
+      background: #2a2440;
+      padding: 0.7em;
+      flex-wrap: wrap;
+    }
+    .events label {
+      flex-wrap: wrap;
+    }
+    .events .pending {
+      color: #f4c372;
+      font-weight: normal;
+    }
+    #medals .faces {
+      align-items: stretch;
+    }
+    #medals .faces article {
+      flex: 1;
+      min-width: 0;
+      overflow-wrap: anywhere;
+      font-size: clamp(10px, 1.15vw, 16px);
+    }
+    #medals .faces canvas {
+      width: min(100%, 11vh);
+    }
+    #champions {
+      border-left: 4px solid #63d9fa;
+      padding: 1px 12px;
+      background: #17152a;
+      max-height: 12em;
+      overflow: auto;
+    }
+    .champion-line {
+      color: #ffdd87;
+      margin: 12px auto;
+      text-align: center;
+      line-height: 1.4;
+    }
+    @media (max-width: 550px) {
+      .pennants {
+        display: none;
+      }
+      #medals .faces {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+      }
+      #medals .faces article {
+        width: auto;
+      }
+    }
+    #panel #medals,
+    #panel #champions,
+    #panel .album {
+      display: block;
+    }
+    #panel #medals {
+      padding: 12px;
+    }
+    #cover {
+      position: absolute;
+      inset: 0;
+      z-index: 5;
+      overflow: hidden;
+      background: #140920;
+      container-type: inline-size;
+      border-bottom: 3px solid #ffb734;
+    }
+    #cover img {
+      position: absolute;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      inset: 0;
+    }
+    #cover .wordmark {
+      position: absolute;
+      left: 4%;
+      top: 12%;
+      width: 40%;
+      transform: rotate(-5deg) skew(-9deg);
+      filter: drop-shadow(0 0.6cqw #881646) drop-shadow(0 0.35cqw #13091e);
+    }
+    .wordmark text {
+      font-family: Impact, "Arial Black", sans-serif;
+      font-weight: 1000;
+    }
+    #cover button {
+      position: absolute;
+      left: 5%;
+      width: 27%;
+      font:
+        bold 1.45cqw Consolas,
+        monospace;
+      padding: 1.1cqw 0;
+      letter-spacing: 0.1em;
+      color: white;
+      border: 0;
+      background: #170d27e8;
+    }
+    #cover #startGame {
+      top: 62%;
+      background: #ffcf47;
+      color: #210e2f;
+      font-size: 1.8cqw;
+      box-shadow: 0 0.45cqw #be472e;
+      clip-path: polygon(4% 0, 100% 0, 96% 100%, 0 100%);
+    }
+    #cover #theme {
+      top: 75%;
+      font-size: 1.18cqw;
+    }
+    #cover #theme[aria-pressed="true"] {
+      color: #72ffd9;
+    }
+    #cover button:is(:hover, :focus-visible) {
+      filter: brightness(1.25);
+      outline: 2px solid white;
+    }
+    #cover #startGame:focus-visible {
+      background: white;
+    }
+    #cover .district {
+      position: absolute;
+      bottom: 4%;
+      left: 4%;
+      color: #fff1d5;
+      font-size: 1.1cqw;
+      letter-spacing: 0.15em;
+      text-shadow: 1px 2px #10081e;
+    }
+    main:has(#cover:not([hidden])) :is(section, footer, #touch-controls) {
+      visibility: hidden;
+    }
+    main:has(#cover:not([hidden])) #frame {
+      aspect-ratio: 16/9;
+      min-height: 0;
+      margin: auto;
+      max-height: calc(100dvh - 58px);
+    }
+    main:has(#cover:not([hidden])) #frame > canvas {
+      visibility: hidden;
+    }
+    @media (max-width: 620px) {
+      #cover #startGame {
+        font-size: 2.5cqw;
+        width: 31%;
+      }
+      #cover #theme {
+        font-size: 1.9cqw;
+        width: 31%;
+      }
+      #cover .district {
+        font-size: 1.55cqw;
+      }
+    }
+    #credits {
+      text-align: center;
+      padding: 1em;
+      background: linear-gradient(125deg, #291848, #111025 60%, #3a172b);
+      border-block: 3px solid #ffce53;
+    }
+    #credits .faces {
+      align-items: stretch;
+    }
+    #credits article {
+      min-width: 0;
+      overflow-wrap: anywhere;
+    }
+    @media (max-width: 600px) {
+      #credits .faces {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+      }
+      #credits article {
+        width: auto;
+      }
+    }
   </style>
   <main>
     <nav aria-label="Modos de juego"></nav>
     <div id="frame">
       <canvas width="640" height="360" aria-label="Versus local"></canvas>
+      <div id="cover" role="region" aria-label="The Pibardos: Fight Club">
+        <img
+          src="__COVER_PNG__"
+          alt="Rama, Lizorzo, Gasty y Llanos frente a la cancha al atardecer"
+        />
+        <svg class="wordmark" viewBox="0 0 440 264" aria-hidden="true">
+          <defs>
+            <linearGradient id="titleGold" x2="0" y2="1">
+              <stop stop-color="#fffada" />
+              <stop offset=".46" stop-color="#ffce4a" />
+              <stop offset="1" stop-color="#ff631b" />
+            </linearGradient>
+          </defs>
+          <path fill="#fa4566" d="M6 15H118V62H6Z" />
+          <text
+            x="14"
+            y="53"
+            fill="white"
+            font-size="45"
+            textLength="94"
+            lengthAdjust="spacingAndGlyphs"
+          >
+            THE
+          </text>
+          <path stroke="#feae38" stroke-width="5" d="M132 51H405M132 36H360" />
+          <text
+            x="0"
+            y="163"
+            fill="url(#titleGold)"
+            stroke="#200d2e"
+            stroke-width="8"
+            paint-order="stroke"
+            font-size="122"
+            textLength="429"
+            lengthAdjust="spacingAndGlyphs"
+          >
+            PIBARDOS
+          </text>
+          <path fill="#ff355f" d="M30 177H411L395 244H14Z" />
+          <text
+            x="50"
+            y="231"
+            font-size="61"
+            textLength="330"
+            lengthAdjust="spacingAndGlyphs"
+            fill="#fff7dd"
+          >
+            FIGHT CLUB
+          </text>
+        </svg>
+        <button id="startGame">▶ JUGAR · ENTER</button>
+        <button id="theme" aria-pressed="false">♫ ESCUCHAR TEMA</button>
+        <div class="district">MATADEROS · LINIERS · BARRIO NAÓN</div>
+      </div>
       <div id="panel" hidden></div>
     </div>
     <div id="hint"></div>
@@ -942,8 +1227,8 @@
       pausa<br />Especial: <strong>solo / adelante / abajo</strong>　·　<strong
         >C</strong
       >
-      selección en pausa o resultados　·　<strong>Y / L</strong>
-      definitiva al 100%
+      selección en pausa o resultados　·　<strong id="ultKeys">Y / L</strong> definitiva al
+      100% · <strong id="callKeys">Q / Shift derecho</strong> provocar
     </footer>
   </main>
   <script>
@@ -963,6 +1248,11 @@
       root.setAttribute("role", "group");
       root.setAttribute("aria-label", "Controles táctiles de J1");
       root.innerHTML = `<button class="touch-key" type="button" data-touch-key="KeyA" aria-label="J1 izquierda">←</button><button class="touch-key" type="button" data-touch-key="KeyD" aria-label="J1 derecha">→</button><button class="touch-key" type="button" data-touch-key="KeyW" aria-label="J1 salto">↑</button><button class="touch-key" type="button" data-touch-key="KeyS" aria-label="J1 abajo">↓</button><button class="touch-key" type="button" data-touch-key="KeyF" aria-label="J1 golpe ligero">F</button><button class="touch-key" type="button" data-touch-key="KeyG" aria-label="J1 golpe medio">G</button><button class="touch-key" type="button" data-touch-key="KeyH" aria-label="J1 golpe fuerte">H</button><button class="touch-key" type="button" data-touch-key="KeyR" aria-label="J1 dash">R</button><button class="touch-key" type="button" data-touch-key="KeyT" aria-label="J1 agarre">T</button><button class="touch-key" type="button" data-touch-key="KeyE" aria-label="J1 especial">E</button><button class="touch-key" type="button" data-touch-key="KeyY" aria-label="J1 definitiva">Y</button><p class="touch-rotate">Giralo para jugar cómodo en horizontal.</p>`;
+      const provoke = document.createElement("button");
+      provoke.className = "touch-key";
+      provoke.dataset.touchKey = "KeyQ";
+      provoke.setAttribute("aria-label", "J1 provocar");
+      root.append(provoke);
       const buttons = [...root.querySelectorAll("button")];
       const actions = [
         "Leve",
@@ -972,6 +1262,7 @@
         "Agarre",
         "Esp.",
         "Definitiva",
+        "Provocar",
       ];
       buttons.slice(4).forEach((b, i) => (b.textContent = actions[i]));
       for (const keys of [buttons.slice(0, 4), buttons.slice(4)]) {

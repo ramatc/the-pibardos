@@ -1,10 +1,11 @@
+import { queueArt, loadOptionalArt } from "./stage.ts";
 import { crew } from "./roster.ts";
 import { prefs } from "./club.ts";
 
 const districtArt = new Image();
 districtArt.alt =
   "El barrio al atardecer, desde las vías de Liniers hasta la tribuna verdinegra.";
-districtArt.src = "data:image/png;base64,__BARRIO_PNG__";
+queueArt(districtArt, "__BARRIO_PNG__", true);
 
 const stops = [
   {
@@ -219,6 +220,7 @@ export function neighborhood(view: HTMLElement, visit: MapVisit) {
  </div>`;
   view.querySelector<HTMLButtonElement>("[data-back]")!.onclick = visit.back;
   const board = view.querySelector<HTMLElement>(".barrio-map")!;
+  loadOptionalArt(districtArt);
   board.prepend(districtArt);
   const info = view.querySelector<HTMLElement>(".barrio-info")!;
   const mission = visit.mission;

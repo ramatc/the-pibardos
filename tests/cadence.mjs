@@ -17,6 +17,7 @@ try {
       };
     });
     await page.goto(pathToFileURL(resolve("dist/index.html")).href);
+    await page.keyboard.press("Enter");
     const trace = await page.evaluate((rate) => {
       const canvas = document.querySelector("canvas");
       const key = (code, on) =>

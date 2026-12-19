@@ -1,3 +1,4 @@
+import { queueArt } from "./stage.ts";
 import { c, rect, text, ink, gold, paper } from "./stage.ts";
 import { exchange } from "./roster.ts";
 export const venues = [
@@ -8,7 +9,7 @@ export const venues = [
   ["GESELL", "SIN CONTROL", "__GESELL_PNG__"],
 ].map(([name, subtitle, data]) => {
   const image = new Image();
-  image.src = "data:image/png;base64," + data;
+  queueArt(image, data);
   return { name, subtitle, image };
 });
 export function venueStrip(selected: number) {

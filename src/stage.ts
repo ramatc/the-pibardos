@@ -215,3 +215,24 @@ export function logo() {
   text("FIGHT CLUB", 0, 67, 20, ink);
   c.restore();
 }
+
+const pendingArt = new Map<HTMLImageElement, string>();
+export function queueArt(
+  image: HTMLImageElement,
+  url: string,
+  optional = false,
+) {
+  if (url.startsWith("data:")) image.src = url;
+  else if (optional) image.dataset.source = url;
+  else pendingArt.set(image, url);
+}
+export function loadSelectionArt() {
+  for (const [image, url] of pendingArt) image.src = url;
+  pendingArt.clear();
+}
+export function loadOptionalArt(image: HTMLImageElement) {
+  if (image.dataset.source) {
+    image.src = image.dataset.source;
+    delete image.dataset.source;
+  }
+}
