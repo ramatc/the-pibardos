@@ -82,6 +82,9 @@ const layouts = [
 ];
 import { createBot } from "./bot.ts";
 import { createCup } from "./cup.ts";
+import { career, careerPanel, careerResult } from "./career.ts";
+import { openCareerRound, applyTraining } from "./season.ts";
+const CAREER = 6;
 import { attacks } from "./core.ts";
 import {
   nav,
@@ -116,7 +119,7 @@ function menu(index: number) {
   practice = false;
   clear();
   game = duel(picks, false, chosen);
-  panel.hidden = ![2, 4, 5].includes(mode);
+  panel.hidden = ![2, 4, 5, CAREER].includes(mode);
   panel.replaceChildren();
   nav
     .querySelectorAll("button")
@@ -130,6 +133,24 @@ function menu(index: number) {
   if (mode === 2) showCup();
   if (mode === 4) hall();
   if (mode === 5) options();
+  if (mode === CAREER)
+    careerPanel(() => {
+      chosen[0] = career.hero;
+      chosen[1] = career.rival;
+      venue = career.stage;
+      panel.hidden = true;
+      const [f, t, g] = career.stats;
+      hint.textContent =
+        "CARRERA · " +
+        (career.round === 3 ? "FINAL" : career.round + 1 + "/4") +
+        "   /   FOCO " +
+        f +
+        " · TÉCNICA " +
+        t +
+        " · GUARDIA " +
+        g;
+      enter();
+    });
   if (mode === 1) chosen[1] = (chosen[0] + 1) % 4;
 }
 nav.querySelectorAll("button").forEach(
@@ -213,7 +234,8 @@ function devices() {
     const used =
       mode === 2
         ? chosen.some((id) => seats[id] === index + 2)
-        : index + prefs.device < (mode === 1 || mode === 3 ? 1 : 2);
+        : index + prefs.device <
+          (mode === 1 || mode === 3 || mode === CAREER ? 1 : 2);
     const disconnected = connectedPads[index] && !pad;
     connectedPads[index] = !!pad;
     if (!allowed) continue;
@@ -256,9 +278,21 @@ function devices() {
 function mapInputs(inputs: string[], pads: (Gamepad | undefined)[]) {
   for (const i of [0, 1]) {
     const control =
-      mode === 2 ? seats[chosen[i]] : mode === 1 && i === 1 ? 1 : 0;
+      mode === 2
+        ? seats[chosen[i]]
+        : (mode === 1 || mode === CAREER) && i === 1
+          ? 1
+          : 0;
     if (control === 1)
-      inputs[i] = bots[i](game, i, mode === 1 ? ladder : prefs.level);
+      inputs[i] = bots[i](
+        game,
+        i,
+        mode === 1
+          ? ladder
+          : mode === CAREER
+            ? Math.min(2, career.round)
+            : prefs.level,
+      );
     else if (control >= 2) inputs[i] = padKeys(pads[control - 2]);
     else if (mode !== 2 && prefs.device !== 2 && i >= prefs.device)
       inputs[i] += padKeys(pads[i - prefs.device]);
@@ -332,6 +366,10 @@ function trainingHud() {
   text(historyKeys.join(" › "), 628, 337, 11, paper, "right");
 }
 function recordGame() {
+  if (mode === CAREER) {
+    careerResult(game);
+    return;
+  }
   if (mode === 3 || practice) return;
   const winner = chosen[game.champion];
   if (mode === 2 && cup) {
@@ -365,6 +403,25 @@ function recordGame() {
 }
 function modeResult() {
   rect(0, 248, 640, 112, ink);
+  if (mode === CAREER) {
+    text(
+      career.round === 3
+        ? "FINAL · GESELL"
+        : "CARRERA · FECHA " + (career.round + 1),
+      320,
+      275,
+      17,
+      gold,
+    );
+    text(
+      career.round === 3 ? "ENTER › VER DESENLACE" : "ENTER › SIGUIENTE FECHA",
+      320,
+      318,
+      15,
+      paper,
+    );
+    return;
+  }
   const final = mode === 1 && ladder === 2 && game.champion === 0;
   const action =
     mode === 2
@@ -420,6 +477,10 @@ function pause() {
 function enter() {
   if (!panel.hidden) return;
   if (game.champion >= 0) {
+    if (mode === CAREER) {
+      menu(CAREER);
+      return;
+    }
     if (mode === 2) {
       menu(2);
       return;
@@ -456,7 +517,8 @@ function enter() {
     resetShow();
     matchIndex++;
     sound(220, 660, 0.24);
-    game = duel(picks, practice, chosen);
+    game = duel(mode === CAREER ? [0, 0] : picks, practice, chosen);
+    if (mode === CAREER) openCareerRound(game, career.stats);
     ready = false;
     intro = 75;
     if (mode === 3) resetLab();
@@ -630,6 +692,10 @@ function tick() {
           "triangle",
         );
   }
+  if (mode === CAREER) {
+    if (wait === 1) openCareerRound(game, career.stats);
+    else if (!wait && !previousStop) applyTraining(game, career.stats);
+  }
   if (wait && !game.wait) {
     resetShow();
     intro = 75;
@@ -794,14 +860,22 @@ function paint() {
     crew[chosen[1]].name +
     " · " +
     venues[venue].name +
-    (mode === 1
-      ? " · Arcade " + (ladder + 1) + "/3"
-      : mode === 3
-        ? " · Entrenamiento " +
-          (boxes ? "Áreas" : "") +
-          " Daño " +
-          game.stats[0].damage
-        : "");
+    (mode === CAREER
+      ? " · Carrera " +
+        (career.round + 1) +
+        "/4 · Foco " +
+        career.stats[0] +
+        " · Energía " +
+        game.p[0].power +
+        "%"
+      : mode === 1
+        ? " · Arcade " + (ladder + 1) + "/3"
+        : mode === 3
+          ? " · Entrenamiento " +
+            (boxes ? "Áreas" : "") +
+            " Daño " +
+            game.stats[0].damage
+          : "");
   if (screen.getAttribute("aria-label") !== label)
     screen.setAttribute("aria-label", label);
   if (ready) {
@@ -814,7 +888,7 @@ function paint() {
     return;
   }
   if (win >= 0) {
-    summary(game, picks, matchIndex);
+    summary(game, mode === CAREER ? [0, 0] : picks, matchIndex);
     if (mode !== 0) {
       modeResult();
       return;

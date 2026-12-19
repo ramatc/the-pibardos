@@ -13,6 +13,7 @@ export const modes = [
   "Entrenamiento",
   "Salón de la Fama",
   "Opciones",
+  "Carrera",
 ];
 nav.innerHTML = modes
   .map(

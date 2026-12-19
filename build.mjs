@@ -13,6 +13,8 @@ const bundle = [
   "larrap",
   "finish",
   "club",
+  "season",
+  "career",
   "pads",
   "mascots",
   "polish",

@@ -77,3 +77,7 @@ La cámara sigue el centro del combate sin desplazar los indicadores. La present
 ## Fase 7 · Candidata local
 
 Se probaron los controles de J1 en pantallas táctiles simuladas, la navegación y la reconexión con mandos simulados, el balance de CPU en 108 partidas y la apertura sin conexión. Ver QA.md para el detalle y los controles físicos pendientes antes de una publicación.
+
+## Carrera · La última noche
+
+Temporadas independientes por luchador, decisiones del grupo, mejoras exclusivas y revancha en Gesell. Ver README.md, src/career.ts y src/season.ts. Pruebas: 39 casos de Node y diez recorridos en Chromium, incluyendo una temporada completa con recarga. Pendiente validar el balance y la interfaz de Carrera en dispositivos físicos.

@@ -33,6 +33,18 @@ A / D para J1 y ← / → para J2. También podés hacer clic primero en la tarj
 
 ## Modos
 
+### Carrera · La última noche
+
+Entrá a **Carrera** y elegí un luchador. Antes de cada pelea entrená una habilidad y respondé al grupo. Ambas decisiones suman un nivel. Foco suma 10 puntos de energía al empezar cada round, Técnica acorta la recarga de los especiales en 6 cuadros por nivel y Guardia suma 3 puntos adicionales de energía por bloqueo. Son mejoras exclusivas de Carrera.
+
+Jugás como J1 contra tres rivales en dificultad creciente. Las derrotas también hacen avanzar la historia. En la final de Gesell hay revancha contra quien más daño te hizo entre quienes te ganaron; si estás invicto, se consideran los tres. A igual daño, se elige el primer encuentro. La cuarta pelea define el desenlace. Usá Enter después de cada resultado para seguir.
+
+Cada luchador tiene su propio guardado automático en el navegador. Al salir en plena pelea se conserva la preparación y se reinicia la pelea al volver. Al terminar, podés confirmar otra temporada para ese luchador. Si el navegador bloquea el almacenamiento, el progreso solo dura la sesión. Abrí el mismo archivo con el mismo navegador para retomar.
+
+Pruebas: npm test incluye las reglas de temporada. Con el HTML compilado y Playwright disponible, ejecutar `node tests/career.mjs` para recorrer las cuatro peleas y comprobar la persistencia.
+
+### Otros modos
+
 El menú superior está disponible en la selección, en pausa (Esc) y al terminar una partida. Elegir otro modo abandona la pelea. La selección inicial es Versus.
 
 - **Arcade:** A/D o clic para elegir tu personaje. Enfrentá a los otros tres en dificultad creciente. Enter avanza o reintenta la pelea perdida. La dificultad de Opciones se aplica a entrenamiento y torneo, no a la escalera de Arcade.

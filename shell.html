@@ -390,6 +390,116 @@
         display: block;
       }
     }
+    .lineup,
+    .attributes,
+    .route,
+    .duel-card {
+      display: flex;
+      gap: 9px;
+      margin: 1.2em 0;
+    }
+    .lineup button,
+    .route span,
+    .attributes div,
+    .decision .row button {
+      flex: 1;
+      min-width: 0;
+    }
+    .lineup button {
+      border: 0;
+      border-top: 4px solid var(--tint);
+      padding: 0;
+      background: #100e21;
+    }
+    .lineup button:hover,
+    .lineup button:focus-visible {
+      background: #3c3054;
+    }
+    .lineup canvas {
+      width: 100%;
+      max-height: 28dvh;
+      object-fit: contain;
+    }
+    .lineup b {
+      display: block;
+      color: var(--tint);
+      font-size: 1.45em;
+      margin-top: 0.45em;
+    }
+    .season small {
+      display: block;
+      margin: 0.55em 0;
+      color: #d2cae5;
+    }
+    .lineup small {
+      min-height: 2.4em;
+    }
+    .lineup span {
+      display: block;
+      background: var(--tint);
+      color: #0b0a17;
+      padding: 0.65em 0;
+    }
+    .route span {
+      border-bottom: 3px solid #6c6086;
+      color: #cbbdec;
+      padding: 0.3em;
+    }
+    .route .current {
+      border-color: gold;
+      color: gold;
+    }
+    .duel-card {
+      position: relative;
+      isolation: isolate;
+      justify-content: space-between;
+      align-items: center;
+      text-align: center;
+      background: #120d22;
+    }
+    .duel-card canvas {
+      width: 15%;
+      cursor: default;
+    }
+    .duel-card .landscape {
+      position: absolute;
+      inset: 0;
+      height: 100%;
+      width: 100%;
+      z-index: -1;
+      opacity: 0.25;
+    }
+    #panel .duel-card h1 {
+      font-size: clamp(18px, 2.5vw, 36px);
+    }
+    #panel .duel-card h2 {
+      margin-top: 0;
+    }
+    .attributes div {
+      background: #100e21;
+      border-left: 3px solid #66ddff;
+      padding: 0.75em;
+    }
+    .attributes small {
+      margin-bottom: 0;
+    }
+    .decision small {
+      color: #ffcf56;
+    }
+    @media (max-width: 900px) {
+      .lineup b {
+        font-size: 1.05em;
+      }
+      .season .route {
+        gap: 3px;
+      }
+      .attributes div {
+        padding: 4px;
+      }
+      .season .lineup small {
+        font-size: 9px;
+      }
+    }
   </style>
   <main>
     <nav aria-label="Modos de juego"></nav>
