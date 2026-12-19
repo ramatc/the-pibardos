@@ -117,8 +117,12 @@ export function createBot() {
       wave.dir * (fighter.x - wave.x) > 0
     )
       return (plan.last = forward + "w");
-    if (rival.pose === "recover" && distance < 72 && level > 0)
-      return (plan.last = "g");
+    if (
+      rival.pose === "recover" &&
+      distance < (level === 2 ? 68 : 72) &&
+      level > 0
+    )
+      return (plan.last = level === 2 && distance >= 55 ? forward : "g");
     if (fighter.y) return (plan.last = distance < 85 ? forward + "g" : forward);
     if (threat && distance < 80 && fighter.cool)
       return (plan.last = back + (rival.low ? "s" : ""));

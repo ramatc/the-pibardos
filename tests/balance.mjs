@@ -39,8 +39,11 @@ test("CPU tactics finish the 108 same-style roster fights without zero-win extre
       `difficulty ${level}: ${wins}`,
     );
     assert.ok(Math.max(...wins) < 18, `undefeated at level ${level}: ${wins}`);
-    if (level === 1) {
-      assert.ok(Math.max(...wins) - Math.min(...wins) <= 4, `normal: ${wins}`);
+    if (level >= 1) {
+      assert.ok(
+        Math.max(...wins) - Math.min(...wins) <= 4,
+        `difficulty ${level}: ${wins}`,
+      );
     }
   }
 });

@@ -13,6 +13,13 @@ test("CPU jumps over approaching waves and punishes recovery", () => {
   assert.equal(createBot()(m, 0, 2), "g");
 });
 
+test("hard CPU closes the gap before punishing recovery on either side", () => {
+  const m = matchFor(0, 62);
+  for (const p of m.p) p.pose = "recover";
+  assert.equal(createBot()(m, 0, 2), "d");
+  assert.equal(createBot()(m, 1, 2), "a");
+});
+
 function matchFor(kind, gap = 80) {
   const m = duel([0, 0], false, [kind, (kind + 1) % 4]);
   m.p[0].x = 300;
