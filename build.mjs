@@ -6,6 +6,7 @@ const bundle = [
   "bot",
   "cup",
   "stage",
+  "skins",
   "fighter",
   "roster",
   "audio",
@@ -29,7 +30,7 @@ const bundle = [
   )
   .join("\n");
 const embedded = bundle.replace(
-  /__(DUO|DUO2|RAMA|LIZORZO|GASTY|LLANOS|LARRAP|MC|DHARMA|ERROR|GESELL|BARRIO)_PNG__/g,
+  /__(COSTUME[0-3]|DUO|DUO2|RAMA|LIZORZO|GASTY|LLANOS|LARRAP|MC|DHARMA|ERROR|GESELL|BARRIO)_PNG__/g,
   (_, name) =>
     readFileSync("art/" + name.toLowerCase() + ".png").toString("base64"),
 );

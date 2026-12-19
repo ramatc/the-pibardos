@@ -17,6 +17,7 @@ import {
   logo,
 } from "./stage.ts";
 import { draw, tones } from "./fighter.ts";
+import { skinLabel, toggleSkin } from "./skins.ts";
 import { duel, step, styles, kits, specials } from "./core.ts";
 import { arena, venues, venueStrip } from "./venues.ts";
 let venue = 0;
@@ -624,6 +625,10 @@ screen.onclick = (e) => {
       return;
     }
     const index = Math.floor((x - 12) / 155);
+    if (index >= 0 && index < 4 && y >= 264 && y <= 287) {
+      toggleSkin(index);
+      return;
+    }
     if (y >= 93 && y <= 287 && index >= 0 && index < 4) {
       if (mode === 1) {
         chosen[0] = index;
@@ -771,13 +776,8 @@ function roster() {
       rect(x + 3, 98, selected.length * 26, 17, color);
       text(selected.join("+"), x + 3 + selected.length * 13, 111, 12, ink);
     }
-    text(
-      ["FURIA", "DISTANCIA", "PRESIÓN", "CONTRAATAQUE"][i],
-      mid,
-      280,
-      10,
-      color,
-    );
+    rect(x + 5, 265, 140, 19, "#382e52");
+    text("‹ SKIN: " + skinLabel(i) + " ›", mid, 279, 11, gold);
   });
   rect(0, 290, 640, 70, ink);
   picks.forEach((pick, i) => {

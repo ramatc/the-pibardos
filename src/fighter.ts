@@ -1,6 +1,7 @@
 import { c, rect, line, ink, paper, gold, text } from "./stage.ts";
 import { attacks, type Fighter } from "./core.ts";
 import { prefs } from "./club.ts";
+import { costumeSheet, costumeFrames, costumeMasks } from "./skins.ts";
 export const tones = ["#bb87ff", "#51dcff", "#6cea93", "#ff7878"];
 const sheets = [
   "__RAMA_PNG__",
@@ -205,13 +206,16 @@ function animateStance(p: Fighter, t: number) {
 export function draw(p: Fighter, _side: number, t: number) {
   const x = Math.round(p.x),
     y = 311 - Math.round(p.y);
-  const sheet = sheets[p.kind];
+  const outfit = costumeSheet(p.kind);
+  const sheet = outfit ?? sheets[p.kind];
   if (!sheet.naturalWidth) {
     text(sheet.complete ? "ERROR DE CARGA" : "CARGANDO", x, 245, 11);
     return;
   }
   const pose = frameFor(p, t);
-  const [left, top, right, bottom, pivot, floor] = frames[p.kind][pose];
+  const [left, top, right, bottom, pivot, floor] = outfit
+    ? costumeFrames[p.kind][pose]
+    : frames[p.kind][pose];
   const w = right - left,
     h = bottom - top;
   const bob = !prefs.motion && p.pose === "idle" ? Math.sin(t / 9) * 2 : 0;
@@ -281,7 +285,14 @@ export function draw(p: Fighter, _side: number, t: number) {
   c.translate(Math.round((left - pivot) * sx), Math.round((top - floor) * sy));
   c.scale(sx, sy);
   // The adjacent kicks overlap their rectangular cells. Clip only the empty corners.
-  if (pose === 5 || pose === 6 || pose === 7) {
+  if (outfit) {
+    const mask = costumeMasks[pose];
+    if (mask) {
+      c.translate(-left, -top);
+      c.clip(mask);
+      c.translate(left, top);
+    }
+  } else if (pose === 5 || pose === 6 || pose === 7) {
     const path =
       pose === 5
         ? [

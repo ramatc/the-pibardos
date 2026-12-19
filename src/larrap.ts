@@ -1,5 +1,6 @@
 import { c, rect, text, ink, paper, gold } from "./stage.ts";
 import { tones } from "./fighter.ts";
+import { skinPortrait } from "./skins.ts";
 import { styles, specials, type Match } from "./core.ts";
 import { crew, panels, wins } from "./roster.ts";
 import { venues, faceoff } from "./venues.ts";
@@ -10,6 +11,7 @@ export function portrait(
   y: number,
   size: number,
 ) {
+  if (skinPortrait(panels.indexOf(img) * 2 + i, x, y, size)) return;
   if (img.naturalWidth)
     c.drawImage(img, 20, i ? 508 : 4, 450, 432, x, y, size, size);
 }

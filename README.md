@@ -86,3 +86,6 @@ Ver [plan y pruebas pendientes](docs/IMPLEMENTATION_PLAN.md).
 ## Figuritas secretas
 
 Entrá al Salón de la Fama para ver las siete pistas y el progreso del álbum. Se guarda en este navegador desde la primera partida de esta versión. Entrenamiento y práctica no cuentan. Los logros de victoria requieren un ganador humano. Prueba de reglas: `node --test tests/album.mjs`.
+## Aspectos alternativos
+
+En la selección de luchadores, tocá SKIN para alternar entre el original y el disfraz de cada luchador: Baraka (Rama), Luffy (Lizorzo), Goku (Gasty) o Courtois (Llanos). Cada disfraz tiene 12 poses propias. La elección se guarda por personaje en el navegador y se comparte entre ambos jugadores. No modifica las estadísticas.
