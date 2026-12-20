@@ -45,6 +45,41 @@ A / D para J1 y ← / → para J2. También podés hacer clic primero en la tarj
 
 ### Carrera · La última noche
 
+**Más lugares** abre la invitación al Mc y una actividad propia del luchador en la oficina, el estudio o la fábrica. Elegí un plan por fecha sin gastar la salida. [Horarios y recursos](docs/BARRIO.md).
+
+**Finales y epílogo.** Después de Gesell, cada luchador tiene un cierre distinto según gane o pierda la final. Elegí **Ir al Mc** para reunir a los cuatro en *El bajón*. Avanzá con **Siguiente** o tocá un retrato para leer su intervención. La última respuesta recuerda la historia opcional del protagonista. Si no la jugaste, hay una respuesta alternativa. Podés volver desde **Carrera → Ver final** sin reiniciar la temporada.
+
+Prueba de finales: `node tests/endings.mjs` después del build.
+
+**Desafíos del barrio.** Elegí una parada y tocá ▶ para jugar durante 20 segundos. En teclado usá Tab y Enter. Con 5 aciertos o más al terminar, ganás $200 una sola vez por personaje y fecha, entre todos los desafíos. Podés seguir practicando. Omitir o cambiar de lugar cancela el intento sin gastar la salida, dinero, tiempo del barrio ni energía.
+
+| Lugar | Desafío |
+|---|---|
+| Gimnasio | Pulso de hierro: frená la barra en verde. Con movimiento reducido, esperá la indicación de texto. |
+| Plaza | Freestyle: elegí la rima. |
+| Estación | Código en tránsito: completá la secuencia numérica. |
+| Casa | Reflejos de sofá: tocá el botón encendido. |
+| Laburo | Horno de Dharma: elegí el pan de cada pedido. |
+| Cancha | Paseo de mascotas: ayudá a Nano, Chiqui y Biggie. |
+
+**Penales en la Cancha de Chicago.** En Carrera → Cancha, elegí Patear penales o Atajar penales. Tocá izquierda, centro o derecha (teclas 1, 2 y 3). Para patear, buscá un sector libre mientras se mueve el arquero. Para atajar, esperá la señal amarilla y elegí ese lado. Tenés tres segundos por intento. Cuatro aciertos en cinco penales dan el mismo premio de $200 de la fecha, no uno adicional. Omitir cancela la tanda.
+
+En la tanda aparecen tu luchador y el rival de la fecha con sus aspectos equipados. Los retratos indican quién patea y quién ataja. Al cambiar de modo se invierten los roles.
+
+Después del build, ejecutá `node tests/minigames.mjs` y `node tests/penalties.mjs` para probar las dos versiones con reloj simulado.
+
+**Llanos · Cumple en Dharma.** En Laburo, elegí Hacer un turno. Una vez por carrera podés pasar por el cumpleaños de su hermana (+2 h, hasta las 23:00) o mandar un audio. Las dos opciones pagan el turno y entregan el vale de pizzería. Si salís antes de elegir, el turno no se cobra. Volvé a Laburo para leer la respuesta guardada.
+
+**Historias del barrio.** Buscá el sobre en el mapa. Las siguientes decisiones son opcionales, no gastan la salida de la fecha y quedan guardadas hasta empezar otra carrera con ese personaje. Podés volver al lugar para leer el mensaje.
+
+| Personaje | Lugar | Decisión |
+|---|---|---|
+| Rama | Estación | Reservar el asiento para Gesell ($300) o armar la lista (1 h). |
+| Lizorzo | Casa | Mezclar la toma de Larrap (2 h) o grabar en vivo (15 % de energía). |
+| Gasty | Cancha | Jugar la revancha (20 % de energía) o relatar la final (1 h). |
+
+Prueba: después de generar ambos formatos, ejecutá `node tests/stories.mjs`, `node tests/dharma.mjs` y `node tests/legacy.mjs`.
+
 **[Mapa del barrio](docs/BARRIO.md)** · Al elegir a tu luchador, seguí la estrella por el gimnasio, la plaza y la estación. Antes de cada pelea tenés una salida opcional: descansá en Naón, mirá a Chicago o hacé un turno y canjeá tu vale en la pizzería. El beneficio de la salida dura una fecha.
 
 Entrá a **Carrera** y elegí un luchador. Antes de cada pelea entrená una habilidad y respondé al grupo. Ambas decisiones suman un nivel. Foco suma 10 puntos de energía al empezar cada round, Técnica acorta la recarga de los especiales en 6 cuadros por nivel y Guardia suma 3 puntos adicionales de energía por bloqueo. Son mejoras exclusivas de Carrera.
@@ -78,7 +113,7 @@ En Larrap, Gesell o cualquier pelea con Lizorzo, buscá a Nano a la izquierda y 
 
 Con el HTML compilado y Playwright disponible, ejecutar `node tests/polish.mjs` para verificar las nuevas señales y la caché del escenario.
 
-## Sprint 1 · Arcade Polish
+## Sprint 2 · Carrera 2.0
 
 Ver [informe de pruebas, limitaciones y distribución](docs/QA.md). No se publicó el juego.
 
@@ -89,7 +124,7 @@ Con Node 24.13.1, desde la raíz:
 - `npm test`: duelo, CPU, torneo, balance, temporada y álbum.
 - `node build.mjs`: genera el HTML autónomo desde shell.html y los módulos TypeScript en orden explícito. El ensamblador admite las importaciones estáticas con punto y coma del prototipo, no es un empaquetador general.
 - Con TypeScript 5.9.3 disponible: `tsc --noEmit --noUnusedLocals --noUnusedParameters --noFallthroughCasesInSwitch --noImplicitReturns`.
-- Con Playwright 1.61.1 y Chromium instalados localmente: después del build, ejecutar los [16 flujos de QA](docs/QA.md#evidencia-reproducible). TOOL_ROOT puede apuntar a otra carpeta que contenga node_modules y reciba las capturas. La prueba de cadencia simula frecuencias de dibujo, no mide FPS físicos.
+- Con Playwright 1.61.1 y Chromium instalados localmente: después del build, ejecutar los [22 flujos de QA](docs/QA.md#evidencia-reproducible). TOOL_ROOT puede apuntar a otra carpeta que contenga node_modules y reciba las capturas. La prueba de cadencia simula frecuencias de dibujo, no mide FPS físicos.
 
 Ver [plan y pruebas pendientes](docs/IMPLEMENTATION_PLAN.md).
 

@@ -7,6 +7,7 @@ import {
   outfitFrame,
   outfitMask,
   loadingCostume,
+  onCostumeReady,
 } from "./skins.ts";
 export const tones = ["#bb87ff", "#51dcff", "#6cea93", "#ff7878"];
 const sheets = [
@@ -92,6 +93,37 @@ const frames: Frame[][] = [
     [907, 865, 1249, 1246, 1070, 1230],
   ],
 ];
+export function penaltySprite(id: number, canvas: HTMLCanvasElement) {
+  const base = sheets[id];
+  loadOptionalArt(base);
+  const paint = () => {
+    const outfit = costumeSheet(id);
+    const source = outfit ?? base;
+    if (!source.naturalWidth) return;
+    const [left, top, right, bottom] = outfit
+      ? outfitFrame(id, 0)
+      : frames[id][0];
+    const w = right - left,
+      h = bottom - top;
+    const ctx = canvas.getContext("2d")!;
+    const width = Math.round((canvas.height * w) / h);
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(
+      source,
+      left,
+      top,
+      w,
+      h,
+      (canvas.width - width) / 2,
+      0,
+      width,
+      canvas.height,
+    );
+  };
+  paint();
+  if (!base.complete) base.addEventListener("load", paint, { once: true });
+  onCostumeReady(id, paint);
+}
 function frameFor(p: Fighter, t: number) {
   switch (p.pose) {
     case "active":

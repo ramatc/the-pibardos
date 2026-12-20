@@ -39,6 +39,8 @@ const bundle = [
   "club",
   "voices",
   "season",
+  "penalties",
+  "minigames",
   "barrio",
   "career",
   "pads",

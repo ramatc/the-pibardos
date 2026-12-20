@@ -10,6 +10,7 @@ import {
   addTripBonus,
   resetTrip,
   nextMorning,
+  careerStoryChoice,
 } from "./barrio.ts";
 
 type Season = { training: number[]; answers: number[]; results: number[] };
@@ -306,6 +307,115 @@ function careerFace(id: number) {
   panelPortrait(pic, id, panels[id >> 1]);
   return pic;
 }
+const careerFinales = [
+  [
+    "DODO se queda un rato en la arena. La otra vez faltó al viaje. Esta vez llegó hasta la final y ya está organizando la próxima.",
+    "DODO levanta la copa en Gesell. En la foto del grupo, esta vez es el que está en el medio, lleno de arena y con los ojos cerrados.",
+  ],
+  [
+    "Lizorzo le presta el micrófono al campeón. A los dos compases ya están cantando juntos, como aquella noche en Larrap.",
+    "Lizorzo gana, le da la mano al rival y pide silencio. El primer aplauso se lo lleva el que acaba de perder. Después arranca el beat.",
+  ],
+  [
+    "Gasty mira la repetición, cuadro por cuadro. «Ahí tenía que cubrirme». Antes de salir de la playa ya pidió la revancha con joystick.",
+    "El Torito leyó el último movimiento como si tuviera el joystick del rival. Se lleva la copa y recupera el título de gamer del grupo.",
+  ],
+  [
+    "Llanos sacude la arena de las zapatillas. «¿Perdiste la final y estás así de tranquilo?» Mira el reloj. «Sí. Llegamos a comer».",
+    "Le entregan la copa a Llanos. El grupo espera un discurso. «Gracias». Se baja del podio y pregunta quién tiene hambre.",
+  ],
+];
+
+function showEpilogue(view: HTMLElement, id: number, resume: () => void) {
+  const lastWords = [
+    "¿La revancha? Mirá la foto de hoy. Esta vez estamos los cuatro.",
+    "Tranquilo, lo tapé con el ruido de la freidora. Quedó justo a tempo.",
+    "¡Eh! Pedí otra porción. Mejor de tres.",
+    "Terminó bien. Ahora me quedo hasta que cierren.",
+  ];
+  const banter = [
+    [
+      "Encontré una foto del viaje viejo. ¿Se acuerdan de la invitación que quedó sin respuesta?",
+      "Sí. Esta vez conté las cabezas antes de que arrancara el micro.",
+      "Y yo lo vi subir. DODO, ¿qué tal tu primera revancha en Gesell?",
+    ],
+    [
+      "¿Se acuerdan de cuando nos quedábamos en Larrap hasta que nos apagaban las luces?",
+      "Tengo un audio de esa época. Hay uno cantando muy desafinado.",
+      "Ese soy yo. Lizo, decime que no quedó en el tema.",
+    ],
+    [
+      "Queda una sola papa. Propongo definirla por penales.",
+      "Ni loco. Desde la final del buffet de Chicago que no suelta el joystick.",
+      "Yo me la como mientras ustedes eligen equipo.",
+    ],
+    [
+      "Llanos, te guardamos una silla por las dudas.",
+      "Y trajimos una velita. Esta vez queremos conocer a la familia.",
+      "Dale, contá. ¿Cómo terminó lo del cumple?",
+    ],
+  ];
+  const replies = [
+    [
+      "Valió la pena pagar la ventanilla. Igual me dormí antes de salir de Liniers.",
+      "En la lista del próximo viaje ya me anoté primero. Y esta vez también anoté al que trae el mate.",
+    ],
+    [
+      "En la mezcla de Larrap se escucha a Llanos pidiendo papas. Lo dejé de fondo.",
+      "El tema que grabamos en vivo termina con ustedes cantando. Esa parte no la toco.",
+    ],
+    [
+      "¿Vieron el penal que piqué en Chicago? Bueno, con la última papa voy a hacer lo mismo.",
+      "Les hago el relato de la última papa: ¡se la lleva Llanos sobre la hora!",
+    ],
+    [
+      "Traje torta del cumple de mi hermana. ¿Ahora sí me creen?",
+      "Mi hermana contestó el audio. Dice que la próxima invitemos a toda la familia.",
+    ],
+  ];
+  const choice = careerStoryChoice(id);
+  const lines = [
+    ...banter[id],
+    choice === undefined ? lastWords[id] : replies[id][choice],
+  ];
+  const order = [0, 1, 2, 3].filter((i) => i !== id).concat(id);
+  view.innerHTML = `<div data-epilogue>
+    <header><div><small>EPÍLOGO · DE VUELTA EN EL BARRIO</small><h1>El bajón</h1></div><button data-summary>Volver al resumen</button></header>
+    <div class="mc-scene"><div class="mc-crew"></div></div>
+    <div class="mc-talk"><div aria-live="polite"><b></b><p data-line></p></div><button data-next></button></div>
+  </div>`;
+  panel.scrollTop = 0;
+  const scene = view.querySelector<HTMLElement>(".mc-scene")!;
+  const art = venues[1].image.cloneNode() as HTMLImageElement;
+  art.alt = "Los cuatro se reúnen en el Mc después de la final de Gesell";
+  scene.prepend(art);
+  const faces = crew.map((fighter, i) => {
+    const card = document.createElement("button");
+    card.dataset.speaker = "";
+    card.style.setProperty("--tint", fighter.color);
+    card.append(careerFace(i), fighter.name);
+    card.onclick = () => speak(order.indexOf(i));
+    scene.querySelector(".mc-crew")!.append(card);
+    return card;
+  });
+  const next = view.querySelector<HTMLButtonElement>("[data-next]")!;
+  view.querySelector<HTMLButtonElement>("[data-summary]")!.onclick = resume;
+  function speak(turn: number) {
+    const speaker = order[turn];
+    faces.forEach((face, i) =>
+      face.setAttribute("aria-current", String(i === speaker)),
+    );
+    const name = view.querySelector<HTMLElement>(".mc-talk b")!;
+    name.textContent = `0${turn + 1} / 04 · ${crew[speaker].name}`;
+    name.style.color = crew[speaker].color;
+    view.querySelector("[data-line]")!.textContent = lines[turn];
+    next.textContent = turn === 3 ? "Volver a leer" : "Siguiente";
+    next.onclick = () => speak((turn + 1) % 4);
+  }
+  speak(0);
+  next.focus({ preventScroll: true });
+}
+
 export function careerPanel(start: () => void) {
   panel.scrollTop = 0;
   panel.innerHTML = '<div class="season"></div>';
@@ -387,10 +497,12 @@ export function careerPanel(start: () => void) {
   const event = eventAt(n);
   const chapter = stories[id][n];
   if (n === 4) {
-    choice.innerHTML = `<p>${s.results[3] > 0 ? ["DODO levantó la copa. Ahora sí, al Mc.", "Lizo soltó el micrófono. Nano se llevó la ovación.", "El Torito dio la vuelta al grito de Chicago.", "Llanos levantó la copa y se fue al cumple."][id] : "El grupo ya está pidiendo otra temporada."}</p><button>Nueva temporada</button>`;
-    const restart = choice.querySelector("button")!;
+    choice.innerHTML = `<p data-ending>${careerFinales[id][Number(s.results[3] > 0)]}</p><div class="row"><button data-mc>Ir al Mc</button><button data-restart>Nueva temporada</button></div>`;
+    choice.querySelector<HTMLButtonElement>("[data-mc]")!.onclick = () =>
+      showEpilogue(view, id, render);
+    const restart = choice.querySelector<HTMLButtonElement>("[data-restart]")!;
     const completed = log.split("2").length - 1;
-    restart.insertAdjacentHTML(
+    restart.parentElement!.insertAdjacentHTML(
       "beforebegin",
       `<p>Historia de ${hero.alias} · ${completed} de 4 misiones${completed === 4 ? " ★ " + ["La mesa de DODO ya tiene lugar para todos.", "El barrio se sabe tu tema de memoria.", "La bandera del Torito llegó al mar.", "Este año no faltaste a ninguna juntada."][id] : ""}</p>`,
     );

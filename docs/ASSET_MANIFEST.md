@@ -1,4 +1,4 @@
-# Recursos integrados · Sprint 1
+# Recursos integrados · Sprint 2
 
 El build web contiene 23 PNG (47 420 530 bytes) en `dist/web/art/`. Los nombres de la tabla omiten la extensión. La versión autónoma incluye los gráficos en el HTML.
 
@@ -10,7 +10,7 @@ El build web contiene 23 PNG (47 420 530 bytes) en `dist/web/art/`. Los nombres 
 | Retratos | portraits, portraits2 | 2 |
 | Escenarios | dharma, duo, duo2, error, gesell, larrap, mc | 7 |
 
-HTML web: 245 507 bytes. HTML autónomo: 63 473 089 bytes. Sin grabaciones de voz en esta entrega. Para incorporar clips, seguir la [guía de voces](VOICE_RECORDING_GUIDE.md) y volver a medir ambos formatos. No distribuir referencias privadas. Revisar el arte y los permisos antes de publicar.
+HTML web: 289 713 bytes. HTML autónomo: 63 517 295 bytes. Los destinos de Carrera y el epílogo usan los escenarios existentes. El arco de los penales es SVG integrado con sprites y retratos del juego. Sin grabaciones de voz en esta entrega. Para incorporar clips, seguir la [guía de voces](VOICE_RECORDING_GUIDE.md) y volver a medir ambos formatos. No distribuir referencias privadas. Revisar el arte y los permisos antes de publicar.
 
 ## Propuesta histórica de producción
 

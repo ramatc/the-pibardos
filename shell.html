@@ -504,6 +504,35 @@
         font-size: 9px;
       }
     }
+    #panel:has([data-epilogue]) { padding: 1.5% 4%; overflow:auto; background:#100e21 }
+    [data-epilogue] header, .mc-talk {
+      display:flex; align-items:center; justify-content:space-between; gap:1em;
+    }
+    #panel [data-epilogue] h1 { margin:0; font-size:clamp(23px,4vw,60px); color:#ffcf48 }
+    [data-epilogue] header small { color:#83edd9; margin:0; letter-spacing:.08em }
+    .mc-scene { height:min(42dvh,30vw); position:relative; margin:.6em 0; background:#27223e; overflow:hidden }
+    .mc-scene img { width:100%;height:100%;object-fit:cover;object-position:center 48%;image-rendering:pixelated }
+    .mc-crew {
+      position:absolute;inset:0; display:flex; justify-content:center; align-items:end; gap:2%;
+      background:linear-gradient(transparent 30%,#100e21 100%);
+    }
+    .mc-crew button {
+      background:#151125; border:0; border-bottom:3px solid var(--tint); color:var(--tint);
+      width:min(18%,23dvh); padding:0 0 .35em; font:inherit; filter:brightness(.68);
+    }
+    .mc-crew button[aria-current=true],.mc-crew button:hover,.mc-crew button:focus-visible {
+      filter:none; outline:2px solid var(--tint); transform:translateY(-.6em)
+    }
+    .mc-crew canvas {margin-bottom:.35em}
+    .mc-talk { background:#251f3b; padding:.85em 1em; border-left:4px solid #ffcf48; min-height:6em }
+    #panel .mc-talk p {margin:.35em 0 0; line-height:1.35; color:#fff6ea}
+    .mc-talk button, #panel [data-mc] {background:#ffcf48; color:#100e21;flex-shrink:0}
+    #panel [data-ending] {color:#fff6dc; border-left:3px solid #ffcf48; padding-left:1em}
+    @media(max-height:500px){
+      .mc-scene {height:35dvh}
+      [data-epilogue] {font-size:11px}
+      .mc-talk {padding:.5em .8em;min-height:5em}
+    }
     #panel:has(.barrio) {
       padding: 1.2%;
       overflow: auto;
@@ -521,6 +550,22 @@
       display: flex;
       align-items: center;
       gap: 1em;
+    }
+    .barrio-head [data-places] {color:#79f4d0;border-bottom:2px solid currentColor;white-space:nowrap}
+    .plan-banner {position:relative;margin:.7em 0 .3em;background:#151125}
+    .plan-banner img {width:100%;height:clamp(40px,8vh,92px);object-fit:cover;display:block}
+    .plan-banner b {position:absolute;bottom:0;left:0;padding:.4em .65em;background:#151125eb;color:#ffcf4d;text-transform:uppercase}
+    #panel .plan-banner + p {font-size:.95em;line-height:1.35;margin:.4em 0}
+    @media (orientation:landscape) and (max-height:500px) {
+      .barrio-info:has(.plan-banner + p) {
+        display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:.7em;align-content:start;
+        padding:0 2%;
+      }
+      #panel .barrio-info:has(.plan-banner + p) h2 {margin:.5em 0 0}
+      .barrio-info:has(.plan-banner + p)>:is(h2,small,button:last-child) {grid-column:1/-1}
+      .plan-banner:has(+ p) {grid-row:3;margin:0}
+      .plan-banner + p {grid-row:4}
+      .barrio-info .plan-banner + p + button {grid-row:5;margin:0;padding:.25em}
     }
     .barrio-head strong,
     .barrio-head span {
@@ -668,6 +713,69 @@
     .barrio-info button.primary {
       background: #ffca43;
     }
+    .shootout-menu, .shot-keys, .shootout header {
+      display:flex; gap:.4em; align-items:center; justify-content:space-between;
+    }
+    .barrio-info .shootout-menu button {
+      background:#143e38; color:#9fffe2; border-bottom:3px solid #46e7a7;
+    }
+    .shootout {background:#100e22; padding:.4em; border-top:3px solid #53efb2; outline:none}
+    .shootout header {color:#77ffd1}
+    .shootout header strong {color:#ffda67}
+    .barrio-info .shootout button {margin:0;padding:.4em .1em;min-height:36px}
+    .barrio-info .shootout [data-exit] {width:23%;min-height:26px}
+    .shootout svg {display:block; width:100%;height:min(25vh,150px);margin:.35em 0}
+    .shootout [data-field] {background:#192238;position:relative}
+    .shootout [data-field] canvas {cursor:default; width:100%; height:auto}
+    .shootout [data-card] {
+      position:absolute;top:0;bottom:0;width:19%;left:0;
+      display:flex;flex-direction:column;align-items:center;justify-content:center;
+      gap:.22em;background:linear-gradient(110deg,#101226,#101226e8);
+      font-size:clamp(8px,.78vw,13px);text-align:center;
+    }
+    .shootout [data-card="keeper"] {left:auto;right:0}
+    .shootout [data-card] b {color:#fff5d7;font-size:.9em}
+    .shootout [data-card] canvas {width:auto;height:55%;max-width:96%;aspect-ratio:1;object-fit:contain;border-bottom:2px solid currentColor}
+    .shot-time {height:4px; background:#34324c}
+    .shot-time i {display:block; height:100%;background:#ffcc43}
+    .shootout [data-call] {color:#fff6ca;text-align:center;padding:.45em 0}
+    .shootout [data-result] {text-align:center;line-height:2;padding:1em;color:#87ffda}
+    .shootout [data-result] strong {font-size:2em;color:#ffda67}
+    .barrio-info .shootout button:focus-visible {outline:2px solid #ffda67}
+    .barrio-info [data-play] {
+      color: #8bf5ff;
+      background: #1b2943;
+      border-left: 4px solid #4bdeff;
+    }
+    [data-game] {
+      background: #151127;
+      border-top: 3px solid #4bdeff;
+      padding: .75em;
+      margin: .5em 0;
+    }
+    [data-game] header, [data-game] footer, [data-answers] {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: .35em;
+      color: #6ceeff;
+    }
+    [data-game] progress {width:100%;accent-color:#4bdeff;height:.65em}
+    [data-prompt] {
+      font-size: 1.2em;
+      text-align:center;
+      color: #ffd554;
+      padding: .75em 0;
+    }
+    .barrio-info [data-game] button {min-height: 40px; padding:.4em .15em}
+    .barrio-info [data-game] [data-skip] {width:48%}
+    .barrio-info [data-game] button.lit {background:#ffd554;color:#140f26}
+    .precision {
+      position:relative;
+      height:1.2em;
+      background:linear-gradient(90deg,#463b62 34%,#21ba80 34% 66%,#463b62 66%);
+    }
+    .precision i {position:absolute;top:-15%;width:4px;height:130%;background:white;transform:translateX(-50%)}
     .barrio-info .row {
       display: block;
     }
@@ -862,6 +970,16 @@
     }
     .barrio-map .quest span {
       outline: 3px solid #65eac5;
+    }
+    .barrio-map .story-pin {
+      position: absolute;
+      top: -1.2em;
+      right: 0;
+      background: #65eac5;
+      color: #112932;
+      padding: 0 .35em;
+      font-style: normal;
+      pointer-events: none;
     }
     .barrio-head [data-mission],
     .barrio-info [data-task] {

@@ -7,6 +7,15 @@ const { chromium } = createRequire(
   resolve(process.env.TOOL_ROOT || ".", "package.json"),
 )("playwright");
 const legacy = {
+  "pibardos.daily.v1.3": {
+    day: 4,
+    hour: 14,
+    cash: 2350,
+    energy: 65,
+    hunger: 45,
+    lesson: -1,
+  },
+  "pibardos.daily.v2.3": { version: 2, unknown: true },
   "pibardos.options.v1": { volume: 37, fx: 60, music: 40, motion: 1, level: 2 },
   "pibardos.album.v1": { cards: 1, winners: 1, meals: 2 },
   "pibardos.wardrobe.v1.0": { wins: 3, dates: 0 },
@@ -45,6 +54,18 @@ try {
       await page.locator("canvas").getAttribute("aria-label"),
       /Ficha · RAMA.*3 victorias virtuales.*BARAKA equipada/,
     );
+    await page.keyboard.press("Escape");
+    for (let visit = 0; visit < 2; visit++) {
+      if (visit) await page.reload();
+      await page.getByRole("button", { name: "Carrera", exact: true }).click();
+      await page.getByRole("button", { name: "LLANOS", exact: true }).click();
+      const panel = await page.locator("#panel").innerText();
+      assert.match(panel, /Fecha 3\s*\/\s*4/i);
+      assert.match(panel, /Día 4\s*·\s*14:00/i);
+      assert.match(panel, /\$2350/);
+      assert.match(panel, /Energía 65%/i);
+      assert.match(panel, /Hambre 45%/i);
+    }
     const current = await page.evaluate(
       (keys) =>
         Object.fromEntries(

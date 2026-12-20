@@ -10,6 +10,7 @@ try {
     viewport: { width: 1280, height: 800 },
   });
   page.setDefaultTimeout(3000);
+  page.setDefaultNavigationTimeout(15000);
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.addInitScript(() => {

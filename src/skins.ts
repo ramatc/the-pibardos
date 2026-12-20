@@ -135,6 +135,11 @@ export function costumeSheet(id: number) {
 export function loadingCostume(id: number) {
   return selectedOutfit(id)?.image.complete === false;
 }
+export function onCostumeReady(id: number, paint: () => void) {
+  const image = selectedOutfit(id)?.image;
+  if (image && !image.complete)
+    image.addEventListener("load", paint, { once: true });
+}
 export function skinPortrait(
   id: number,
   x: number,

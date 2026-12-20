@@ -2,6 +2,20 @@
 
 El mapa es una interpretación ficticia de Mataderos, Liniers y Barrio Naón. No reproduce calles ni domicilios particulares. Entrá en Carrera y elegí a cualquier luchador, nuevo o con una partida en curso. Cada cartel abre una parada; no consume el turno hasta que confirmás la actividad.
 
+## Más lugares · ¿Sale bajón?
+
+El botón del encabezado abre dos propuestas sin tapar las siete paradas. Se puede elegir un plan por fecha y personaje. No es obligatorio y no consume la salida. Volver al mapa sin elegir no cuesta nada. Después de confirmar, el panel muestra la respuesta del grupo, incluso al recargar. Dormir no habilita otro plan: hay que avanzar de fecha.
+
+| Personaje | Destino | Actividad | Dinero | Horas | Energía | Hambre |
+|---|---|---|---:|---:|---:|---:|
+| Todos | El Mc | Ir al Mc | −400 | 1 | +15 | −45 |
+| Rama | Oficina · Guardia | Resolver un bug | +700 | 2 | −25 | +20 |
+| Lizorzo | Estudio de Larrap | Grabar un tema | +600 | 2 | −20 | +15 |
+| Gasty | Oficina · Desarrollo | Revisar código | +500 | 1 | −15 | +10 |
+| Llanos | Fábrica Dharma | Hacer horas extra | +900 | 3 | −35 | +30 |
+
+Los cambios de energía y hambre se limitan al intervalo 0–100. Las horas extra de Llanos no sustituyen el turno de Laburo ni entregan un vale. El plan se guarda como campo opcional versionado dentro de la rutina diaria; las partidas anteriores sin ese campo tienen el plan disponible.
+
 ## Los Pibardos · Chat y misiones
 
 Después de entrenar, respondé al grupo en la Plaza. El chat es ficticio y funciona sin conexión. Tu respuesta elige la primera de dos paradas. Tocá el sobre verde del encabezado y confirmá la acción en cada lugar. Completar la misión antes de pelear suma un punto de Técnica para ese combate. No consume dinero, horas ni la salida. Podés ir directo a la Estación y omitirla.

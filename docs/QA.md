@@ -1,4 +1,8 @@
-# The Pibardos · Sprint 1 · Cierre local
+# The Pibardos · Sprint 2 · Cierre local de Carrera 2.0
+
+La campaña incluye cuatro rutas, decisiones con efectos en la rutina, actividades por personaje, seis minijuegos, dos tandas de penales, ocho desenlaces y un epílogo interactivo. La comprobación visual de Más lugares se hizo en Chromium a 1366 × 768 y 844 × 390 horizontal. En pantallas bajas se presentan los dos planes en columnas.
+
+Alcance: los eventos disponibles están definidos por personaje, ubicación, recursos y avance. El chat es contextual; no hay una aplicación de mensajes independiente, un catálogo general de eventos aleatorios ni exportación de partidas. Las ubicaciones adicionales reutilizan las ilustraciones de escenarios. La validación local no implica aprobación para producción.
 
 ## Distribución
 
@@ -15,8 +19,8 @@ El historial y las preferencias pertenecen al navegador. El almacenamiento puede
 Con Node 24, TypeScript y Playwright con Chromium disponibles según README.md:
 
 1. Ejecutar npm test y el control estricto de TypeScript del README. Ejecutar node build.mjs.
-2. Ejecutar `node tests/<nombre>.mjs` para cada flujo: front, modes, browser, roster, polish, pads, touch, career, barrio, venues, cadence, skins, web, offline, voices y legacy. TOOL_ROOT puede apuntar a una carpeta con node_modules y permisos de escritura para capturas.
-3. Resultado: 45/45 pruebas de Node en seis archivos, control estricto de TypeScript y 16/16 flujos en Chromium. Se generaron los dos formatos. Sin script de lint configurado.
+2. Ejecutar `node tests/<nombre>.mjs` para cada flujo: front, modes, browser, roster, polish, pads, touch, career, barrio, venues, cadence, skins, web, offline, voices, legacy, dharma, stories, minigames, penalties, endings y places. TOOL_ROOT puede apuntar a una carpeta con node_modules y permisos de escritura para capturas.
+3. Resultado: 45/45 pruebas de Node en seis archivos, control estricto de TypeScript y 22/22 flujos en Chromium en serie sin reintentos. Se generaron los dos formatos. Sin script de lint configurado.
 4. Lienzo 16:9 en escritorio a 1920×1080, 1366×768, 1024×768 y 1280×720. Táctil simulado a 844×390, 667×375, 1024×768 y 740×360; la prueba de golpe se ejecutó a 844×390. En vertical aparece una sugerencia de giro. Los controles de pantalla son de J1: para jugar solo, elegir Arcade. No hay dos mandos táctiles en la misma pantalla.
 5. Dos mandos simulados: selección, cambio de modo, botones, zona muerta, sensibilidad, pérdida de conexión y reanudación manual. El navegador debe reconocer el mando; la reasignación a otro índice puede requerir volver a elegirlo. En teclado, Tab y Enter permiten recorrer y activar los botones.
 
