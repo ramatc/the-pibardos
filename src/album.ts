@@ -1,4 +1,9 @@
-export type Album = { cards: number; winners: number; meals: number };
+export type Album = {
+  cards: number;
+  winners: number;
+  meals: number;
+  torito?: true;
+};
 export const stickers = [
   [
     "AHORA SÍ FUI A GESELL",
@@ -42,7 +47,41 @@ export const stickers = [
     "Ganá con los cuatro luchadores.",
     4,
   ],
+  [
+    "EL TORITO DE MATADEROS",
+    "El Torito quiere un combo doble sin ceder un round.",
+    "Ganá 2–0 con Gasty en el Mc.",
+    1,
+  ],
 ] as const;
+
+export const stickerInfo = [
+  ["Épica", "Momentos históricos", "Esta vez DODO salió en la foto de Gesell."],
+  ["Rara", "Escenarios", "Ya conocen el pedido de los cuatro de memoria."],
+  ["Épica", "Los Pibardos", "El último acorde todavía retumba en Larrap."],
+  ["Épica", "Los Pibardos", "Llanos cerró el turno con el marcador en cero."],
+  [
+    "Rara",
+    "Logros secretos",
+    "Dos revisores. Ninguno aprueba los cambios del otro.",
+  ],
+  [
+    "Común",
+    "Momentos históricos",
+    "Una noche en Larrap y una amistad que sigue.",
+  ],
+  ["Legendaria", "Los Pibardos", "Cuatro campeones y una sola mesa en el Mc."],
+  [
+    "Épica",
+    "Los Pibardos",
+    "Dos rounds, dos medallones y la tribuna de Chicago de pie.",
+  ],
+] as const;
+
+// The original seven bits are also read by earlier builds.
+export function ownsSticker(album: Album, index: number) {
+  return index === 7 ? album.torito === true : !!(album.cards & (1 << index));
+}
 
 export function collectCards(
   album: Album,
@@ -64,12 +103,13 @@ export function collectCards(
     human && stage === 3 && pair === 5,
     stage === 0 && pair === 3,
     album.winners === 15,
+    human && stage === 1 && winner === 2 && sweep,
   ];
-  const fresh = stickers.filter(
-    (_, i) => earned[i] && !(album.cards & (1 << i)),
-  );
+  const fresh = stickers.filter((_, i) => earned[i] && !ownsSticker(album, i));
   earned.forEach((yes, i) => {
-    if (yes) album.cards |= 1 << i;
+    if (!yes) return;
+    if (i === 7) album.torito = true;
+    else album.cards |= 1 << i;
   });
   return fresh;
 }

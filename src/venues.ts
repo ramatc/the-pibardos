@@ -73,6 +73,7 @@ export function arena(
   t: number,
   venue: number,
   ids: number[],
+  knockout = false,
 ) {
   const image = venues[venue].image;
   if (!image.naturalWidth) {
@@ -99,7 +100,11 @@ export function arena(
         );
       }
       if (t % 240 < 7) rect(223, 108, 201, 48, "#ffc74935");
-      if (t % 480 > 350) {
+      if (knockout) {
+        rect(241, 158, 158, 22, "#130e28");
+        rect(241, 158, 158, 2, gold);
+        text("¡K.O.! · 99 PAPAS GRANDES", 320, 174, 10, gold);
+      } else if (t % 480 > 350) {
         rect(283, 164, 74, 15, ink);
         text(ids.includes(0) ? "DODO · 01" : "PEDIDO 404", 320, 175, 10, gold);
       }

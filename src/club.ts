@@ -5,7 +5,13 @@ import { panelPortrait, skinGoal, unlockedSkins } from "./skins.ts";
 import { createCup } from "./cup.ts";
 import { venues } from "./venues.ts";
 import { mix } from "./audio.ts";
-import { collectCards, stickers } from "./album.ts";
+import {
+  collectCards,
+  stickers,
+  stickerInfo,
+  ownsSticker,
+  type Album,
+} from "./album.ts";
 import type { Match } from "./core.ts";
 export const panel = document.querySelector<HTMLElement>("#panel")!;
 export const hint = document.querySelector<HTMLElement>("#hint")!;
@@ -318,7 +324,7 @@ function faces(
   target.append(row);
 }
 const albumKey = "pibardos.album.v1";
-const album = { cards: 0, winners: 0, meals: 0 };
+const album: Album = { cards: 0, winners: 0, meals: 0 };
 let albumSaved = true;
 try {
   const data = JSON.parse(localStorage.getItem(albumKey) || "null");
@@ -332,6 +338,7 @@ try {
       cards: data.cards,
       winners: data.winners,
       meals: data.meals,
+      ...(data.torito === true ? { torito: true } : {}),
     });
 } catch {
   albumSaved = false;
@@ -370,13 +377,14 @@ export function awardMatch(
   setTimeout(() => toast.remove(), 3600);
 }
 function renderCollection() {
-  const count = stickers.filter((_, i) => album.cards & (1 << i)).length;
+  const count = stickers.filter((_, i) => ownsSticker(album, i)).length;
   const book = document.createElement("section");
   book.className = "album";
-  book.innerHTML = `<h2>Figuritas secretas · ${count}/7 ${count === 7 ? "★ Álbum completo" : ""}</h2>
+  book.innerHTML = `<h2>Figuritas secretas · ${count}/${stickers.length} ${count === stickers.length ? "★ Álbum completo" : ""}</h2>
     <div class="stickers"></div><p>${albumSaved ? "Guardado en este navegador" : "Solo por esta sesión"} · No cuentan las prácticas ni el entrenamiento.</p>`;
   stickers.forEach(([name, hint, detail, stage], i) => {
-    const won = !!(album.cards & (1 << i));
+    const won = ownsSticker(album, i);
+    const [rarity, category, story] = stickerInfo[i];
     const card = document.createElement("article");
     const progress =
       i === 1
@@ -384,13 +392,26 @@ function renderCollection() {
         : i === 6
           ? album.winners.toString(2).split("1").length - 1 + "/4"
           : "";
-    card.innerHTML = `<small>0${i + 1} / 07 · ${won ? "★" : progress || "?"}</small><strong>${won ? name : "??? "}</strong><span>${won ? detail : hint}</span>`;
+    card.dataset.rarity = rarity;
+    card.innerHTML = `<header><b>#${String(i + 1).padStart(2, "0")}</b> ${rarity} · ${won ? "★" : progress || "?"}</header>
+      <div class="sticker-art"></div><small>${category}</small>
+      <strong>${won ? name : "???"}</strong><span>${won ? story : hint}</span>
+      <footer>${won ? detail : "Por descubrir"}</footer>`;
+    const art = card.querySelector<HTMLElement>(".sticker-art")!;
     if (won) {
       card.className = "earned";
       const picture = venues[stage].image.cloneNode() as HTMLImageElement;
       picture.alt = "";
-      card.prepend(picture);
-    }
+      art.append(picture);
+      const cast = [[0], [], [1], [3], [0, 2], [0, 1], [0, 1, 2, 3], [2]][i];
+      for (const id of cast) {
+        const portrait = document.createElement("canvas");
+        portrait.width = portrait.height = 120;
+        panelPortrait(portrait, id, panels[id >> 1]);
+        portrait.style.borderColor = crew[id].color;
+        art.append(portrait);
+      }
+    } else art.textContent = "?";
     book.querySelector(".stickers")!.append(card);
   });
   panel.append(book);

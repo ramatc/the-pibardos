@@ -1,6 +1,20 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { collectCards } from "../src/album.ts";
+test("Torito requires a human Gasty sweep at the Mc and keeps the original seven bits", () => {
+  const album = { cards: 127, winners: 15, meals: 10 };
+  const play = (stage, winner, sweep, human) =>
+    collectCards(album, stage, winner, 0, sweep, false, human).map(
+      (card) => card[0],
+    );
+  assert.deepEqual(play(1, 2, true, false), []);
+  assert.deepEqual(play(1, 2, false, true), []);
+  assert.deepEqual(play(0, 2, true, true), []);
+  assert.deepEqual(play(1, 1, true, true), []);
+  assert.deepEqual(play(1, 2, true, true), ["EL TORITO DE MATADEROS"]);
+  assert.deepEqual(play(1, 2, true, true), []);
+  assert.deepEqual(album, { cards: 127, winners: 15, meals: 10, torito: true });
+});
 test("Seven collectible cards, once only, with human wins and cumulative progress", () => {
   const a = { cards: 0, winners: 0, meals: 0 };
   const fight = (stage, w, l, sweep = false, ultimate = false, human = true) =>

@@ -144,7 +144,9 @@ Para compartir un único archivo sin conexión usá `dist/index.html`, no el HTM
 
 ## Figuritas secretas
 
-Entrá al Salón de la Fama para ver las siete pistas y el progreso del álbum. Se guarda en este navegador desde la primera partida de esta versión. Entrenamiento y práctica no cuentan. Los logros de victoria requieren un ganador humano. Prueba de reglas: `node --test tests/album.mjs`.
+Entrá al Salón de la Fama para ver las ocho figuritas con sus pistas, categorías y rarezas. La colección se guarda en este navegador. Entrenamiento y práctica no cuentan. Los logros de victoria requieren un ganador humano. Para conseguir **El Torito de Mataderos**, ganá 2–0 con Gasty en el Mc (tecla 2 en selección de Versus). El cartel de las 99 papas aparece después de un K.O. entre rounds; no es necesario para desbloquear la figurita. Las siete condiciones originales se mantienen.
+
+Pruebas: `node --test tests/album.mjs` y, después del build, `node tests/torito.mjs`.
 ## Aspectos alternativos
 
 Cada luchador arranca con su aspecto original. Desbloqueá sus disfraces por cualquiera de estos caminos:

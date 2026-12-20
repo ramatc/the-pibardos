@@ -991,7 +991,7 @@
     }
     .stickers {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(min(100%, 155px), 1fr));
+      grid-template-columns: repeat(4, minmax(0, 1fr));
       gap: 10px;
     }
     .stickers article {
@@ -1008,17 +1008,35 @@
       isolation: isolate;
     }
     .stickers .earned {
-      background: #161126;
-      border: 2px solid #ffce61;
+      background: linear-gradient(155deg,#332845,#161126);
+      border: 2px solid var(--foil);
       color: white;
     }
+    .stickers article {--foil:#9befbc}
+    .stickers [data-rarity="Rara"] {--foil:#63dafa}
+    .stickers [data-rarity="Épica"] {--foil:#de9bff}
+    .stickers [data-rarity="Legendaria"] {--foil:#ffd451}
+    .stickers header {color:var(--foil);text-transform:uppercase;font-weight:bold;font-size:.9em}
+    .stickers header b {background:var(--foil);color:#140f22;padding:2px 5px}
+    .stickers footer {margin-top:auto;padding-top:.5em;border-top:1px solid #534969;font-size:.85em;color:#cfc6e5}
+    .stickers small {color:var(--foil)}
+    .sticker-art {
+      position:relative;isolation:isolate;display:flex;justify-content:center;align-items:end;overflow:hidden;
+      height:clamp(70px,8vw,120px);background:repeating-linear-gradient(125deg,#151024 0 8px,#201a34 8px 16px);
+      font:bold 42px monospace;color:#67557e;
+    }
+    .sticker-art:empty {align-items:center}
+    .stickers article:not(.earned) .sticker-art {align-items:center}
+    .sticker-art canvas {width:auto;height:auto;min-width:0;max-height:91%;aspect-ratio:1;cursor:default;border-bottom:3px solid}
+    @media(max-width:900px){.stickers {grid-template-columns:repeat(2,minmax(0,1fr))}}
+    @media(max-width:440px){.stickers {grid-template-columns:1fr}}
     .stickers img {
       position: absolute;
       inset: 0;
       width: 100%;
       height: 100%;
       object-fit: cover;
-      opacity: 0.25;
+      opacity: 1;
       z-index: -1;
     }
     .stickers strong {

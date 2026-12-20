@@ -1194,7 +1194,13 @@ function paint() {
   if (!game.cinema || paused) {
     c.save();
     if (live) camera();
-    arena(scene, sceneTime, venue, chosen);
+    arena(
+      scene,
+      sceneTime,
+      venue,
+      chosen,
+      live && game.wait > 0 && game.result.startsWith("K.O."),
+    );
     if (live)
       spectators(prefs.motion ? 0 : game.elapsed, venue, chosen.includes(1));
     c.restore();
