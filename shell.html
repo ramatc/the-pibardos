@@ -1036,22 +1036,45 @@
       inset: 0;
       z-index: 5;
       overflow: hidden;
+      isolation: isolate;
       background: #140920;
       container-type: inline-size;
       border-bottom: 3px solid #ffb734;
     }
     #cover img {
       position: absolute;
+      z-index: 0;
       width: 100%;
       height: 100%;
       object-fit: cover;
       inset: 0;
     }
+    #cover::before {
+      content: "";
+      position: absolute;
+      z-index: 1;
+      inset: 0;
+      pointer-events: none;
+      background:
+        linear-gradient(90deg, #10081fe8 0%, #180b2bd1 28%, #150b2380 48%, transparent 73%),
+        linear-gradient(0deg, #10081fa3, transparent 42%);
+    }
+    #cover::after {
+      content: "";
+      position: absolute;
+      z-index: 1;
+      inset: 0;
+      pointer-events: none;
+      opacity: 0.3;
+      background-image: repeating-linear-gradient(0deg, transparent 0 3px, #16092033 3px 4px);
+      mix-blend-mode: overlay;
+    }
     #cover .wordmark {
       position: absolute;
+      z-index: 2;
       left: 4%;
-      top: 12%;
-      width: 40%;
+      top: 3%;
+      width: 32%;
       transform: rotate(-5deg) skew(-9deg);
       filter: drop-shadow(0 0.6cqw #881646) drop-shadow(0 0.35cqw #13091e);
     }
@@ -1060,29 +1083,80 @@
       font-weight: 1000;
     }
     #cover button {
+      font: inherit;
+      cursor: pointer;
+    }
+    #homeMenu {
       position: absolute;
+      z-index: 2;
       left: 5%;
-      width: 27%;
+      top: 40%;
+      height: 41%;
+      grid-template-rows: repeat(7, minmax(0, 1fr));
+      display: grid;
+      width: min(31%, 390px);
+      gap: clamp(2px, 0.38cqw, 7px);
+    }
+    #homeMenu[hidden] {
+      display: none;
+    }
+    #homeMenu button {
+      position: relative;
+      width: 100%;
+      min-height: 0;
+      padding: 0 1.2cqw;
+      overflow: hidden;
+      text-align: left;
+      text-transform: uppercase;
       font:
-        bold 1.45cqw Consolas,
-        monospace;
-      padding: 1.1cqw 0;
-      letter-spacing: 0.1em;
+        italic 900 clamp(10px, 1.63cqw, 26px) Impact,
+        "Arial Black",
+        sans-serif;
+      letter-spacing: 0.07em;
       color: white;
       border: 0;
-      background: #170d27e8;
+      border-left: clamp(3px, 0.5cqw, 8px) solid #82334d;
+      background: linear-gradient(90deg, #170d27ee, #1c0f2abf 76%, transparent);
+      clip-path: polygon(0 0, 100% 0, 94% 100%, 0 100%);
+      transition:
+        color 120ms ease,
+        transform 120ms ease,
+        background 120ms ease;
     }
-    #cover #startGame {
-      top: 62%;
-      background: #ffcf47;
+    #homeMenu button::before {
+      content: "";
+      display: inline-block;
+      width: 0;
+      height: 0;
+      margin-right: 0.55em;
+      border-top: 0.35em solid transparent;
+      border-bottom: 0.35em solid transparent;
+      border-left: 0.5em solid currentColor;
+    }
+    #homeMenu button[data-active="true"] {
+      color: #291226;
+      border-left-color: #fff2a8;
+      background: linear-gradient(102deg, #fff3b0, #ffce45 47%, #ee8031 100%);
       color: #210e2f;
-      font-size: 1.8cqw;
-      box-shadow: 0 0.45cqw #be472e;
-      clip-path: polygon(4% 0, 100% 0, 96% 100%, 0 100%);
+      box-shadow: 0 clamp(2px, 0.42cqw, 7px) #9b3141;
+      transform: translateX(clamp(2px, 0.42cqw, 7px)) skewX(-7deg);
     }
     #cover #theme {
-      top: 75%;
-      font-size: 1.18cqw;
+      position: absolute;
+      z-index: 2;
+      left: 5%;
+      bottom: 11.5%;
+      width: min(31%, 390px);
+      padding: clamp(4px, 0.55cqw, 9px);
+      text-align: left;
+      text-transform: uppercase;
+      font:
+        bold clamp(8px, 0.9cqw, 15px) Consolas,
+        monospace;
+      letter-spacing: 0.1em;
+      color: #fff8d8;
+      border: 1px solid #ffcf475e;
+      background: #170d27cf;
     }
     #cover #theme[aria-pressed="true"] {
       color: #72ffd9;
@@ -1091,41 +1165,167 @@
       filter: brightness(1.25);
       outline: 2px solid white;
     }
-    #cover #startGame:focus-visible {
-      background: white;
-    }
     #cover .district {
       position: absolute;
-      bottom: 4%;
+      z-index: 2;
+      bottom: 5%;
       left: 4%;
       color: #fff1d5;
-      font-size: 1.1cqw;
+      font-size: clamp(7px, 1.1cqw, 18px);
       letter-spacing: 0.15em;
       text-shadow: 1px 2px #10081e;
     }
-    main:has(#cover:not([hidden])) :is(section, footer, #touch-controls) {
-      visibility: hidden;
+    #cover .cover-hints {
+      position: absolute;
+      z-index: 2;
+      right: 3.5%;
+      bottom: 5%;
+      display: flex;
+      gap: clamp(5px, 0.8cqw, 13px);
+      align-items: center;
+      color: #fff7dc;
+      font-size: clamp(7px, 1cqw, 16px);
+      letter-spacing: 0.06em;
+      text-align: right;
+      text-shadow: 1px 2px #16091e;
+    }
+    #cover .cover-hints span {
+      padding: 0.42em 0.66em;
+      border: 1px solid #fff1ba85;
+      background: #170d2794;
+    }
+    #difficulty {
+      position: absolute;
+      z-index: 4;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      padding: 4%;
+      background:
+        radial-gradient(circle at 50% 38%, #51224bc4, #14071ee8 61%, #090611f2),
+        #160a23e8;
+      text-align: center;
+    }
+    #difficulty[hidden] {
+      display: none;
+    }
+    #difficulty .difficulty-card {
+      width: min(72%, 780px);
+      padding: clamp(14px, 2.4cqw, 38px);
+      border: clamp(2px, 0.35cqw, 5px) solid #ffce45;
+      box-shadow: 0 0 0 clamp(4px, 0.65cqw, 10px) #541638aa;
+      background: linear-gradient(145deg, #261033f5, #120b25f5);
+    }
+    #difficulty h2 {
+      margin: 0;
+      color: #fff0a6;
+      text-transform: uppercase;
+      font:
+        italic 900 clamp(23px, 4.8cqw, 76px) Impact,
+        "Arial Black",
+        sans-serif;
+      letter-spacing: 0.075em;
+      text-shadow: clamp(2px, 0.36cqw, 6px) clamp(2px, 0.36cqw, 6px) #962546;
+    }
+    #difficulty p {
+      margin: 0.45em 0 1.2em;
+      color: #e4d7e5;
+      font-size: clamp(9px, 1.12cqw, 18px);
+    }
+    #difficulty .levelGrid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: clamp(5px, 0.75cqw, 12px);
+    }
+    #difficulty [data-level] {
+      min-height: clamp(76px, 12.5cqw, 190px);
+      padding: clamp(7px, 1.15cqw, 18px);
+      color: #fff8dd;
+      border: 2px solid #875475;
+      background: linear-gradient(155deg, #432243, #21112f);
+      text-transform: uppercase;
+    }
+    #difficulty [data-level="0"] { border-color: #72d9bb; }
+    #difficulty [data-level="1"] { border-color: #ffce45; }
+    #difficulty [data-level="2"] { border-color: #fa5a64; }
+    #difficulty [data-level][data-active="true"] {
+      color: #22112b;
+      border-color: #fff5bc;
+      background: linear-gradient(135deg, #fff0a6, #ffbc3e);
+      box-shadow: 0 0 0 clamp(3px, 0.42cqw, 7px) #a92f4d;
+      transform: translateY(clamp(-3px, -0.42cqw, -7px));
+    }
+    #difficulty .level-name,
+    #difficulty .level-copy {
+      display: block;
+    }
+    #difficulty .level-name {
+      font:
+        italic 900 clamp(14px, 2.2cqw, 35px) Impact,
+        "Arial Black",
+        sans-serif;
+      letter-spacing: 0.05em;
+    }
+    #difficulty .level-copy {
+      margin-top: 0.5em;
+      font-size: clamp(8px, 0.95cqw, 15px);
+      line-height: 1.25;
+      text-transform: none;
+    }
+    #backHome {
+      margin-top: clamp(10px, 1.5cqw, 24px);
+      padding: 0.65em 1.2em;
+      color: #fff4d8;
+      border: 1px solid #f4cb79;
+      background: transparent;
+      text-transform: uppercase;
+      font: bold clamp(9px, 1cqw, 16px) Consolas, monospace;
+    }
+    #frame:has(canvas[aria-label^="Recorrido"]) #touch-controls,
+    #frame:has(#cover:not([hidden])) #touch-controls {display:none!important}
+    main:has(#cover:not([hidden])) > :is(section, footer, #touch-controls,#hint) {
+      display:none;
+    }
+    main:has(#cover:not([hidden])) > nav {
+      display: none;
+    }
+    body:has(#cover:not([hidden])) main {
+      width: min(100%, calc(100dvh * 16 / 9), 1600px);
     }
     main:has(#cover:not([hidden])) #frame {
       aspect-ratio: 16/9;
       min-height: 0;
       margin: auto;
-      max-height: calc(100dvh - 58px);
+      max-height: 100dvh;
     }
     main:has(#cover:not([hidden])) #frame > canvas {
       visibility: hidden;
     }
     @media (max-width: 620px) {
-      #cover #startGame {
-        font-size: 2.5cqw;
-        width: 31%;
-      }
-      #cover #theme {
-        font-size: 1.9cqw;
-        width: 31%;
+      #homeMenu {
+        top: 39%;
+        width: 39%;
       }
       #cover .district {
-        font-size: 1.55cqw;
+        bottom: 3%;
+        font-size: 1.45cqw;
+      }
+      #cover #theme {
+        bottom: 9%;
+        width: 39%;
+      }
+      #cover .cover-hints {
+        right: 2%;
+        bottom: 3%;
+        max-width: 43%;
+        gap: 3px;
+        font-size: 1.25cqw;
+      }
+      #difficulty .difficulty-card {
+        width: 92%;
+      }
+      #difficulty .levelGrid {
+        gap: 4px;
       }
     }
     #credits {
@@ -1205,9 +1405,43 @@
             FIGHT CLUB
           </text>
         </svg>
-        <button id="startGame">▶ JUGAR · ENTER</button>
+        <div id="homeMenu" aria-label="Menú principal">
+          <button id="startGame" type="button" data-home="0" data-active="true">
+            Versus local
+          </button>
+          <button type="button" data-home="1">Arcade</button>
+          <button type="button" data-home="6">Carrera</button>
+          <button type="button" data-home="2">Pibardolimpiadas</button>
+          <button type="button" data-home="3">Entrenamiento</button>
+          <button type="button" data-home="4">Salón de la Fama</button>
+          <button type="button" data-home="5">Opciones</button>
+        </div>
         <button id="theme" aria-pressed="false">♫ ESCUCHAR TEMA</button>
         <div class="district">MATADEROS · LINIERS · BARRIO NAÓN</div>
+        <div class="cover-hints" aria-label="Controles del menú">
+          <span>⌨ ↑ ↓ + ENTER</span><span>🎮 CRUZ + A</span>
+        </div>
+        <div id="difficulty" hidden aria-labelledby="difficultyTitle">
+          <div class="difficulty-card">
+            <h2 id="difficultyTitle">Arcade</h2>
+            <p>Elegí la dificultad. Tres rivales, al mejor de tres rounds.</p>
+            <div class="levelGrid">
+              <button type="button" data-level="0">
+                <span class="level-name">Fácil</span>
+                <span class="level-copy">Para entrar en calor sin comerse una paliza.</span>
+              </button>
+              <button type="button" data-level="1" data-active="true">
+                <span class="level-name">Normal</span>
+                <span class="level-copy">El clásico picado de barrio: intenso y parejo.</span>
+              </button>
+              <button type="button" data-level="2">
+                <span class="level-name">Difícil</span>
+                <span class="level-copy">Acá se juega por el respeto de la cuadra.</span>
+              </button>
+            </div>
+            <button id="backHome" type="button">← Volver al menú</button>
+          </div>
+        </div>
       </div>
       <div id="panel" hidden></div>
     </div>

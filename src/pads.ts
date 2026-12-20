@@ -68,6 +68,6 @@ export function panelInput(press: (button: number) => boolean) {
   } else if (press(0)) el.click();
 }
 export function cycleMode(mode: number, dir: number) {
-  const tabs = nav.querySelectorAll("button");
+  const tabs = nav.querySelectorAll<HTMLButtonElement>("button[data-mode]");
   tabs[(mode + dir + tabs.length) % tabs.length].click();
 }

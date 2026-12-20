@@ -61,7 +61,9 @@ try {
   await key("Escape");
   await run();
   await click("Arcade");
+  await page.locator('[data-level="0"]').click();
   await run();
+  await key("Enter");
   await key("Enter");
   await run(5);
   assert.match(await state(), /Arcade 1\/3/);
@@ -171,12 +173,26 @@ try {
   assert.equal(await medals.locator(".pending").count(), 2);
   assert.match(await page.locator("#champions").innerText(), /Oro:/);
   await click("Arcade");
+  await page.locator('[data-level="0"]').click();
   await key("d");
+  await key("Enter");
   for (let fight = 1; fight <= 3; fight++) {
     if (fight === 1) await key("Enter");
     await run();
     assert.ok((await state()).includes("Arcade " + fight + "/3"));
     await key("Enter");
+    // Let Chromium decode the next opponent before advancing the simulated fight synchronously.
+    await page.waitForFunction(
+      () => {
+        window.run();
+        return document
+          .querySelector("canvas")
+          .getAttribute("aria-label")
+          .startsWith("Combate");
+      },
+      undefined,
+      { polling: 25 },
+    );
     await page.evaluate(() => {
       window.run(12);
       window.next((window.time += 50));
@@ -202,11 +218,15 @@ try {
         n++
       ) {
         send("KeyD", true);
-        send("KeyF", n % 2 === 0);
+        send("KeyF", n % 9 === 0);
+        send("KeyG", n % 9 === 2);
+        send("KeyH", n % 9 === 4);
         window.run();
       }
       send("KeyD", false);
       send("KeyF", false);
+      send("KeyG", false);
+      send("KeyH", false);
       for (const m of methods) delete ctx[m];
       window.run();
     });

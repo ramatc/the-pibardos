@@ -94,8 +94,11 @@ export function impactBadges() {
     rect(mid - 70, 79, 4, 22, color);
     text(hit.label, mid, 95, 13, color);
     if (hit.chain > 1) {
-      rect(mid - 47, 102, 94, 19, gold);
-      text(hit.chain + " GOLPES", mid, 116, 12, ink);
+      const pop = prefs.motion ? 0 : Math.max(0, 6 - hit.age);
+      rect(mid - 61, 106, 126, 27, "#ff476c");
+      rect(mid - 64, 103, 126, 27, gold);
+      text(hit.chain + "×", mid - 37, 124, 21 + pop, ink);
+      text("COMBO", mid + 19, 122, 15, ink);
     }
   });
 }

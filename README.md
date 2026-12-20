@@ -2,7 +2,7 @@
 
 Durante una pelea, soltá los controles y usá Q (J1), Shift derecho (J2), LT en el mando o Provocar en pantalla. El diálogo depende del rival y se interrumpe al recibir un golpe. No consume energía ni modifica el daño. Los créditos están en Opciones → Ver créditos.
 
-En la portada, elegí Jugar, Enter o Start para entrar a la selección, o abrí un modo directamente desde la barra superior. Esc vuelve a la portada desde la selección de Versus. Escuchar tema reproduce la música de inicio; M controla el sonido durante la selección y el combate.
+En la portada, usá las flechas y Enter, la cruceta y A o tocá un modo. Esc retrocede un paso. Escuchar tema reproduce la música de inicio; M controla el sonido durante la selección y el combate.
 
 Abrí **dist/index.html** en el navegador y presioná **Enter**. Dos jugadores locales, sin servidor ni descargas. Para jugar una revancha, presioná Enter después del resultado. Esc o un clic pausa y reanuda.
 
@@ -53,7 +53,7 @@ Pruebas: npm test incluye las reglas de temporada. Con el HTML compilado y Playw
 
 El menú superior está disponible en la selección, en pausa (Esc) y al terminar una partida. Elegir otro modo abandona la pelea. La selección inicial es Versus.
 
-- **Arcade:** A/D o clic para elegir tu personaje. Enfrentá a los otros tres en dificultad creciente. Enter avanza o reintenta la pelea perdida. La dificultad de Opciones se aplica a entrenamiento y torneo, no a la escalera de Arcade.
+- **Arcade:** A/D o clic para elegir tu personaje. Elegí la dificultad antes del luchador y revisá el recorrido de tres peleas con Enter. Confirmá de nuevo para pelear. De cerca, encadená ligero → medio → fuerte (F → G → H por defecto) al conectar. Enter avanza o reintenta la pelea perdida. La dificultad de Opciones se aplica a entrenamiento y torneo, no a la escalera de Arcade.
 - **Pibardolimpiadas:** asigná teclado, mando o CPU a cada participante. En cada cruce, el primero usa J1 y el segundo J2 si juegan con teclado. Activá el bronce antes de la primera semifinal. Elegí escenario y presioná Pelear. Enter después del resultado abre el cuadro o el podio. El cuadro en curso se mantiene solo hasta recargar.
 - **Entrenamiento:** Enter inicia sin presentación. V alterna quieto, guardia y CPU. N alterna energía infinita, Z vida infinita, X muestra áreas de contacto aproximadas y Retroceso reinicia. El historial indica las teclas de J1 y el panel muestra combo, máximo y daño. El reloj no corre.
 - **Salón de la Fama:** los datos reales son fijos. Se guardan hasta 100 resultados virtuales recientes (Versus normal, peleas Arcade y medallas de torneos completos). El navegador puede limitar el almacenamiento local, especialmente al cambiar el archivo o abrirlo en privado.

@@ -134,7 +134,7 @@ export function combatKey(code: string) {
   }
   return code;
 }
-function mappedLabels(device: number) {
+export function mappedLabels(device: number) {
   return assignments[device].map((i) => buttonsByDevice[device][i]);
 }
 function refreshKeys() {

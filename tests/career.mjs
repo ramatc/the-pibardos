@@ -85,6 +85,18 @@ try {
     assert.match(label, /Foco [1-8]/);
     if (n === 0) assert.match(label, /Energía 10%/);
     await enter();
+    // Let Chromium decode the next opponent before advancing the simulated fight synchronously.
+    await page.waitForFunction(
+      () => {
+        window.run();
+        return document
+          .querySelector("canvas")
+          .getAttribute("aria-label")
+          .startsWith("Combate");
+      },
+      undefined,
+      { polling: 25 },
+    );
     await page.evaluate(() => {
       const c = document.querySelector("canvas"),
         ctx = c.getContext("2d");

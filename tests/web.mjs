@@ -101,7 +101,7 @@ try {
     !files.includes("costume0.png") && !files.includes("portraits.png"),
   );
   await page.reload();
-  await page.locator('[data-mode="6"]').click();
+  await page.locator('[data-home="6"]').click();
   await page.getByRole("button", { name: "RAMA", exact: true }).click();
   await page
     .locator(".barrio img")

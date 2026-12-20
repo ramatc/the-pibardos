@@ -45,6 +45,12 @@ try {
   await button(5);
   assert.match(await state(), /EL MC/);
   await button(7);
+  assert.ok(await page.locator("#difficulty").isVisible());
+  await button(14);
+  assert.ok(
+    await page.locator('[data-level="0"][data-active=true]').isVisible(),
+  );
+  await button(0);
   assert.equal(
     await page.locator("nav button[aria-current=true]").textContent(),
     "Arcade",

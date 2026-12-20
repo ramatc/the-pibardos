@@ -140,8 +140,36 @@ function startSelection() {
   unlock();
   sound(330, 660, 0.18, 0.04, "triangle");
 }
-document.querySelector<HTMLButtonElement>("#startGame")!.onclick =
-  startSelection;
+import { createFront, arcadeRoute } from "./front.ts";
+const levelNames = ["FÁCIL", "NORMAL", "DIFÍCIL"];
+let arcadeLevel = 1;
+let routeOpen = false;
+const front = createFront(cover, chooseMode, (level) => {
+  arcadeLevel = level;
+  menu(1);
+});
+function goHome(levels = false) {
+  panel.hidden = true;
+  routeOpen = false;
+  paused = false;
+  ready = true;
+  hint.textContent = "";
+  clear();
+  front.show(levels);
+}
+function chooseMode(id: number) {
+  if (id === 1) goHome(true);
+  else menu(id);
+}
+function backFromSelection() {
+  if (routeOpen) {
+    routeOpen = false;
+    hint.textContent =
+      "ARCADE · CPU " +
+      levelNames[arcadeLevel] +
+      "  /  Elegí luchador y escenario  ·  Enter para ver el recorrido";
+  } else goHome(mode === 1);
+}
 themeButton.onclick = () => {
   if (muted) toggleAudio();
   unlock();
@@ -150,6 +178,7 @@ themeButton.onclick = () => {
 };
 function menu(index: number) {
   startSelection();
+  routeOpen = false;
   mode = index;
   paused = false;
   ready = true;
@@ -160,11 +189,13 @@ function menu(index: number) {
   panel.hidden = ![2, 4, 5, CAREER].includes(mode);
   panel.replaceChildren();
   nav
-    .querySelectorAll("button")
+    .querySelectorAll("button[data-mode]")
     .forEach((b, i) => b.setAttribute("aria-current", String(i === mode)));
   hint.textContent =
     mode === 1
-      ? "ARCADE  /  Elegí con A · D o clic  •  Tres rivales  •  Enter para empezar"
+      ? "ARCADE · CPU " +
+        levelNames[arcadeLevel] +
+        "  /  Elegí luchador y escenario  ·  Enter para ver el recorrido"
       : mode === 3
         ? "ENTRENAMIENTO  /  V rival · N energía · Z vida · X áreas · Retroceso reinicia"
         : "";
@@ -195,9 +226,16 @@ nav.querySelectorAll("button").forEach(
   (button, i) =>
     (button.onclick = () => {
       button.blur();
-      if (ready || paused || game.champion >= 0) menu(i);
+      if (ready || paused || game.champion >= 0) chooseMode(i);
     }),
 );
+const homeButton = document.createElement("button");
+homeButton.textContent = "⌂ Menú";
+homeButton.onclick = () => {
+  homeButton.blur();
+  goHome();
+};
+nav.prepend(homeButton);
 function showCup() {
   panel.hidden = false;
   bracket(
@@ -288,12 +326,13 @@ function devices() {
     if (active && !paused && press(combatButton(7)))
       taps.add("PadTaunt" + index);
     if (!cover.hidden) {
-      if (press(9) || press(0)) {
-        startSelection();
-        break;
-      }
-      if (press(14) || press(15) || press(6) || press(7)) startSelection();
+      if (press(9) || press(0)) front.confirm();
+      else if (press(1)) front.show();
+      else if (press(6) && front.difficulty()) front.show();
+      else if (press(12) || press(14)) front.move(-1);
+      else if (press(13) || press(15)) front.move(1);
       else continue;
+      break;
     }
     if (!active && (press(6) || press(7))) {
       cycleMode(mode, press(6) ? -1 : 1);
@@ -314,6 +353,11 @@ function devices() {
       break;
     }
     if (!ready) continue;
+    if (press(1)) {
+      backFromSelection();
+      break;
+    }
+    if (routeOpen) continue;
     const slot = mode === 1 ? 0 : Math.min(index + prefs.device, 1);
     const move = Number(press(15)) - Number(press(14));
     if (move) {
@@ -344,7 +388,7 @@ function mapInputs(inputs: string[], pads: (Gamepad | undefined)[]) {
         game,
         i,
         mode === 1
-          ? ladder
+          ? arcadeLevel
           : mode === CAREER
             ? Math.min(2, career.round)
             : prefs.level,
@@ -581,6 +625,13 @@ function pause() {
 }
 function enter() {
   if (!panel.hidden) return;
+  if (ready && mode === 1 && !routeOpen) {
+    routeOpen = true;
+    hint.textContent = "Esc para cambiar de luchador  ·  Enter para pelear";
+    clear();
+    return;
+  }
+  routeOpen = false;
   if (game.champion >= 0) {
     if (mode === CAREER) {
       menu(CAREER);
@@ -613,7 +664,7 @@ function enter() {
         "ARCADE   " +
         (ladder + 1) +
         "/3   ·   CPU " +
-        ["FÁCIL", "NORMAL", "DIFÍCIL"][ladder] +
+        levelNames[arcadeLevel] +
         "   ·   " +
         crew[chosen[1]].name;
     }
@@ -647,22 +698,35 @@ window.addEventListener("keydown", (e) => {
   if (e.metaKey || e.ctrlKey || e.altKey) return;
   if (!cover.hidden) {
     if (e.repeat) return;
-    if (e.code === "Enter" || e.code === "Space") {
+    if (
+      [
+        "Enter",
+        "Space",
+        "ArrowUp",
+        "ArrowDown",
+        "ArrowLeft",
+        "ArrowRight",
+        "Escape",
+      ].includes(e.code)
+    ) {
       e.preventDefault();
-      startSelection();
+      if (e.target instanceof HTMLButtonElement) e.target.blur();
+      if (e.code === "Escape") front.show();
+      else if (e.code === "Enter" || e.code === "Space") front.confirm();
+      else front.move(e.code === "ArrowUp" || e.code === "ArrowLeft" ? -1 : 1);
       return;
     }
-    if (e.code === "KeyM") {
+    if (e.code === "KeyM" && !front.difficulty()) {
       themeButton.click();
       return;
     }
-    if (!/^(Key[ADBE]|Digit[1-5]|ArrowLeft|ArrowRight)$/.test(e.code)) return;
-    startSelection();
-  } else if (ready && e.code === "Escape" && mode === 0) {
-    cover.hidden = false;
-    clear();
+    if (front.difficulty() || !/^(Key[ADBE]|Digit[1-5])$/.test(e.code)) return;
+    menu(0);
+  } else if (ready && e.code === "Escape") {
+    backFromSelection();
     return;
   }
+  if (routeOpen && e.code !== "Enter" && e.code !== "KeyM") return;
   if (
     e.code === "Enter" ||
     e.code === "Escape" ||
@@ -744,6 +808,11 @@ screen.onclick = (e) => {
     const box = screen.getBoundingClientRect();
     const x = ((e.clientX - box.left) * 640) / box.width,
       y = ((e.clientY - box.top) * 360) / box.height;
+    if (routeOpen) {
+      if (y >= 290 && x < 175) backFromSelection();
+      else if (y >= 290 && x >= 190 && x <= 460) enter();
+      return;
+    }
     if (y >= 33 && y < 81 && x >= 214 && x < 619) {
       venue = Math.floor((x - 214) / 81);
       return;
@@ -986,11 +1055,11 @@ function roster() {
     );
   });
   rect(232, 298, 176, 29, gold);
-  text("ENTER  ▶  PELEAR", 320, 318, 15, ink);
+  text(mode === 1 ? "VER RECORRIDO ›" : "ENTER  ▶  PELEAR", 320, 318, 15, ink);
   text(
     "E / P · ESTILO     " +
       (mode === 1
-        ? "ARCADE · 3 COMBATES"
+        ? "ARCADE · " + levelNames[arcadeLevel]
         : mode === 3
           ? "ENTRENAMIENTO"
           : practice
@@ -1026,7 +1095,8 @@ function paint() {
   const statusLabel = paused
     ? "Pausa"
     : ready
-      ? "Inicio"
+      ? (routeOpen ? "Recorrido" : "Inicio") +
+        (mode === 1 ? " · CPU " + levelNames[arcadeLevel] : "")
       : win >= 0
         ? "Ganó J" + (win + 1)
         : presentation
@@ -1079,7 +1149,9 @@ function paint() {
   if (screen.getAttribute("aria-label") !== spoken)
     screen.setAttribute("aria-label", spoken);
   if (ready) {
-    roster();
+    if (routeOpen)
+      arcadeRoute(chosen[0], venue, levelNames[arcadeLevel], picks[0]);
+    else roster();
     return;
   }
   if (presentation && !paused) {

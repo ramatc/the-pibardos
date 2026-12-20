@@ -42,6 +42,7 @@ const bundle = [
   "pads",
   "mascots",
   "polish",
+  "front",
   "main",
 ]
   .map((file) =>
