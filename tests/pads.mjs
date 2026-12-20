@@ -35,7 +35,13 @@ try {
       },
       [id, side],
     );
+  await page.evaluate(() => localStorage.setItem("pibardos.lastMode.v1", "1"));
+  await page.reload();
   await run(4);
+  await button(5);
+  assert.ok(await page.locator("#difficulty").isVisible());
+  await button(1);
+  await button(12);
   await button(9);
   assert.ok(await page.locator("#cover").isHidden());
   await button(15);
@@ -44,6 +50,14 @@ try {
   assert.match(await state(), /J2 GASTY/);
   await button(5);
   assert.match(await state(), /EL MC/);
+  const beforeProfile = await state();
+  await button(3, 1);
+  assert.match(await state(), /Ficha · GASTY/);
+  await button(15);
+  await button(0);
+  assert.match(await state(), /Vista previa: TURNO TARDE/);
+  await button(1);
+  assert.equal(await state(), beforeProfile);
   await button(7);
   assert.ok(await page.locator("#difficulty").isVisible());
   await button(14);

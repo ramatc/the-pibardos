@@ -1281,6 +1281,7 @@
       text-transform: uppercase;
       font: bold clamp(9px, 1cqw, 16px) Consolas, monospace;
     }
+    #frame:has(canvas[data-profile]) #touch-controls,
     #frame:has(canvas[aria-label^="Recorrido"]) #touch-controls,
     #frame:has(#cover:not([hidden])) #touch-controls {display:none!important}
     main:has(#cover:not([hidden])) > :is(section, footer, #touch-controls,#hint) {
@@ -1350,6 +1351,214 @@
         width: auto;
       }
     }
+    /* The existing match lock also covers introductions and finishers. */
+    main:has(> nav[data-locked="true"]) > :is(nav, #hint, section, footer) {
+      display: none;
+    }
+    html:not(.touch-capable) main:has(> nav[data-locked="true"]) {
+      width: min(100vw, calc(100dvh * 16 / 9));
+      min-width: 0;
+    }
+    @media (orientation: landscape) {
+      .touch-capable main:has(> nav[data-locked="true"]) {
+        --rail: clamp(106px, 14vw, 146px);
+        max-width: none;
+      }
+      .touch-capable nav[data-locked="true"] ~ #frame {
+        height: 100dvh;
+        min-height: 0;
+      }
+      .touch-capable nav[data-locked="true"] ~ #frame > canvas {
+        width: min(calc(100vw - 2 * var(--rail)), calc(100dvh * 16 / 9));
+      }
+      .touch-capable nav[data-locked="true"] ~ #frame .touch-group {
+        width: var(--rail);
+      }
+      .touch-capable nav[data-locked="true"] ~ #frame .touch-key {
+        min-width: 0;
+        padding: 0;
+        overflow-wrap: anywhere;
+      }
+      .touch-capable nav[data-locked="true"] ~ #frame .touch-group:last-of-type button {
+        font-size: clamp(10px, 1.27vw, 13px);
+      }
+    }
+    /* The artwork and all controls stay live throughout the opening shot. */
+    #cover #theme {
+      width: min(19%, 242px);
+      font-size: clamp(7px, 1cqw, 15px);
+    }
+    #cover #introToggle {
+      position: absolute;
+      z-index: 2;
+      bottom: 11.5%;
+      left: calc(5% + min(20%, 252px));
+      width: min(11%, 138px);
+      padding: clamp(4px, .55cqw, 9px) 0;
+      text-transform: uppercase;
+      font: bold clamp(7px, 1cqw, 15px) Consolas, monospace;
+      color: #ffe7a9;
+      background: #150d23d9;
+      border: 1px solid #ffcf475e;
+    }
+    #cover .startCorner {
+      position: absolute;
+      right: 4%;
+      bottom: 13%;
+      z-index: 2;
+      display: grid;
+      gap: .55cqw;
+      justify-items: end;
+      text-align: right;
+    }
+    #cover:has(#difficulty:not([hidden])) :is(.startCorner,#introToggle,.cover-hints) {
+      display:none;
+    }
+    #cover #modeSummary, #cover #lastMode {
+      background: #10091ee8;
+      color: #fff2d7;
+      padding: .52em .9em;
+      font: bold 1.05cqw Consolas, monospace;
+      text-transform: uppercase;
+      letter-spacing: .06em;
+    }
+    #cover #lastMode {
+      color: #90f8ff;
+      border: 1px solid #74edf899;
+    }
+    #cover #pressStart {
+      color: #210e2f;
+      font: italic 900 2.6cqw Impact, "Arial Black", sans-serif;
+      letter-spacing: .045em;
+      padding: .38em 1.3em .38em 1.1em;
+      background: linear-gradient(105deg,#fff3ad,#ffbe34 80%);
+      border: none;
+      border-left: .55cqw solid #fff8e1;
+      transform: skewX(-7deg);
+      box-shadow: -.36cqw .48cqw #ef3858, -.65cqw .8cqw #210e2f;
+    }
+    #pressStart::before {content:"▶";font: .68em sans-serif;vertical-align:.1em;margin-right:.65em}
+    #cover #pressStart:active {transform:skewX(-7deg) translateY(.3cqw)}
+    #cover .cover-hints {right:4%}
+    nav button {
+      text-transform: uppercase;
+      background: linear-gradient(110deg,#2a1d41,#1a152f);
+      letter-spacing:.025em;
+      border-color:#754064;
+    }
+    nav button[aria-current="true"], #panel button.primary {
+      background:linear-gradient(105deg,#fff0a8,#ffbd37);
+      border-color:#f24865;
+      color:#24102c;
+    }
+    #panel {
+      border-top-color:#ffc54b;
+      background:radial-gradient(ellipse at top right,#392045,#120f24 65%);
+    }
+    #panel h1 {
+      text-transform:uppercase;
+      font-style:italic;
+      text-shadow: .06em .08em #a5224b;
+    }
+    @keyframes openingShot {
+      from {transform:scale(1.085); filter:brightness(.68)}
+      to {transform:scale(1); filter:brightness(1)}
+    }
+    @keyframes titleArrival {
+      from {translate:-5% 4%; opacity:.48}
+      to {translate:0; opacity:1}
+    }
+    @keyframes cityLight {
+      from {opacity:.6}
+      to {opacity:1}
+    }
+    @keyframes panelIn {
+      from {opacity:.72;translate:0 4px}
+      to {opacity:1;translate:0}
+    }
+    @media (prefers-reduced-motion:no-preference) {
+      html:not(.quiet-ui) #cover[data-intro="on"] img {
+        transform-origin:70% 33%;
+        animation:openingShot 1.6s cubic-bezier(.2,.75,.3,1);
+      }
+      html:not(.quiet-ui) #cover[data-intro="on"] .wordmark {
+        animation:titleArrival .5s ease-out;
+      }
+      html:not(.quiet-ui) #cover[data-intro="on"]::after {
+        background-image:radial-gradient(ellipse at 80% 68%,#ffab563b,transparent 54%),repeating-linear-gradient(0deg,transparent 0 3px,#16092033 3px 4px);
+        animation:cityLight 4s ease-in-out infinite alternate;
+      }
+      html:not(.quiet-ui) :is(#difficulty:not([hidden]),#panel:not([hidden]),#frame:has(#cover[hidden]) > canvas) {
+        animation:panelIn .16s ease-out;
+      }
+    }
+    .quiet-ui #homeMenu button {transition:none}
+    @media (prefers-reduced-motion:reduce) {
+      #homeMenu button {transition:none}
+      .rise article {animation:none}
+    }
+    @media (max-width:620px) {
+      #cover #theme {width:24%}
+      #cover #introToggle {left:30%;width:14%}
+      #cover #modeSummary,#cover #lastMode {font-size:1.5cqw}
+      #cover #pressStart {font-size:3.2cqw}
+    }
+    @media (orientation:portrait) and (max-width:740px) {
+      main:has(#cover:not([hidden])) #frame {
+        height:100dvh;
+        aspect-ratio:auto;
+      }
+      #cover:not([hidden]) {
+        overflow-y:auto;
+        display:grid;
+        grid-template-columns:1fr 1fr;
+        grid-template-rows:minmax(150px, 28dvh) auto minmax(340px,1fr) 44px 36px;
+        gap:6px;
+        padding:0 5%;
+        background:linear-gradient(155deg,#331335,#0e091e 80%);
+      }
+      #cover img {height:min(36dvh,66vw); object-position:60% 20%}
+      #cover::before {background:linear-gradient(0deg,#180d28 0%,transparent 50%);height:min(36dvh,66vw)}
+      #cover .wordmark {width:42%;left:3%;top:3%}
+      #cover .cover-hints, #cover #modeSummary {display:none}
+      #cover .startCorner, #homeMenu, #cover #theme, #cover #introToggle, #cover .district {
+        position:relative;
+        inset:auto;
+        width:auto;
+        height:auto;
+      }
+      #cover .startCorner {grid-area:2/1/3/3;gap:7px;justify-items:stretch;margin:0 3% 8px}
+      #cover #pressStart {font-size:clamp(19px,5vw,28px);min-height:44px}
+      #cover #lastMode {font-size:12px;min-height:36px}
+      #homeMenu {grid-area:3/1/4/3;gap:5px}
+      #homeMenu button {font-size:clamp(16px,4vw,22px);padding-left:5%}
+      #cover #theme,#cover #introToggle {grid-row:4;text-align:center;font-size:11px}
+      #cover .district {grid-area:5/1/6/3;align-self:center;text-align:center;font-size:10px}
+      #cover:has(#difficulty:not([hidden])) {overflow:hidden;display:block}
+      #cover:has(#difficulty:not([hidden])) .district {display:none}
+      #difficulty .levelGrid button {min-height:60px}
+      #difficulty .level-name {font-size:20px}
+      #difficulty .level-copy {font-size:12px}
+      #difficulty #backHome {min-height:44px;font-size:13px}
+    }
+    #voiceCaption {
+      pointer-events:none;
+      position:fixed;
+      z-index:12;
+      bottom:max(7dvh,env(safe-area-inset-bottom));
+      left:50%;
+      transform:translateX(-50%);
+      max-width:min(80vw,740px);
+      width:max-content;
+      padding:.42em .9em;
+      background:#100b21f2;
+      border-left:4px solid #ffcc49;
+      color:#fff4d6;
+      font:bold clamp(13px,1.6vw,22px)/1.25 Consolas, monospace;
+      text-align:center;
+      overflow-wrap:anywhere;
+    }
+    .touch-capable #voiceCaption {max-width:65vw}
   </style>
   <main>
     <nav aria-label="Modos de juego"></nav>
@@ -1417,6 +1626,12 @@
           <button type="button" data-home="5">Opciones</button>
         </div>
         <button id="theme" aria-pressed="false">♫ ESCUCHAR TEMA</button>
+        <button id="introToggle" type="button" aria-pressed="true">Intro: sí</button>
+        <div class="startCorner">
+          <button id="lastMode" type="button" hidden title="Último modo jugado"></button>
+          <div id="modeSummary" aria-live="polite"></div>
+          <button id="pressStart" type="button">PRESIONÁ START</button>
+        </div>
         <div class="district">MATADEROS · LINIERS · BARRIO NAÓN</div>
         <div class="cover-hints" aria-label="Controles del menú">
           <span>⌨ ↑ ↓ + ENTER</span><span>🎮 CRUZ + A</span>
@@ -1446,6 +1661,7 @@
       <div id="panel" hidden></div>
     </div>
     <div id="hint"></div>
+    <div id="voiceCaption" role="status" aria-live="polite" hidden></div>
     <section>
       <b
         >J1　<kbd>WASD</kbd> mover　<kbd>F G H</kbd> golpes　<kbd>R</kbd>
@@ -1465,6 +1681,7 @@
       100% · <strong id="callKeys">Q / Shift derecho</strong> provocar
     </footer>
   </main>
+  <script id="voiceBank" type="application/json">__VOICE_BANK__</script>
   <script>
     /*GAME*/
   </script>
@@ -1495,8 +1712,8 @@
         "Dash",
         "Agarre",
         "Esp.",
-        "Definitiva",
-        "Provocar",
+        "Súper",
+        "Prov.",
       ];
       buttons.slice(4).forEach((b, i) => (b.textContent = actions[i]));
       for (const keys of [buttons.slice(0, 4), buttons.slice(4)]) {

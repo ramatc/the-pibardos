@@ -65,3 +65,8 @@ Cada lado elige luchador independientemente del estilo. Los proyectiles se regis
 - Gasty: Gank recorre hasta 80 px antes del impacto. Tilt encadena tres golpes. Push a producción emite una onda de hasta 204 px. Cada acierto suma 4 % al próximo daño hasta tres cargas. Recibir daño o pasar 120 pasos sin acertar reinicia la racha.
 - Llanos: Turno tarde tiene 18 pasos de preparación y 150 de daño base. Flash aleja a Llanos si conecta. One Tap responde a un golpe recibido en los primeros 12 pasos, no a un agarre. Bloquear durante los cuatro primeros pasos de guardia potencia el siguiente acierto un 20 % durante 90 pasos.
 En un enlace confirmado, el medio adelanta 3 cuadros de arranque y el fuerte 6. De cerca, ligero → medio → fuerte suma tres impactos y 192 de daño con estilo equilibrado sin bonificaciones.
+## Lectura de los impactos
+
+- **Contra**: el golpe entra mientras el rival prepara un ataque. **Castigo**: entra durante su recuperación. Son avisos, no bonificaciones de daño.
+- El indicador muestra el último impacto y, desde el segundo golpe, el daño acumulado del combo. El fuerte conserva su nombre aunque el escalado reduzca el daño. El número de la definitiva refleja la vida efectivamente descontada, no su daño teórico.
+- La anticipación, el retroceso y el retorno a la postura son visuales. El arco azul indica bloqueo. Con movimiento o destellos reducidos se omiten las partículas y se conserva el resumen de daño.

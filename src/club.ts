@@ -1,3 +1,4 @@
+import { voiceChannel } from "./voices.ts";
 import { crew, panels } from "./roster.ts";
 import { panelPortrait, skinGoal, unlockedSkins } from "./skins.ts";
 
@@ -32,6 +33,8 @@ export const prefs = {
   volume: 80,
   music: 80,
   fx: 90,
+  voices: 80,
+  subtitles: 1,
   device: 0,
   deadzone: 35,
   sensitivity: 50,
@@ -52,7 +55,14 @@ try {
   storageOK = false;
 }
 function limit(k: Preference) {
-  return ["music", "fx", "volume", "sensitivity", "deadzone"].includes(k)
+  return [
+    "music",
+    "fx",
+    "voices",
+    "volume",
+    "sensitivity",
+    "deadzone",
+  ].includes(k)
     ? 100
     : ["level", "shake", "device"].includes(k)
       ? 2
@@ -202,6 +212,8 @@ export function options() {
     volume: "General",
     music: "Música",
     fx: "Efectos",
+    voices: "Voces",
+    subtitles: "Subtítulos de voz",
     level: "CPU",
     shake: "Sacudida",
     device: "Controles",
@@ -229,7 +241,7 @@ export function options() {
         return `<label>${labels[k]}${field}</label>`;
       })
       .join("") +
-    `</div><p>Menú · LT / RT modo, cruceta navegar, A aceptar, B volver. Selección · LB / RB escenario, X estilo.</p><p>Pelea · Cruceta o stick para moverte. ${pad.slice(0, 3).join(" / ")} golpes, ${pad[5]} especial, ${pad[3]} dash, ${pad[4]} agarre, ${pad[6]} definitiva, Start pausa. Provocar · ${[0, 1, 2].map((i) => mappedLabels(i)[7]).join(" / ")}.</p><button id="full">Pantalla completa</button> <button id="cast">Ver créditos</button> <button id="bindings">Personalizar controles</button> <span id="save"></span>`;
+    `</div><p id="voiceStatus">${voiceChannel.available ? "Voces disponibles · Los subtítulos funcionan también sin sonido." : "Sin voces grabadas · Se mantienen la música y los efectos."}</p><p>Menú · LT / RT modo, cruceta navegar, A aceptar, B volver. Selección · LB / RB escenario, X estilo.</p><p>Pelea · Cruceta o stick para moverte. ${pad.slice(0, 3).join(" / ")} golpes, ${pad[5]} especial, ${pad[3]} dash, ${pad[4]} agarre, ${pad[6]} definitiva, Start pausa. Provocar · ${[0, 1, 2].map((i) => mappedLabels(i)[7]).join(" / ")}.</p><button id="full">Pantalla completa</button> <button id="cast">Ver créditos</button> <button id="bindings">Personalizar controles</button> <span id="save"></span>`;
   panel.querySelector<HTMLButtonElement>("#bindings")!.onclick = bindingPanel;
   panel.querySelector<HTMLButtonElement>("#cast")!.onclick = () => {
     panel.scrollTop = 0;
@@ -401,36 +413,46 @@ function cupTitle(title: string) {
   return `<header class="cup-banner">${crest}<div><small>THE PIBARDOS / FIGHT CLUB</small><h1>${title}</h1></div><div class="pennants" aria-hidden="true">${flags}</div></header>`;
 }
 const localResults = new Map<string, number[]>();
+function editionResults(edition: RealEdition) {
+  const events = edition.disciplinas.slice();
+  const optional = !events.some((d) => d.disciplina === "Fight Club");
+  if (optional) events.push({ disciplina: "Fight Club", ganador: null });
+  const key = "medals." + JSON.stringify([edition.id, events]);
+  if (!localResults.has(key)) {
+    let scores = events.map((d) =>
+      crew.findIndex((p) => p.name === d.ganador?.toUpperCase()),
+    );
+    try {
+      const data = JSON.parse(
+        localStorage.getItem("pibardos." + key + ".v1") || "null",
+      );
+      if (
+        Array.isArray(data) &&
+        data.length === events.length &&
+        data.every((n) => Number.isInteger(n) && n >= -1 && n < crew.length)
+      )
+        scores = data;
+    } catch {
+      storageOK = false;
+    }
+    localResults.set(key, scores);
+  }
+  const winners = localResults.get(key)!;
+  return { events, optional, key, winners };
+}
+export function realMedals(id: number) {
+  return editions.flatMap((edition) => {
+    const { events, winners } = editionResults(edition);
+    return events.filter((_, i) => winners[i] === id).map((d) => d.disciplina);
+  });
+}
 function medalBoard() {
   const board = document.createElement("section");
   board.id = "medals";
   panel.append(board);
   let edition = editions[editions.length - 1];
   function show(edit = false) {
-    const events = edition.disciplinas.slice();
-    const optional = !events.some((d) => d.disciplina === "Fight Club");
-    if (optional) events.push({ disciplina: "Fight Club", ganador: null });
-    const key = "medals." + JSON.stringify([edition.id, events]);
-    if (!localResults.has(key)) {
-      let scores = events.map((d) =>
-        crew.findIndex((p) => p.name === d.ganador?.toUpperCase()),
-      );
-      try {
-        const data = JSON.parse(
-          localStorage.getItem("pibardos." + key + ".v1") || "null",
-        );
-        if (
-          Array.isArray(data) &&
-          data.length === events.length &&
-          data.every((n) => Number.isInteger(n) && n >= -1 && n < crew.length)
-        )
-          scores = data;
-      } catch {
-        storageOK = false;
-      }
-      localResults.set(key, scores);
-    }
-    const winners = localResults.get(key)!;
+    const { events, optional, key, winners } = editionResults(edition);
     const total = events.length - Number(optional && winners.at(-1) === -1);
     const medals = crew.map((_, id) => winners.filter((w) => w === id).length);
     const ranking = crew.map((_, i) => i).sort((a, b) => medals[b] - medals[a]);

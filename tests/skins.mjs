@@ -78,6 +78,13 @@ try {
     await page.evaluate(() => [...window.portraits].sort()),
     [1, 2, 3],
   );
+  await page.keyboard.press("v");
+  await page.keyboard.press("ArrowRight");
+  assert.match(
+    await canvas.getAttribute("aria-label"),
+    /Ficha · LIZORZO.*3 victorias virtuales.*LUFFY equipada.*EZREAL bloqueada/,
+  );
+  await page.keyboard.press("Escape");
   for (const x of [242, 397, 552]) await toggle(x);
   assert.deepEqual(
     await page.evaluate(() =>

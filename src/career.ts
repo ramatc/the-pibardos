@@ -1,3 +1,4 @@
+import { voiceChannel } from "./voices.ts";
 import { crew, panels } from "./roster.ts";
 import { panelPortrait, restoreSkinProgress } from "./skins.ts";
 import { panel, saveResult } from "./club.ts";
@@ -441,6 +442,7 @@ export function careerPanel(start: () => void) {
     choice.querySelectorAll<HTMLButtonElement>("[data-answer]").forEach(
       (b, i) =>
         (b.onclick = () => {
+          voiceChannel.play(id, "career", career.rival);
           s.answers.push(i);
           storeSeason();
           render();

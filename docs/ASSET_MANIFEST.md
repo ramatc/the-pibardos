@@ -1,5 +1,20 @@
-# Producción de recursos · Contrato propuesto
-**No hay arte final integrado.** Se inspeccionaron diez referencias privadas. No copiarlas al proyecto distribuible. La generación de imágenes está disponible, pero no se verificó continuidad entre cuadros. FFmpeg permitió inspeccionar los formatos recibidos.
+# Recursos integrados · Sprint 1
+
+El build web contiene 23 PNG (47 420 530 bytes) en `dist/web/art/`. Los nombres de la tabla omiten la extensión. La versión autónoma incluye los gráficos en el HTML.
+
+| Uso | Archivos | Cantidad |
+|---|---|---:|
+| Portada y mapa | cover, barrio | 2 |
+| Luchadores | rama, lizorzo, gasty, llanos | 4 |
+| Disfraces | costume0 a costume7 | 8 |
+| Retratos | portraits, portraits2 | 2 |
+| Escenarios | dharma, duo, duo2, error, gesell, larrap, mc | 7 |
+
+HTML web: 245 507 bytes. HTML autónomo: 63 473 089 bytes. Sin grabaciones de voz en esta entrega. Para incorporar clips, seguir la [guía de voces](VOICE_RECORDING_GUIDE.md) y volver a medir ambos formatos. No distribuir referencias privadas. Revisar el arte y los permisos antes de publicar.
+
+## Propuesta histórica de producción
+
+Las secciones siguientes describen el contrato propuesto, no el inventario del build actual.
 
 ## Del diseño al juego
 | Ubicación propuesta | Contenido |

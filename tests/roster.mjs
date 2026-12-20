@@ -25,6 +25,39 @@ try {
   await wait(80);
   assert.match(await state(), /J1 GASTY · J2 LLANOS/);
   await snap("roster");
+  const selection = await state();
+  await press("v");
+  await wait(65);
+  assert.match(
+    await state(),
+    /Ficha · GASTY.*Personalidad: Competitivo.*GANK.*PENTAKILL.*Videojuegos.*GOKU.*EZIO AUDITORE/,
+  );
+  await snap("profile-gasty");
+  await press("ArrowRight");
+  await wait(80);
+  assert.match(
+    await state(),
+    /Ficha · LLANOS.*Personalidad: Sereno.*Básquet.*Fuerza/,
+  );
+  await press("Space");
+  await wait(120);
+  assert.match(await state(), /Vista previa: TURNO TARDE/);
+  await snap("profile-move");
+  await press("ArrowRight");
+  await wait(70);
+  assert.match(
+    await state(),
+    /Ficha · RAMA.*Personalidad: Impulsivo.*Fútbol.*Carrera/,
+  );
+  await press("ArrowRight");
+  await wait(80);
+  assert.match(
+    await state(),
+    /Ficha · LIZORZO.*Personalidad: Creativo.*ONDA SONORA.*925/,
+  );
+  await press("Escape");
+  await wait(50);
+  assert.equal(await state(), selection);
   await press("Enter");
   await wait(450);
   await snap("newvs");

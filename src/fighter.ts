@@ -137,6 +137,8 @@ function frameFor(p: Fighter, t: number) {
 function animateStance(p: Fighter, t: number) {
   const tint = tones[p.kind];
   const move = p.action && attacks[p.action];
+  // Presentation only: change the silhouette around the planted foot, never reach or timing.
+  const weight = [1.15, 0.9, 0.83, 1.04][p.kind];
   const beat = t / [8, 5.5, 10, 6.5][p.kind] + p.id * Math.PI;
   let lean = 0,
     compress = 0;
@@ -170,19 +172,24 @@ function animateStance(p: Fighter, t: number) {
     case "wind":
       if (move) {
         const load = Math.min(1, (p.age + 1) / move.start);
-        lean = -load * (p.action === "h" ? 0.105 : 0.055);
-        compress = load * 0.08;
+        const anticipation = load * (2 - load);
+        lean = -anticipation * weight * (p.action === "h" ? 0.115 : 0.058);
+        compress = anticipation * weight * 0.075;
       }
       break;
     case "active":
     case "recover":
       if (move) {
         const elapsed = p.age - move.start;
-        const extension =
-          p.pose === "active"
-            ? 1
-            : Math.max(0, 1 - (elapsed - move.live + 1) / 7);
-        lean = extension * (p.action === "t" ? 0.095 : 0.032);
+        const returnTime = Math.min(
+          1,
+          Math.max(0, (elapsed - move.live + 1) / (8 * weight)),
+        );
+        const extension = 1 - returnTime * returnTime * (3 - 2 * returnTime);
+        lean =
+          extension *
+          weight *
+          (p.action === "t" ? 0.095 : p.action === "h" ? 0.06 : 0.032);
         compress = -extension * 0.025;
         if (
           extension &&
@@ -211,10 +218,16 @@ function animateStance(p: Fighter, t: number) {
       }
       break;
     case "hurt":
-    case "block":
-      lean = -Math.min(1, p.lock / 10) * (p.pose === "hurt" ? 0.12 : 0.045);
-      compress = -lean * 0.65;
+    case "block": {
+      const brace = p.pose === "block";
+      const reaction = Math.min(1, p.lock / 10);
+      const recoil = p.flash / 12;
+      lean =
+        -(brace ? 0.04 : 0.105) * reaction -
+        (recoil * recoil * (brace ? 0.018 : 0.065)) / weight;
+      compress = brace ? 0.075 * reaction : -lean * 0.52;
       break;
+    }
     case "rise":
       compress = p.lock * 0.035;
       lean = p.lock * 0.013;
@@ -371,8 +384,9 @@ export function draw(p: Fighter, _side: number, t: number) {
   }
   c.restore();
 
-  if (p.flash && p.hp) {
-    const bx = x + Math.max(-22, Math.min(22, p.face * 15)),
+  // Regular hits already have a contact effect and a HUD label.
+  if (p.flash && p.hp && !prefs.motion && p.note === "ESQUIVE") {
+    const bx = x + p.face * 15,
       by = y - (p.low ? 40 : 92);
     for (let j = 0; j < 10; j++) {
       const angle = j * 0.628,
@@ -383,13 +397,11 @@ export function draw(p: Fighter, _side: number, t: number) {
         bx + Math.cos(angle) * r,
         by + Math.sin(angle) * r,
         p.flash > 7 ? 3 : 1,
-        p.note === "BLOQUEO" ? tones[p.kind] : j % 2 ? gold : paper,
+        j % 2 ? gold : paper,
       );
     }
-    if (p.note) {
-      const mid = Math.min(595, Math.max(45, x));
-      rect(mid - 41, by - 49, 82, 17, ink);
-      text(p.note, mid, by - 36, 12, gold);
-    }
+    const mid = Math.min(595, Math.max(45, x));
+    rect(mid - 41, by - 49, 82, 17, ink);
+    text(p.note, mid, by - 36, 12, gold);
   }
 }

@@ -13,13 +13,19 @@ const impacts = [0, 1].map(() => ({
   blocked: false,
   kind: 0,
   chain: 0,
+  damage: 0,
+  total: 0,
+  direction: 1,
 }));
 let zoom = 1,
   focus = 320;
 export function resetShow() {
   zoom = 1;
   focus = 320;
-  for (const hit of impacts) hit.age = 60;
+  for (const hit of impacts) {
+    hit.age = 60;
+    hit.total = hit.damage = hit.chain = 0;
+  }
 }
 export function updateShow(m: Match) {
   for (const hit of impacts) hit.age++;
@@ -34,24 +40,32 @@ export function camera() {
   c.scale(zoom, zoom);
   c.translate(-focus, -278);
 }
+export function finalDamage(attacker: number) {
+  return impacts[1 - attacker].damage;
+}
 export function showImpact(m: Match, before: number[]) {
   m.p.forEach((p, i) => {
     const damage = before[i] - p.hp;
     const blocked = p.pose === "block" && p.flash === 12;
     if (!blocked && damage <= 0) return;
-    const kind = m.p[1 - i].kind;
+    const attacker = m.p[1 - i],
+      kind = attacker.kind;
     const tag = blocked
       ? "BLOQUEO"
-      : p.note === "CONTRA"
-        ? "CONTRA"
-        : p.note === "AGARRE"
-          ? "AGARRE"
-          : damage >= 100
-            ? "FUERTE"
-            : damage >= 65
-              ? "MEDIO"
-              : "RÁPIDO";
+      : p.note === "CONTRA" || p.note === "CASTIGO" || p.note === "AGARRE"
+        ? p.note
+        : attacker.action === "h"
+          ? "FUERTE"
+          : attacker.action === "g"
+            ? "MEDIO"
+            : attacker.action === "f"
+              ? "RÁPIDO"
+              : "IMPACTO";
+    const total = p.chain > 1 ? impacts[i].total + damage : damage;
     Object.assign(impacts[i], {
+      direction: p.face,
+      damage,
+      total,
       age: 0,
       health: before[i],
       label: blocked ? tag : tag + " · " + damage,
@@ -66,6 +80,16 @@ export function showImpact(m: Match, before: number[]) {
       sound(1380, 1050, 0.065, 0.024);
     } else {
       const weight = Math.min(1, damage / 120);
+      if (tag === "CASTIGO" || tag === "CONTRA")
+        sound(tag === "CASTIGO" ? 740 : 540, 185, 0.13, 0.047, "square");
+      else if (p.chain > 1)
+        sound(
+          220 * Math.pow(2, Math.min(5, p.chain - 1) / 4),
+          660,
+          0.09,
+          0.038,
+          "triangle",
+        );
       sound(
         230 - 85 * weight,
         40,
@@ -87,7 +111,7 @@ export function healthTrail(i: number, x: number, hp: number) {
 }
 export function impactBadges() {
   impacts.forEach((hit, i) => {
-    if (hit.age > 38) return;
+    if (hit.age > (hit.chain > 1 ? 60 : 38)) return;
     const mid = (hit.blocked ? i === 0 : i === 1) ? 88 : 552,
       color = hit.blocked ? "#7eeaff" : crew[hit.kind].color;
     rect(mid - 70, 79, 140, 22, ink);
@@ -99,6 +123,8 @@ export function impactBadges() {
       rect(mid - 64, 103, 126, 27, gold);
       text(hit.chain + "×", mid - 37, 124, 21 + pop, ink);
       text("COMBO", mid + 19, 122, 15, ink);
+      rect(mid - 64, 130, 126, 18, ink);
+      text(hit.total + " DAÑO", mid, 144, 12, paper);
     }
   });
 }
@@ -118,20 +144,54 @@ export function streaks(m: Match) {
 }
 export function sparks() {
   if (prefs.motion || prefs.flashes) return;
-  for (const { age, kind, x, y, blocked } of impacts) {
+  for (const { age, kind, x, y, blocked, damage, direction } of impacts) {
     if (age >= 16) continue;
     c.save();
     c.globalAlpha = Math.min(1, (16 - age) / 7);
     if (blocked) {
-      c.strokeStyle = "#8befff";
-      c.lineWidth = 3;
-      c.beginPath();
-      c.ellipse(x, y, 13 + age, 39 + age, 0, 0, Math.PI * 2);
-      c.stroke();
+      c.translate(x, y);
+      c.scale(direction, 1);
+      for (let band = 0; band < 2; band++) {
+        c.beginPath();
+        c.ellipse(
+          -6,
+          0,
+          17 + age * 0.6 + band * 6,
+          38 + age * 0.55,
+          0,
+          -1.27,
+          1.27,
+        );
+        c.strokeStyle = band ? "#70eaff" : paper;
+        c.lineWidth = band ? 2 : 4;
+        c.stroke();
+      }
+      for (const sign of [-1, 1])
+        rect(20 + age, sign * (10 + age * 1.7), 9 - age * 0.4, 3, "#8befff");
     } else {
-      for (let k = 0; k < 14; k++) {
+      const weight = Math.min(1, damage / 120);
+      const tint = crew[kind].color;
+      if (age < 9) {
+        c.save();
+        c.translate(x, y);
+        c.scale(direction, 1);
+        c.rotate(-0.25);
+        for (let ray = 0; ray < 8; ray++) {
+          c.rotate(Math.PI / 4);
+          const radius = (ray % 2 ? 18 : 32) * (0.55 + weight) * (1 - age / 11);
+          c.fillStyle = ray % 2 ? gold : tint;
+          c.beginPath();
+          c.moveTo(0, -5);
+          c.lineTo(radius, 0);
+          c.lineTo(0, 5);
+          c.fill();
+        }
+        rect(-5, -5, 10, 10, paper);
+        c.restore();
+      }
+      for (let k = 0; k < 6 + Math.round(8 * weight); k++) {
         const angle = k * 2.4,
-          distance = 10 + (age + 1) * (2 + (k % 5));
+          distance = 10 + (age + 1) * (2 + (k % 5)) * (0.6 + weight * 0.55);
         c.save();
         c.translate(
           x + Math.cos(angle) * distance,

@@ -323,6 +323,7 @@ function contact(p: Fighter, q: Fighter, wave: Match["waves"][number] = null) {
     a,
     blocked,
     counter,
+    punish: q.pose === "recover",
     wave,
     direction: wave?.dir ?? p.face,
     dodge:
@@ -415,11 +416,13 @@ function resolve(m: Match, h: NonNullable<ReturnType<typeof contact>>) {
     q.lock = down ? 36 : a.stun;
     q.note = counter
       ? "CONTRA"
-      : q.chain > 1
-        ? q.chain + " GOLPES"
-        : k === "t"
-          ? "AGARRE"
-          : "";
+      : h.punish
+        ? "CASTIGO"
+        : q.chain > 1
+          ? q.chain + " GOLPES"
+          : k === "t"
+            ? "AGARRE"
+            : "";
   }
   m.stop = Math.max(m.stop, blocked ? 2 : k === "h" ? 6 : 3);
 }

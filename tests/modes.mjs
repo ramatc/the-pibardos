@@ -175,6 +175,10 @@ try {
   await click("Arcade");
   await page.locator('[data-level="0"]').click();
   await key("d");
+  await key("v");
+  await run();
+  assert.match(await state(), /Ficha · LIZORZO.*Ping-pong/);
+  await key("Escape");
   await key("Enter");
   for (let fight = 1; fight <= 3; fight++) {
     if (fight === 1) await key("Enter");

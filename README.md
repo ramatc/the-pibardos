@@ -1,8 +1,8 @@
 # The Pibardos: Fight Club · La Esquina · combate ilustrado
 
-Durante una pelea, soltá los controles y usá Q (J1), Shift derecho (J2), LT en el mando o Provocar en pantalla. El diálogo depende del rival y se interrumpe al recibir un golpe. No consume energía ni modifica el daño. Los créditos están en Opciones → Ver créditos.
+Durante una pelea, soltá los controles y usá Q (J1), Shift derecho (J2), LT en el mando o Prov. en pantalla. El diálogo depende del rival y se interrumpe al recibir un golpe. No consume energía ni modifica el daño. Los créditos están en Opciones → Ver créditos.
 
-En la portada, usá las flechas y Enter, la cruceta y A o tocá un modo. Esc retrocede un paso. Escuchar tema reproduce la música de inicio; M controla el sonido durante la selección y el combate.
+En la portada, usá las flechas y Enter, la cruceta y A o tocá un modo. La animación no bloquea los controles: Enter o Start entran a Versus si no cambiaste la selección. **Intro: sí/no** recuerda tu preferencia en este navegador. Después de iniciar una pelea, el acceso **Último** (R o RB en la portada) vuelve a abrir ese modo, no reanuda la pelea. Sin almacenamiento local se puede jugar igual. Esc retrocede un paso. Escuchar tema reproduce la música de inicio; M controla el sonido durante la selección y el combate.
 
 Abrí **dist/index.html** en el navegador y presioná **Enter**. Dos jugadores locales, sin servidor ni descargas. Para jugar una revancha, presioná Enter después del resultado. Esc o un clic pausa y reanuda.
 
@@ -13,6 +13,12 @@ Abrí **dist/index.html** en el navegador y presioná **Enter**. Dos jugadores l
 | Dash / agarre | R / T | J / K |
 
 Retrocedé para bloquear. Combiná atrás y abajo contra ataques bajos. Abajo + ligero golpea abajo; usá medio durante el salto para un aéreo. El agarre vence a la defensa de cerca. Probá encadenar ligero, medio y fuerte al conectar. Con 100 de energía, usá Y (J1) o L (J2) en el suelo a corta distancia. B en el inicio o los resultados alterna la práctica con 100 para ambos en cada round. La energía se gasta incluso al fallar.
+
+**Fichas de luchador:** en la selección, tocá Ver ficha sobre un retrato, presioná V (J1) o Y en el mando. Cambiá de luchador con las flechas o la cruceta. Espacio o A muestra cada especial por turno; también podés tocar su fila. Esc o B vuelve sin cambiar la pelea. La vista previa usa una simulación independiente, sin otorgar victorias. Los valores son de base por impacto, sin bonificaciones ni reducción por combo. La ficha usa los controles del jugador que eligió al luchador (J1 si ambos o ninguno lo eligieron). Las medallas son del medallero real local; las victorias y el mejor avance en Carrera corresponden al progreso de desbloqueo virtual de este navegador.
+
+Durante el combate la arena ocupa el espacio disponible y oculta la navegación. Esc, Start o un toque en la arena abren la pausa con movimientos y secuencias de golpes según la configuración. Para usar pantalla completa, activala desde Opciones.
+
+Para aportar tomas y probar el canal de voces, consultá la [guía de grabación](docs/VOICE_RECORDING_GUIDE.md). El juego no requiere grabaciones para funcionar.
 
 ## La Esquina · estilos
 
@@ -72,7 +78,7 @@ En Larrap, Gesell o cualquier pelea con Lizorzo, buscá a Nano a la izquierda y 
 
 Con el HTML compilado y Playwright disponible, ejecutar `node tests/polish.mjs` para verificar las nuevas señales y la caché del escenario.
 
-## Candidata local · Fase 7
+## Sprint 1 · Arcade Polish
 
 Ver [informe de pruebas, limitaciones y distribución](docs/QA.md). No se publicó el juego.
 
@@ -80,10 +86,10 @@ Ver [informe de pruebas, limitaciones y distribución](docs/QA.md). No se public
 
 Con Node 24.13.1, desde la raíz:
 
-- `npm test`: reglas del duelo, CPU y cuadro de torneo.
+- `npm test`: duelo, CPU, torneo, balance, temporada y álbum.
 - `node build.mjs`: genera el HTML autónomo desde shell.html y los módulos TypeScript en orden explícito. El ensamblador admite las importaciones estáticas con punto y coma del prototipo, no es un empaquetador general.
 - Con TypeScript 5.9.3 disponible: `tsc --noEmit --noUnusedLocals --noUnusedParameters --noFallthroughCasesInSwitch --noImplicitReturns`.
-- Con Playwright 1.61.1 y Chromium instalados localmente: `node tests/modes.mjs`, `node tests/venues.mjs`, `node tests/browser.mjs`, `node tests/roster.mjs` y `node tests/cadence.mjs`. TOOL_ROOT puede apuntar a otra carpeta que contenga node_modules y reciba las capturas. La prueba de cadencia simula frecuencias de dibujo, no mide FPS físicos.
+- Con Playwright 1.61.1 y Chromium instalados localmente: después del build, ejecutar los [16 flujos de QA](docs/QA.md#evidencia-reproducible). TOOL_ROOT puede apuntar a otra carpeta que contenga node_modules y reciba las capturas. La prueba de cadencia simula frecuencias de dibujo, no mide FPS físicos.
 
 Ver [plan y pruebas pendientes](docs/IMPLEMENTATION_PLAN.md).
 

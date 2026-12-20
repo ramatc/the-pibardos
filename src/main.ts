@@ -31,6 +31,7 @@ import { arena, venues, venueStrip } from "./venues.ts";
 let venue = 0;
 import { versus, summary, effects, portrait, statusBars } from "./larrap.ts";
 import { sound, beat, titleBeat, unlock, muted, toggleAudio } from "./audio.ts";
+import { voiceChannel } from "./voices.ts";
 import { finisher, stinger, titles } from "./finish.ts";
 import { spectators } from "./mascots.ts";
 import {
@@ -38,6 +39,7 @@ import {
   updateShow,
   camera,
   showImpact,
+  finalDamage,
   streaks,
   sparks,
   healthTrail,
@@ -61,7 +63,7 @@ let game = duel(),
   clock = 0;
 const keys = new Set<string>(),
   taps = new Set<string>();
-import { combatButton, combatKey } from "./club.ts";
+import { combatButton, combatKey, mappedLabels } from "./club.ts";
 const layouts = [
   [
     "KeyA",
@@ -140,6 +142,11 @@ function startSelection() {
   unlock();
   sound(330, 660, 0.18, 0.04, "triangle");
 }
+import { createProfile } from "./profile.ts";
+const profile = createProfile();
+function browseProfile(delta: number) {
+  profile.open((profile.id + delta + crew.length) % crew.length, chosen, picks);
+}
 import { createFront, arcadeRoute } from "./front.ts";
 const levelNames = ["FÁCIL", "NORMAL", "DIFÍCIL"];
 let arcadeLevel = 1;
@@ -148,7 +155,16 @@ const front = createFront(cover, chooseMode, (level) => {
   arcadeLevel = level;
   menu(1);
 });
+function refreshMenuEffects() {
+  document.documentElement.classList.toggle(
+    "quiet-ui",
+    Boolean(prefs.motion || prefs.flashes),
+  );
+}
+refreshMenuEffects();
 function goHome(levels = false) {
+  profile.close();
+  refreshMenuEffects();
   panel.hidden = true;
   routeOpen = false;
   paused = false;
@@ -177,6 +193,8 @@ themeButton.onclick = () => {
   themeButton.blur();
 };
 function menu(index: number) {
+  profile.close();
+  refreshMenuEffects();
   startSelection();
   routeOpen = false;
   mode = index;
@@ -327,12 +345,19 @@ function devices() {
       taps.add("PadTaunt" + index);
     if (!cover.hidden) {
       if (press(9) || press(0)) front.confirm();
+      else if (press(5) && !front.difficulty()) front.replayMode();
       else if (press(1)) front.show();
       else if (press(6) && front.difficulty()) front.show();
       else if (press(12) || press(14)) front.move(-1);
       else if (press(13) || press(15)) front.move(1);
       else continue;
       break;
+    }
+    if (profile.id >= 0) {
+      if (press(1) || press(3)) profile.close();
+      else if (press(14) || press(15)) browseProfile(press(14) ? -1 : 1);
+      else if (press(0)) profile.demo();
+      continue;
     }
     if (!active && (press(6) || press(7))) {
       cycleMode(mode, press(6) ? -1 : 1);
@@ -359,6 +384,10 @@ function devices() {
     }
     if (routeOpen) continue;
     const slot = mode === 1 ? 0 : Math.min(index + prefs.device, 1);
+    if (press(3)) {
+      profile.open(chosen[slot], chosen, picks);
+      break;
+    }
     const move = Number(press(15)) - Number(press(14));
     if (move) {
       chosen[slot] = (chosen[slot] + move + crew.length) % crew.length;
@@ -591,6 +620,7 @@ function updateTaunts(pads: (Gamepad | undefined)[], inputs: string[]) {
     const keyboard = seat === 0 && taps.has(side ? "ShiftRight" : "KeyQ");
     if (!keyboard && !(pads[pad] && taps.has("PadTaunt" + pad))) return;
     calls[side] = 108;
+    voiceChannel.play(p.kind, "taunt", chosen[1 - side]);
     sound(260 + p.kind * 60, 420 + p.kind * 80, 0.12, 0.035, "triangle");
   });
 }
@@ -612,12 +642,14 @@ function paintTaunts() {
   });
 }
 function clear() {
+  voiceChannel.stop();
   calls.fill(0);
   keys.clear();
   taps.clear();
   acc = 0;
 }
 function pause() {
+  voiceChannel.stop();
   if (!ready && game.champion < 0) {
     paused = true;
     clear();
@@ -632,6 +664,7 @@ function enter() {
     return;
   }
   routeOpen = false;
+  const rematch = mode === 0 && !ready && game.champion >= 0;
   if (game.champion >= 0) {
     if (mode === CAREER) {
       menu(CAREER);
@@ -669,6 +702,7 @@ function enter() {
         crew[chosen[1]].name;
     }
     bots = [createBot(), createBot()];
+    front.remember(mode);
     presentation = 240;
     resetShow();
     matchIndex++;
@@ -680,6 +714,7 @@ function enter() {
     if (mode === 3) resetLab();
   } else paused = !paused;
   clear();
+  if (rematch) voiceChannel.announce("rematch");
 }
 window.addEventListener("blur", pause);
 document.addEventListener("visibilitychange", () => {
@@ -696,6 +731,16 @@ window.addEventListener("keydown", (e) => {
     return;
   }
   if (e.metaKey || e.ctrlKey || e.altKey) return;
+  if (profile.id >= 0) {
+    if (e.code === "Tab") return;
+    e.preventDefault();
+    if (e.repeat) return;
+    if (["Escape", "KeyV"].includes(e.code)) profile.close();
+    else if (["ArrowLeft", "KeyA"].includes(e.code)) browseProfile(-1);
+    else if (["ArrowRight", "KeyD"].includes(e.code)) browseProfile(1);
+    else if (e.code === "Space" || e.code === "Enter") profile.demo();
+    return;
+  }
   if (!cover.hidden) {
     if (e.repeat) return;
     if (
@@ -714,6 +759,10 @@ window.addEventListener("keydown", (e) => {
       if (e.code === "Escape") front.show();
       else if (e.code === "Enter" || e.code === "Space") front.confirm();
       else front.move(e.code === "ArrowUp" || e.code === "ArrowLeft" ? -1 : 1);
+      return;
+    }
+    if (e.code === "KeyR" && !front.difficulty()) {
+      front.replayMode();
       return;
     }
     if (e.code === "KeyM" && !front.difficulty()) {
@@ -758,6 +807,10 @@ window.addEventListener("keydown", (e) => {
     return;
   }
   if (ready) {
+    if (e.code === "KeyV") {
+      profile.open(chosen[0], chosen, picks);
+      return;
+    }
     if (/^Digit[1-5]$/.test(e.code)) {
       venue = Number(e.code.slice(-1)) - 1;
       return;
@@ -776,6 +829,7 @@ window.addEventListener("keydown", (e) => {
     return;
   }
   if (e.code === "KeyM") {
+    voiceChannel.stop();
     toggleAudio();
     return;
   }
@@ -808,6 +862,16 @@ screen.onclick = (e) => {
     const box = screen.getBoundingClientRect();
     const x = ((e.clientX - box.left) * 640) / box.width,
       y = ((e.clientY - box.top) * 360) / box.height;
+    if (profile.id >= 0) {
+      if (y >= 315) {
+        if (x <= 163) profile.close();
+        else if (x < 390) profile.demo();
+        else browseProfile(x < 507 ? -1 : 1);
+      } else if (x < 195 && y >= 114 && y <= 303) profile.demo();
+      else if (x >= 204 && y >= 121 && y < 175)
+        profile.demo(Math.floor((y - 121) / 18));
+      return;
+    }
     if (routeOpen) {
       if (y >= 290 && x < 175) backFromSelection();
       else if (y >= 290 && x >= 190 && x <= 460) enter();
@@ -818,6 +882,16 @@ screen.onclick = (e) => {
       return;
     }
     const index = Math.floor((x - 12) / 155);
+    if (
+      index >= 0 &&
+      index < crew.length &&
+      x - (12 + index * 155) >= 113 &&
+      y >= 143 &&
+      y < 194
+    ) {
+      profile.open(index, chosen, picks);
+      return;
+    }
     if (index >= 0 && index < 4 && y >= 264 && y <= 287) {
       toggleSkin(index, x < 12 + index * 155 + 36 ? -1 : 1);
       skinInfoUntil[index] = clock + 300;
@@ -840,6 +914,7 @@ function tick() {
   const pads = devices();
   if (paused) return;
   clock++;
+  if (profile.id >= 0) profile.tick();
   if (!cover.hidden || (ready && panel.hidden)) {
     if (preview || cover.hidden) titleBeat(themeFrame++);
     return;
@@ -847,6 +922,20 @@ function tick() {
   if (ready) return;
   if (game.champion >= 0) {
     const elapsed = clock - resultStart;
+    if (elapsed === 50)
+      voiceChannel.play(
+        chosen[game.champion],
+        "win",
+        chosen[1 - game.champion],
+      );
+    if (elapsed === 175)
+      voiceChannel.play(
+        chosen[1 - game.champion],
+        "loss",
+        chosen[game.champion],
+      );
+    if (elapsed === 95 && mode === 2 && cup && !cup.next)
+      voiceChannel.announce("champion");
     if (elapsed <= 40 && elapsed % 10 === 0) {
       const note = victoryTunes[game.p[game.champion].kind][elapsed / 10 - 1];
       sound(note, note, elapsed === 40 ? 0.65 : 0.22, 0.055, "triangle");
@@ -859,11 +948,16 @@ function tick() {
   }
   if (!game.cinema) beat(clock, venue);
   if (presentation) {
+    if (presentation === 240) voiceChannel.play(chosen[0], "entry", chosen[1]);
+    if (presentation === 130)
+      voiceChannel.play(chosen[1], "dialogue", chosen[0]);
     presentation--;
     taps.clear();
     return;
   }
   if (intro) {
+    if (intro === 75 && game.round === 1) voiceChannel.announce("roundOne");
+    if (intro === 24) voiceChannel.announce("fight");
     if (intro === 75) sound(740, 732, 0.32, 0.063, "triangle");
     if (intro === 24) sound(988, 960, 0.41, 0.068, "triangle");
     intro--;
@@ -881,6 +975,10 @@ function tick() {
   const wait = game.wait;
   const previousStop = game.stop;
   const health = [game.p[0].hp, game.p[1].hp];
+  const previousActions =
+    voiceChannel.available || voiceChannel.hasCaptions
+      ? [game.p[0].action, game.p[1].action]
+      : null;
   const grounded = game.p.map((p) => !p.y && !p.dash);
   const cinematic = game.cinema?.id;
   step(game, inputs, 5, [isHumanSide(0), isHumanSide(1)]);
@@ -891,6 +989,10 @@ function tick() {
     }
     if (p.lock || game.wait || game.cinema || health[i] > p.hp) calls[i] = 0;
   });
+  if (previousActions && !wait && !previousStop && cinematic === undefined)
+    voiceChannel.combat(game, health, previousActions);
+  if (!wait && game.wait && game.result.startsWith("K.O."))
+    voiceChannel.announce("ko");
   updateShow(game);
   if (!wait && !previousStop) showImpact(game, health);
   if (mode === 3) {
@@ -1003,6 +1105,9 @@ function roster() {
       text(goal.wins + " victorias", mid, 170, 11, paper);
       text("o " + goal.dates + " en Carrera", mid, 185, 10, color);
     }
+    rect(x + 114, 157, 34, 31, color);
+    text("VER", x + 131, 170, 11, ink);
+    text("FICHA", x + 131, 182, 10, ink);
     rect(x, 194, 150, 24, color);
     text(name, mid, 212, 19, ink);
     text(alias, mid, 232, 10, color);
@@ -1057,7 +1162,7 @@ function roster() {
   rect(232, 298, 176, 29, gold);
   text(mode === 1 ? "VER RECORRIDO ›" : "ENTER  ▶  PELEAR", 320, 318, 15, ink);
   text(
-    "E / P · ESTILO     " +
+    "V / Y · FICHA   E / P · ESTILO   " +
       (mode === 1
         ? "ARCADE · " + levelNames[arcadeLevel]
         : mode === 3
@@ -1079,6 +1184,10 @@ function paint() {
   if (nav.dataset.locked !== String(locked)) {
     nav.dataset.locked = String(locked);
     nav.querySelectorAll("button").forEach((b) => (b.disabled = locked));
+  }
+  if (profile.id >= 0) {
+    profile.paint(clock);
+    return;
   }
   const live = !ready && !presentation && game.champion < 0;
   const sceneTime = prefs.motion ? 0 : clock;
@@ -1187,7 +1296,11 @@ function paint() {
     return;
   }
   if (game.cinema && !paused) {
-    finisher(game, !!prefs.motion || !!prefs.flashes);
+    finisher(
+      game,
+      !!prefs.motion || !!prefs.flashes,
+      finalDamage(game.cinema.id),
+    );
     return;
   }
   c.save();
@@ -1250,7 +1363,8 @@ function paint() {
     text("PAUSA  /  MOVIMIENTOS", 320, 108, 20, gold);
     game.p.forEach(({ kind }, side) => {
       const x = side ? 473 : 167,
-        key = side ? "P" : "E",
+        labels = mappedLabels(side),
+        key = labels[5],
         color = tones[kind];
       text("J" + (side + 1) + "  ·  " + crew[kind].name, x, 142, 18, color);
       kits[kind].forEach((k, j) => {
@@ -1264,10 +1378,18 @@ function paint() {
         );
         text(specials[k], x + 132, 171 + j * 26, 12, color, "right");
       });
-      text((side ? "L" : "Y") + "  ·  " + titles[kind], x, 260, 12, gold);
+      text(labels[6] + "  ·  " + titles[kind], x, 254, 12, gold);
+      text(labels.slice(0, 3).join(" › "), x, 276, 12, paper);
     });
     rect(224, 287, 192, 29, gold);
     text("ENTER  ▶  SEGUIR", 320, 307, 14, ink);
+    text(
+      "Atrás: guardia   ·   Abajo + atrás: cubrir bajos   ·   Start o toque: seguir",
+      320,
+      334,
+      11,
+      paper,
+    );
   }
   rect(0, 345, 640, 15, ink);
   text(

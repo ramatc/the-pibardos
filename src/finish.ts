@@ -30,7 +30,7 @@ export function stinger(id: number, t: number) {
     sound(id ? 160 : 420, id ? 38 : 140, 0.16, 0.11, id ? "sine" : "triangle");
   if (t === 78) sound(id ? 124 : 300, 32, 0.65, 0.2, id ? "sine" : "sawtooth");
 }
-export function finisher(m: Match, still: boolean) {
+export function finisher(m: Match, still: boolean, damage: number) {
   if (!m.cinema) return;
   const { id: side, t } = m.cinema,
     id = m.p[side].kind,
@@ -44,6 +44,7 @@ export function finisher(m: Match, still: boolean) {
     text(crew[id].name, 452, 132, 34, col);
     text(crew[id].alias, 452, 160, 15, paper);
     text("DEFINITIVA", 452, 220, 16, gold);
+    text(damage + " DAÑO", 452, 259, 25, paper);
     text(titles[id], 320, 337, 22, paper);
     return;
   }
@@ -138,6 +139,24 @@ export function finisher(m: Match, still: boolean) {
       b = m.p[rival],
       dir = side ? -1 : 1;
     const pulse = (t - 30) % 12;
+    if (hit && t < 100) {
+      const age = t - 78;
+      c.save();
+      c.translate(320, 224);
+      c.scale(dir, 1);
+      c.globalAlpha = (1 - age / 22) * 0.68;
+      for (let j = 0; j < 12; j++) {
+        const y = (j - 6) * 14;
+        rect(
+          age * 9 - 130 + ((j * 53) % 81),
+          y,
+          100 + ((j * 37) % 160),
+          2 + (j % 3),
+          j % 3 ? col : paper,
+        );
+      }
+      c.restore();
+    }
     const punch = pulse < 7 || hit;
     const offset = hit ? Math.min(130, (t - 78) * 6) : pulse < 4 ? 10 : 0;
     const target = 320 + dir * (34 + offset);
@@ -220,8 +239,10 @@ export function finisher(m: Match, still: boolean) {
         );
         c.restore();
       }
-      rect(238, 52, 164, 22, col);
-      text("IMPACTO FINAL", 320, 68, 13, ink);
+      rect(205, 52, 132, 22, col);
+      text("IMPACTO FINAL", 271, 68, 13, ink);
+      rect(337, 52, 98, 22, gold);
+      text(damage + " DAÑO", 386, 68, 13, ink);
       rect(164, 79, 312, 51, ink);
       text(
         ["BUILD FAILED", "BASS DROP", "PENTAKILL", "FIN DE TURNO"][id],

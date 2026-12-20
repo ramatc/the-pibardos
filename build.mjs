@@ -1,3 +1,4 @@
+import { voicePack } from "./voice-pack.mjs";
 import { stripTypeScriptTypes } from "node:module";
 import { readFileSync, mkdirSync, copyFileSync, writeFileSync } from "node:fs";
 const read = (file) => readFileSync(file, "utf8");
@@ -36,6 +37,7 @@ const bundle = [
   "finish",
   "album",
   "club",
+  "voices",
   "season",
   "barrio",
   "career",
@@ -43,6 +45,7 @@ const bundle = [
   "mascots",
   "polish",
   "front",
+  "profile",
   "main",
 ]
   .map((file) =>
@@ -69,5 +72,8 @@ for (const web of [true, false]) {
     copyFileSync(path, "dist/web/" + path);
     return path;
   });
-  writeFileSync(web ? "dist/web/index.html" : "dist/index.html", html);
+  writeFileSync(
+    web ? "dist/web/index.html" : "dist/index.html",
+    html.replace("__VOICE_BANK__", () => voicePack(web)),
+  );
 }

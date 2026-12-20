@@ -36,8 +36,28 @@ try {
         text,
         { timeout: 3500 },
       );
+    assert.equal(await page.locator("#pressStart").count(), 1);
+    assert.equal(
+      (await page.locator("#pressStart").textContent()).trim(),
+      "PRESIONÁ START",
+    );
+    assert.ok(await page.locator("#lastMode").isHidden());
+    await page.locator("#introToggle").click();
+    assert.equal(
+      await page.locator("#cover").getAttribute("data-intro"),
+      "off",
+    );
     await snap("inicio");
     assert.equal(await page.locator("#homeMenu button").count(), 7);
+    if (mobile) {
+      await page.setViewportSize({ width: 390, height: 844 });
+      for (const button of await page.locator("#homeMenu button").all()) {
+        const box = await button.boundingBox();
+        assert.ok(box.height >= 44 && box.y + box.height <= 844);
+      }
+      await snap("vertical");
+      await page.setViewportSize({ width: 844, height: 390 });
+    }
     if (mobile) await page.locator('[data-home="1"]').tap();
     else {
       await key("ArrowDown");
@@ -85,8 +105,71 @@ try {
       await key("Enter");
       await key("Enter");
       await key("Enter");
+      await wait("Recorrido");
+      await key("Enter");
     } else await tap(320, 313);
     await wait("Arcade 1/3");
+    await key("Enter");
+    await wait("Combate");
+    await page.reload();
+    assert.equal(
+      await page.locator("#cover").getAttribute("data-intro"),
+      "off",
+    );
+    assert.match(await page.locator("#lastMode").innerText(), /arcade/i);
+    await snap("ultimo");
+    if (mobile) await page.locator("#lastMode").tap();
+    else await key("r");
+    assert.ok(await page.locator("#difficulty").isVisible());
+    await key("Escape");
+    await page.locator("#introToggle").click();
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.reload();
+    assert.equal(
+      await page.locator("#introToggle").getAttribute("aria-pressed"),
+      "true",
+    );
+    assert.equal(
+      await page
+        .locator("#cover img")
+        .evaluate((el) => getComputedStyle(el).animationName),
+      "none",
+    );
+    await page.locator("#pressStart").click();
+    await wait("Inicio");
+    assert.equal(
+      await page.locator('nav [data-mode="0"]').getAttribute("aria-current"),
+      "true",
+    );
+    if (!mobile) {
+      await page.emulateMedia({ reducedMotion: "no-preference" });
+      await page.evaluate(() => {
+        localStorage.setItem(
+          "pibardos.options.v1",
+          JSON.stringify({ motion: 1 }),
+        );
+        localStorage.setItem("pibardos.lastMode.v1", "99");
+      });
+      await page.reload();
+      assert.ok(await page.locator("#lastMode").isHidden());
+      assert.equal(
+        await page
+          .locator("#cover img")
+          .evaluate((el) => getComputedStyle(el).animationName),
+        "none",
+      );
+      await page.addInitScript(() =>
+        Object.defineProperty(window, "localStorage", {
+          get() {
+            throw new Error("Blocked");
+          },
+        }),
+      );
+      await page.reload();
+      await page.locator("#introToggle").click();
+      await key("Enter");
+      await wait("Inicio");
+    }
     assert.deepEqual(errors, []);
     await page.close();
   }

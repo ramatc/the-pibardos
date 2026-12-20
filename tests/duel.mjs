@@ -41,6 +41,19 @@ test("trades, throw clash and counter", () => {
   );
   assert.equal(run(pair(), 6, "f", "h")[1].note, "CONTRA");
 });
+test("only a hit during recovery is a punish; damage is unchanged", () => {
+  const m = pair(60);
+  run(m, 9, "", "t");
+  assert.equal(m.p[1].pose, "recover");
+  const [, defender] = run(m, 6, "f");
+  assert.deepEqual(
+    [defender.note, defender.hp, m.stats[0].damage],
+    ["CASTIGO", 955, 45],
+  );
+  const late = pair(60);
+  run(late, 35, "", "t");
+  assert.equal(run(late, 6, "f")[1].note, "");
+});
 test("buffer and combo scaling", () => {
   let m = pair();
   run(m, 7, "f");

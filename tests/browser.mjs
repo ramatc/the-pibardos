@@ -119,9 +119,35 @@ try {
   await wait(75);
   console.log(await state());
   assert.match(await state(), /880/);
+  for (const [width, height] of [
+    [1366, 768],
+    [1920, 1080],
+    [1280, 820],
+  ]) {
+    await page.setViewportSize({ width, height });
+    assert.equal(await page.locator("nav").isVisible(), false);
+    assert.equal(await page.locator("main > footer").isVisible(), false);
+    const bounds = await page.locator("#frame > canvas").boundingBox();
+    assert.ok(Math.abs(bounds.width - Math.min(width, (height * 16) / 9)) < 1);
+    assert.ok(Math.abs(bounds.width / bounds.height - 16 / 9) < 0.001);
+    assert.ok(
+      await page.evaluate(
+        () =>
+          document.documentElement.scrollHeight <= innerHeight &&
+          document.documentElement.scrollWidth <= innerWidth,
+      ),
+    );
+  }
   await press("Escape");
   await wait(40);
   assert.match(await state(), /Pausa/);
+  assert.ok(await page.locator("nav").isVisible());
+  assert.ok(
+    await page.evaluate(
+      () =>
+        window.messages.has("F › G › H") && window.messages.has("U › I › O"),
+    ),
+  );
   await press("Escape");
   await wait(500);
   await page.screenshot({

@@ -90,12 +90,34 @@ try {
   await page.keyboard.down("d");
   await advance(93);
   await page.keyboard.up("d");
+  await key("h");
+  await advance(12);
+  await key("g");
+  await advance(14);
+  await key("f");
+  const combo = await advance(17);
+  assert.match(await state(), /J2 808/);
+  assert.ok(combo.includes("FUERTE · 84"));
+  assert.ok(
+    combo.includes("3×") && combo.includes("192 DAÑO"),
+    combo.join(","),
+  );
+  await shot("combo14");
+  await key("Escape");
+  await key("c");
+  await key("Enter");
+  await key("Enter");
+  await advance(82);
+  await page.keyboard.down("d");
+  await advance(93);
+  await page.keyboard.up("d");
   await key("y");
   const cut = await advance(36);
   assert.ok(cut.includes("DODO"), "signature intro");
   await shot("cut6");
   const final = await advance(73);
   assert.ok(final.includes("IMPACTO FINAL"));
+  assert.ok(final.includes("260 DAÑO"));
   await shot("final6");
   await page.reload();
   await advance(2);
@@ -128,7 +150,27 @@ try {
   await key("y");
   const still = await advance(36);
   assert.ok(still.includes("EL ÚLTIMO DEPLOY"));
+  assert.ok(still.includes("260 DAÑO"));
   assert.match(await state(), /J2 740/);
+  await advance(120);
+  assert.match(await state(), /Combate/);
+  await key("Escape");
+  await key("c");
+  await key("Enter");
+  await key("Enter");
+  await advance(82);
+  await page.keyboard.down("d");
+  await advance(93);
+  await page.keyboard.up("d");
+  await key("f");
+  await advance(12);
+  await key("g");
+  await advance(14);
+  await key("h");
+  const quietCombo = await advance(17);
+  assert.match(await state(), /J2 808/);
+  assert.ok(quietCombo.includes("192 DAÑO"));
+  await shot("combo14-reduced");
   assert.deepEqual(errors, []);
   console.log(
     "Intro, three spectators, stage cache, impact, guard, reduced effects OK",

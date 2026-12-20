@@ -9,13 +9,73 @@ export function createFront(
   const cards = Array.from(
     levels.querySelectorAll<HTMLButtonElement>("[data-level]"),
   );
+  const start = cover.querySelector<HTMLButtonElement>("#pressStart")!;
+  const last = cover.querySelector<HTMLButtonElement>("#lastMode")!;
+  const toggle = cover.querySelector<HTMLButtonElement>("#introToggle")!;
+  const summary = cover.querySelector<HTMLElement>("#modeSummary")!;
+  const descriptions: Record<string, string> = {
+    0: "Dos jugadores · Una pelea",
+    1: "Tres rivales · Una leyenda",
+    2: "Semifinales, bronce y final",
+    3: "Entrená tus golpes y combos",
+    4: "Medallas, figuritas e historial",
+    5: "Audio, pantalla y controles",
+    6: "Entrená y peleá por el barrio",
+  };
+  const introKey = "pibardos.intro.v1";
+  const lastKey = "pibardos.lastMode.v1";
+  function read(key: string) {
+    try {
+      return localStorage.getItem(key);
+    } catch {
+      return null;
+    }
+  }
+  function save(key: string, value: string) {
+    try {
+      localStorage.setItem(key, value);
+    } catch {
+      toggle.title = "El navegador no permite guardar preferencias";
+    }
+  }
+  function introPreference(enabled: boolean) {
+    cover.dataset.intro = enabled ? "on" : "off";
+    toggle.textContent = enabled ? "Intro: sí" : "Intro: no";
+    toggle.setAttribute("aria-pressed", String(enabled));
+  }
+  introPreference(read(introKey) !== "off");
+  toggle.onclick = () => {
+    introPreference(cover.dataset.intro !== "on");
+    save(introKey, cover.dataset.intro!);
+    toggle.blur();
+  };
+  function displayLast(id: string | null) {
+    const target = modesList.find((b) => b.dataset.home === id);
+    last.hidden = !target || id === "4" || id === "5";
+    if (target && !last.hidden) {
+      last.textContent =
+        "Último: " + target.textContent!.trim() + "  ·  R / RB";
+      last.onclick = () => {
+        last.blur();
+        target.click();
+      };
+    }
+  }
+  displayLast(read(lastKey));
   let modeIndex = 0,
     levelIndex = 1;
   function select(index: number) {
     const list = levels.hidden ? modesList : cards;
     const i = (index + list.length) % list.length;
-    if (levels.hidden) modeIndex = i;
-    else levelIndex = i;
+    if (levels.hidden) {
+      modeIndex = i;
+      const button = modesList[i];
+      summary.textContent = descriptions[button.dataset.home!];
+      start.setAttribute(
+        "aria-label",
+        "Presioná Start: " + button.textContent!.trim(),
+      );
+    } else levelIndex = i;
     list.forEach((b, j) => {
       b.dataset.active = String(i === j);
       b.setAttribute("aria-pressed", String(i === j));
@@ -40,7 +100,19 @@ export function createFront(
       };
     });
   cover.querySelector<HTMLButtonElement>("#backHome")!.onclick = () => show();
+  start.onclick = () => {
+    start.blur();
+    modesList[modeIndex].click();
+  };
+  select(0);
   return {
+    remember(id: number) {
+      displayLast(String(id));
+      save(lastKey, String(id));
+    },
+    replayMode() {
+      if (levels.hidden && !last.hidden) last.click();
+    },
     show,
     difficulty: () => !levels.hidden,
     move: (delta: number) =>

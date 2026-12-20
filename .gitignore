@@ -1,6 +1,8 @@
 node_modules/
 dist/
 *.zip
+/voices/*.wav
+/voices/*.mp3
 debug.log
 
 # Local costume references, not game assets

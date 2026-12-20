@@ -66,6 +66,19 @@ export function unlockedSkins(id: number) {
     (goal) => stats.wins >= goal.wins || stats.dates >= goal.dates,
   ).length;
 }
+export function wardrobeDetails(id: number) {
+  const { wins, dates } = wardrobe[id];
+  const count = unlockedSkins(id);
+  return {
+    wins,
+    dates,
+    outfits: costumes[id].variants.map((variant, i) => ({
+      name: variant?.name ?? "ORIGINAL",
+      equipped: (variant?.name ?? "ORIGINAL") === skinLabel(id),
+      requirement: i > count ? milestones[i - 1] : null,
+    })),
+  };
+}
 export function skinGoal(id: number) {
   const count = unlockedSkins(id),
     goal = milestones[count];

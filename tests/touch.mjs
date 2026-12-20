@@ -71,6 +71,27 @@ try {
   await page.getByRole("button", { name: "Versus" }).tap();
   await run(2);
   const game = page.locator("#frame > canvas");
+  const tapProfile = async (x, y) => {
+    const box = await game.boundingBox();
+    await page.touchscreen.tap(
+      box.x + (box.width * x) / 640,
+      box.y + (box.height * y) / 360,
+    );
+    await run(3);
+  };
+  const initial = await game.getAttribute("aria-label");
+  await tapProfile(142, 170);
+  assert.match(await game.getAttribute("aria-label"), /Ficha · RAMA/);
+  assert.ok(await controls.isHidden());
+  await tapProfile(567, 338);
+  await tapProfile(316, 150);
+  assert.match(
+    await game.getAttribute("aria-label"),
+    /Vista previa: FREESTYLE/,
+  );
+  await tapProfile(75, 332);
+  assert.equal(await game.getAttribute("aria-label"), initial);
+  assert.ok(await controls.isVisible());
   const tapStart = async () => {
     const b = await game.boundingBox();
     await page.touchscreen.tap(b.x + b.width / 2, b.y + b.height * 0.86);
@@ -96,8 +117,21 @@ try {
   await run(18);
   assert.match(await game.getAttribute("aria-label"), /J2 880/);
   await expectBounds(page);
+  assert.equal(await page.locator("nav").isVisible(), false);
+  assert.ok(
+    await page.evaluate(
+      () => document.documentElement.scrollHeight <= innerHeight,
+    ),
+  );
+  await tapStart();
+  await run(2);
+  assert.match(await game.getAttribute("aria-label"), /Pausa/);
+  await tapStart();
+  await run(2);
+  assert.match(await game.getAttribute("aria-label"), /Combate/);
   await page.screenshot({ path: resolve(root, "touch7.png") });
   for (const [width, height] of [
+    [844, 390],
     [667, 375],
     [1024, 768],
     [740, 360],
