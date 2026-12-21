@@ -191,6 +191,8 @@ try {
   await page.screenshot({
     path: resolve(process.env.TOOL_ROOT || ".", "results.png"),
   });
+  await wait(1600);
+  assert.doesNotMatch(await state(), /Soltá los botones/);
   await press("e");
   await press("p");
   await press("p");

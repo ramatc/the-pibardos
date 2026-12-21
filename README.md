@@ -4,7 +4,7 @@ Durante una pelea, soltá los controles y usá Q (J1), Shift derecho (J2), LT en
 
 En la portada, usá las flechas y Enter, la cruceta y A o tocá un modo. La animación no bloquea los controles: Enter o Start entran a Versus si no cambiaste la selección. **Intro: sí/no** recuerda tu preferencia en este navegador. Después de iniciar una pelea, el acceso **Último** (R o RB en la portada) vuelve a abrir ese modo, no reanuda la pelea. Sin almacenamiento local se puede jugar igual. Esc retrocede un paso. Escuchar tema reproduce la música de inicio; M controla el sonido durante la selección y el combate.
 
-Abrí **dist/index.html** en el navegador y presioná **Enter**. Dos jugadores locales, sin servidor ni descargas. Para jugar una revancha, presioná Enter después del resultado. Esc o un clic pausa y reanuda.
+Abrí **dist/index.html** en el navegador y presioná **Enter**. Dos jugadores locales, sin servidor ni descargas. Al terminar la pelea, el resultado queda protegido durante 1,5 segundos. Soltá los botones y esperá a que aparezcan las opciones. Para jugar una revancha, volvé a pulsar Enter, A del joystick o tocá la pantalla. Esc o un clic pausa y reanuda.
 
 | Acción | Jugador 1 | Jugador 2 |
 |---|---|---|

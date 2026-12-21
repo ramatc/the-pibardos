@@ -131,6 +131,7 @@ try {
       window.run();
     });
     assert.match(await state(), /Ganó/);
+    await page.evaluate(() => window.run(18));
     await enter();
     await run();
   }

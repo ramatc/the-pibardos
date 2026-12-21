@@ -122,6 +122,7 @@ try {
         "Winner and runner-up animate into their final sizes",
       );
     }
+    await run(18);
     await key("Enter");
     await run();
   }
@@ -235,6 +236,7 @@ try {
       window.run();
     });
     assert.match(await state(), /Ganó J1/);
+    await run(18);
     if (fight < 3) await key("Enter");
   }
   await snap("arcade");

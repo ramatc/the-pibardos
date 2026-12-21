@@ -341,6 +341,11 @@ function devices() {
       continue;
     }
     if (!pad || document.hidden) continue;
+    if (resultLocked()) {
+      if (pad.buttons.some((button, i) => i < 12 && button?.pressed))
+        delayResult();
+      continue;
+    }
     if (active && !paused && press(combatButton(7)))
       taps.add("PadTaunt" + index);
     if (!cover.hidden) {
@@ -495,6 +500,13 @@ function trainingHud() {
   text(historyKeys.join(" › "), 628, 337, 11, paper, "right");
 }
 let resultStart = 0;
+let resultUnlock = 0;
+function resultLocked() {
+  return !ready && game.champion >= 0 && clock < resultUnlock;
+}
+function delayResult() {
+  resultUnlock = Math.max(resultUnlock, clock + 15);
+}
 const victoryTunes = [
   [330, 494, 659, 988],
   [392, 494, 587, 784],
@@ -503,6 +515,8 @@ const victoryTunes = [
 ];
 function recordGame() {
   resultStart = clock;
+  resultUnlock = clock + 90;
+  taps.clear();
   if (mode === CAREER) {
     careerResult(game);
     return;
@@ -722,6 +736,21 @@ document.addEventListener("visibilitychange", () => {
 });
 window.addEventListener("keydown", (e) => {
   if (
+    resultLocked() &&
+    !e.metaKey &&
+    !e.ctrlKey &&
+    !e.altKey &&
+    (layouts.some((layout) =>
+      layout.includes(e.isTrusted ? combatKey(e.code) : e.code),
+    ) ||
+      /^(Enter|Space|Key[CBEP])$/.test(e.code))
+  ) {
+    e.preventDefault();
+    keys.add(e.isTrusted ? combatKey(e.code) : e.code);
+    delayResult();
+    return;
+  }
+  if (
     e.target instanceof HTMLButtonElement &&
     (e.code === "Enter" || e.code === "Space")
   )
@@ -853,11 +882,28 @@ window.addEventListener("keydown", (e) => {
     taps.add(code);
   }
 });
-window.addEventListener("keyup", (e) =>
-  keys.delete(e.isTrusted ? combatKey(e.code) : e.code),
-);
+window.addEventListener("keyup", (e) => {
+  if (keys.delete(e.isTrusted ? combatKey(e.code) : e.code) && resultLocked())
+    delayResult();
+});
+window.addEventListener("blur", () => {
+  if (resultLocked()) keys.clear();
+});
 let nextPick = 0;
+let blockedPointer = false;
+screen.onpointerdown = () => {
+  blockedPointer = resultLocked();
+  if (blockedPointer) delayResult();
+};
 screen.onclick = (e) => {
+  if (blockedPointer && e.detail > 0) {
+    blockedPointer = false;
+    return;
+  }
+  if (resultLocked()) {
+    delayResult();
+    return;
+  }
   if (ready) {
     const box = screen.getBoundingClientRect();
     const x = ((e.clientX - box.left) * 640) / box.width,
@@ -921,6 +967,7 @@ function tick() {
   }
   if (ready) return;
   if (game.champion >= 0) {
+    if (resultLocked() && keys.size) delayResult();
     const elapsed = clock - resultStart;
     if (elapsed === 50)
       voiceChannel.play(
@@ -1180,7 +1227,7 @@ function roster() {
 function paint() {
   if (!cover.hidden) return;
   if (!panel.hidden) return;
-  const locked = !ready && !paused && game.champion < 0;
+  const locked = (!ready && !paused && game.champion < 0) || resultLocked();
   if (nav.dataset.locked !== String(locked)) {
     nav.dataset.locked = String(locked);
     nav.querySelectorAll("button").forEach((b) => (b.disabled = locked));
@@ -1213,7 +1260,7 @@ function paint() {
       ? (routeOpen ? "Recorrido" : "Inicio") +
         (mode === 1 ? " · CPU " + levelNames[arcadeLevel] : "")
       : win >= 0
-        ? "Ganó J" + (win + 1)
+        ? "Ganó J" + (win + 1) + (resultLocked() ? " · Soltá los botones" : "")
         : presentation
           ? venues[venue].name
           : loading || game.result || "Combate";
@@ -1294,11 +1341,21 @@ function paint() {
       matchIndex,
       prefs.motion ? 54 : clock - resultStart,
     );
-    if (mode !== 0) {
-      modeResult();
-      return;
+    if (mode !== 0) modeResult();
+    else text(practice ? "B · PRÁCTICA" : "B · NORMAL", 540, 337, 11, gold);
+    if (resultLocked()) {
+      rect(0, 292, 640, 68, ink);
+      const elapsed = clock - resultStart;
+      text(
+        elapsed < 90 ? "FIN DE LA PELEA" : "SOLTÁ LOS BOTONES",
+        320,
+        320,
+        15,
+        gold,
+      );
+      rect(220, 334, 200, 3, "#393354");
+      rect(220, 334, 200 * Math.min(1, elapsed / 90), 3, gold);
     }
-    text(practice ? "B · PRÁCTICA" : "B · NORMAL", 540, 337, 11, gold);
     return;
   }
   if (game.cinema && !paused) {
