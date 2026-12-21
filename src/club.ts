@@ -1,4 +1,5 @@
 import { voiceChannel } from "./voices.ts";
+import { ninaTribute, petPortrait } from "./mascots.ts";
 import { crew, panels } from "./roster.ts";
 import { panelPortrait, skinGoal, unlockedSkins } from "./skins.ts";
 
@@ -339,6 +340,9 @@ try {
       winners: data.winners,
       meals: data.meals,
       ...(data.torito === true ? { torito: true } : {}),
+      ...(Number.isInteger(data.pets) && data.pets >= 0 && data.pets <= 7
+        ? { pets: data.pets }
+        : {}),
     });
 } catch {
   albumSaved = false;
@@ -403,7 +407,9 @@ function renderCollection() {
       const picture = venues[stage].image.cloneNode() as HTMLImageElement;
       picture.alt = "";
       art.append(picture);
-      const cast = [[0], [], [1], [3], [0, 2], [0, 1], [0, 1, 2, 3], [2]][i];
+      if (category === "Mascotas") art.append(petPortrait(i - 8));
+      const cast =
+        [[0], [], [1], [3], [0, 2], [0, 1], [0, 1, 2, 3], [2]][i] ?? [];
       for (const id of cast) {
         const portrait = document.createElement("canvas");
         portrait.width = portrait.height = 120;
@@ -414,6 +420,7 @@ function renderCollection() {
     } else art.textContent = "?";
     book.querySelector(".stickers")!.append(card);
   });
+  book.prepend(ninaTribute());
   panel.append(book);
 }
 type RealEdition = {

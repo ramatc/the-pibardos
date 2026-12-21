@@ -2,6 +2,7 @@ import { c, ink, paper, gold, rect, text } from "./stage.ts";
 import { draw, tones } from "./fighter.ts";
 import { portrait } from "./larrap.ts";
 import { sound } from "./audio.ts";
+import { queueArt } from "./stage.ts";
 import type { Match } from "./core.ts";
 
 import { crew, panels } from "./roster.ts";
@@ -30,6 +31,95 @@ export function stinger(id: number, t: number) {
     sound(id ? 160 : 420, id ? 38 : 140, 0.16, 0.11, id ? "sine" : "triangle");
   if (t === 78) sound(id ? 124 : 300, 32, 0.65, 0.2, id ? "sine" : "sawtooth");
 }
+const ninaSheet = new Image();
+queueArt(ninaSheet, "__NINA_PNG__");
+// Source rectangles end at the paw line. The airborne poses extend past the cell gutters.
+const ninaFrames = [
+  [60, 45, 412, 390],
+  [535, 173, 452, 258],
+  [1030, 65, 480, 370],
+  [8, 607, 526, 248],
+  [545, 624, 450, 312],
+  [1094, 580, 396, 360],
+];
+
+function ninaPose(
+  frame: number,
+  x: number,
+  y: number,
+  dir: number,
+  scale: number,
+) {
+  if (!ninaSheet.naturalWidth) return;
+  const [sx, sy, w, h] = ninaFrames[frame];
+  c.save();
+  c.translate(Math.round(x), Math.round(y));
+  c.scale(dir, 1);
+  const width = Math.round(w * scale),
+    height = Math.round(h * scale);
+  c.drawImage(
+    ninaSheet,
+    sx,
+    sy,
+    w,
+    h,
+    -Math.round(width / 2),
+    -height,
+    width,
+    height,
+  );
+  c.restore();
+}
+
+function ninaAssist(t: number, dir: number) {
+  const jump = Math.max(0, Math.min(1, (t - 58) / 40));
+  const rise = Math.sin(Math.PI * jump);
+  const x = 320 + dir * (-122 + 157 * jump + 22 * rise);
+  const frame =
+    t < 43
+      ? 0
+      : t < 58
+        ? 1
+        : t < 69
+          ? 2
+          : t < 85
+            ? 3
+            : t < 98
+              ? 4
+              : t < 108
+                ? 5
+                : 0;
+  const y = 315 - 52 * rise;
+  const shadow = Math.round(33 - 18 * rise);
+  rect(Math.round(x) - shadow, 311, 2 * shadow, 5, "#10081599");
+  // One light for every year together, following the path of the leap.
+  for (let j = 0; j < 18; j++) {
+    const u = j / 18;
+    if (u > jump || t < 58) break;
+    const arc = Math.sin(Math.PI * u);
+    const px = Math.round(320 + dir * (-122 + 157 * u + 22 * arc));
+    const py = Math.round(290 - 52 * arc + 6 * Math.sin(j * 4 + t / 7));
+    const size = j % 3 === 0 ? 3 : 1;
+    c.save();
+    c.globalAlpha = Math.max(0, 1 - (t - 78 - u * 18) / 22);
+    rect(px - size, py, size * 2 + 1, 1, gold);
+    rect(px, py - size, 1, size * 2 + 1, paper);
+    c.restore();
+  }
+  ninaPose(frame, x, y, dir, 0.175);
+  if (t >= 78 && t < 92) {
+    const age = t - 78;
+    c.save();
+    c.translate(320 + dir * (23 + age * 6), 241 - age * 2);
+    c.scale(dir, 1);
+    c.globalAlpha = 1 - age / 14;
+    for (let i = -1; i <= 1; i++) {
+      for (let j = 0; j < 11; j++)
+        rect(j * 3, i * 6 - Math.round((j * j) / 6), 4, 2, i ? gold : paper);
+    }
+    c.restore();
+  }
+}
 export function finisher(m: Match, still: boolean, damage: number) {
   if (!m.cinema) return;
   const { id: side, t } = m.cinema,
@@ -41,7 +131,10 @@ export function finisher(m: Match, still: boolean, damage: number) {
     rect(0, 0, 640, 360, ink);
     rect(32, 59, 242, 242, col);
     portrait(panels[id >> 1], id % 2, 35, 62, 236);
-    text(crew[id].name, 452, 132, 34, col);
+    if (id === 0) {
+      ninaPose(0, 246, 300, 1, 0.31);
+      text("RAMA + NINA", 452, 132, 25, col);
+    } else text(crew[id].name, 452, 132, 34, col);
     text(crew[id].alias, 452, 160, 15, paper);
     text("DEFINITIVA", 452, 220, 16, gold);
     text(damage + " DAÑO", 452, 259, 25, paper);
@@ -118,13 +211,14 @@ export function finisher(m: Match, still: boolean, damage: number) {
       );
     }
     portrait(panels[id >> 1], id % 2, x, 37, 286);
+    if (id === 0) ninaPose(0, 299, 318, 1, 0.34);
     const mid = id ? 170 : 465;
     rect(mid - 113, 61, 226, 24, ink);
     text(crew[id].alias, mid, 79, 15, col);
     text(["404", "925", "×5", "18:00"][id], mid, 187, id === 3 ? 72 : 92, col);
     text(
       [
-        "Me saqué.",
+        "RAMA + NINA",
         "Bueno, una sola pelea.",
         "¡Chicago, papá!",
         "Terminé el turno.",
@@ -212,7 +306,7 @@ export function finisher(m: Match, still: boolean, damage: number) {
         c.arc(320, 220, r + j * 13, 0, Math.PI * 2);
         c.stroke();
       }
-    } else {
+    } else if (id !== 0 || t < 58) {
       for (let j = 0; j < 38; j++) {
         const angle = j * 2.4;
         rect(
@@ -245,11 +339,11 @@ export function finisher(m: Match, still: boolean, damage: number) {
       text(damage + " DAÑO", 386, 68, 13, ink);
       rect(164, 79, 312, 51, ink);
       text(
-        ["BUILD FAILED", "BASS DROP", "PENTAKILL", "FIN DE TURNO"][id],
+        ["SIEMPRE JUNTOS", "BASS DROP", "PENTAKILL", "FIN DE TURNO"][id],
         320,
         115,
-        34,
-        id ? col : "#ff8e9c",
+        id ? 34 : 28,
+        id ? col : gold,
       );
     } else
       text(
@@ -265,6 +359,7 @@ export function finisher(m: Match, still: boolean, damage: number) {
         19,
         col,
       );
+    if (id === 0) ninaAssist(t, dir);
   }
   rect(0, 0, 640, 42, ink);
   rect(0, 40, 640, 2, col);

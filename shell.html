@@ -989,6 +989,19 @@
       padding: 0.5em;
       margin-left: auto;
     }
+    #panel .nina {
+      display:flex;align-items:center;justify-content:center;gap:clamp(8px,3vw,40px);
+      padding:16px 8px;margin:12px 0 24px;border:1px solid #977368;
+      background:radial-gradient(ellipse at 29% 105%,#a76849 0%,transparent 46%),linear-gradient(120deg,#37253e,#181527 78%);
+      color:#fff2dc;text-align:left;
+    }
+    #panel .nina canvas {
+      width:min(34%,180px);min-width:0;height:auto;aspect-ratio:45/36;
+      border:0;background:none;image-rendering:pixelated;cursor:default;
+    }
+    #panel .nina strong {font-size:24px;color:#ffda92;letter-spacing:2px}
+    #panel .nina p {color:#fff2dc;line-height:1.6;margin:8px 0;font-size:clamp(11px,1.3vw,15px)}
+    #panel .nina time {font-size:11px;color:#edc9b3}
     .stickers {
       display: grid;
       grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -1028,6 +1041,11 @@
     .sticker-art:empty {align-items:center}
     .stickers article:not(.earned) .sticker-art {align-items:center}
     .sticker-art canvas {width:auto;height:auto;min-width:0;max-height:91%;aspect-ratio:1;cursor:default;border-bottom:3px solid}
+    .sticker-art .pet-portrait {
+      width:100%;height:100%;max-height:none;object-fit:contain;
+      border:0;background:linear-gradient(transparent,#140e28ad);
+      image-rendering:pixelated;filter:drop-shadow(0 2px 2px #100e21);
+    }
     @media(max-width:900px){.stickers {grid-template-columns:repeat(2,minmax(0,1fr))}}
     @media(max-width:440px){.stickers {grid-template-columns:1fr}}
     .stickers img {

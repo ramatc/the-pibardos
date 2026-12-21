@@ -33,7 +33,7 @@ import { versus, summary, effects, portrait, statusBars } from "./larrap.ts";
 import { sound, beat, titleBeat, unlock, muted, toggleAudio } from "./audio.ts";
 import { voiceChannel } from "./voices.ts";
 import { finisher, stinger, titles } from "./finish.ts";
-import { spectators } from "./mascots.ts";
+import { ninaAtRingside, spectators } from "./mascots.ts";
 import {
   resetShow,
   updateShow,
@@ -1248,8 +1248,17 @@ function paint() {
       chosen,
       live && game.wait > 0 && game.result.startsWith("K.O."),
     );
+    if (live && chosen.includes(0))
+      ninaAtRingside(prefs.motion ? 0 : game.elapsed);
     if (live)
-      spectators(prefs.motion ? 0 : game.elapsed, venue, chosen.includes(1));
+      spectators(
+        prefs.motion ? 0 : game.elapsed,
+        venue,
+        chosen.includes(1),
+        !prefs.motion && game.wait && game.result.startsWith("K.O.")
+          ? 109 - game.wait
+          : 0,
+      );
     c.restore();
   }
   const win = game.champion;

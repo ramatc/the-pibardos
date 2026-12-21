@@ -26,12 +26,21 @@ try {
       return print.call(this, value, ...args);
     };
     const draw = CanvasRenderingContext2D.prototype.drawImage;
+    window.ninaFrames = new Set();
     window.atlasFrames = [];
     window.stances = new Set();
     CanvasRenderingContext2D.prototype.drawImage = function (image, ...args) {
+      if (
+        image.naturalWidth === 1536 &&
+        image.naturalHeight === 1024 &&
+        args.length === 8 &&
+        [60, 535, 1030, 8, 545, 1094].includes(args[0])
+      )
+        window.ninaFrames.add(args.slice(0, 2).join(","));
       if (image.naturalWidth === 1254 && args[0] === 24 && args[1] === 31)
         window.stances.add(this.getTransform().c.toFixed(4));
-      if (image.naturalWidth === 1254)
+      // Fighters use native-size source rectangles; the pet atlas is scaled down.
+      if (image.naturalWidth === 1254 && args[6] === args[2])
         window.atlasFrames.push([image.src.slice(-48), args[0], args[1]]);
       return draw.call(this, image, ...args);
     };
@@ -236,17 +245,34 @@ try {
     await page.keyboard.down("d");
     await wait(1500);
     await page.keyboard.up("d");
+    await page.evaluate(() => {
+      window.ninaFrames.clear();
+      window.messages.delete("RAMA + NINA");
+    });
     await press(key);
     await wait(600);
+    assert.equal(
+      await page.evaluate(() => window.messages.has("RAMA + NINA")),
+      key === "y",
+    );
     assert.match(await state(), name);
     await page.screenshot({
       path: resolve(process.env.TOOL_ROOT || ".", key + "-start.png"),
     });
-    await wait(1250);
+    await wait(1120);
+    if (key === "y")
+      await page.screenshot({
+        path: resolve(process.env.TOOL_ROOT || ".", "nina-impact.png"),
+      });
+    await wait(130);
     await page.screenshot({
       path: resolve(process.env.TOOL_ROOT || ".", key + "-end.png"),
     });
     await wait(1600);
+    assert.equal(
+      await page.evaluate(() => window.ninaFrames.size),
+      key === "y" ? 6 : 0,
+    );
     assert.match(await state(), /Combate/);
   }
   assert.match(await state(), /J1 740 · J2 740/);

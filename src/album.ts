@@ -3,6 +3,7 @@ export type Album = {
   winners: number;
   meals: number;
   torito?: true;
+  pets?: number;
 };
 export const stickers = [
   [
@@ -53,6 +54,24 @@ export const stickers = [
     "Ganá 2–0 con Gasty en el Mc.",
     1,
   ],
+  [
+    "NANO, EL QUINTO PIBARDO",
+    "En Larrap, Lizo no puede ceder ni un round.",
+    "Ganá 2–0 con Lizorzo en Larrap.",
+    0,
+  ],
+  [
+    "CHIQUI",
+    "Alguien sigue el aroma de las papas cuando canta Lizo.",
+    "Ganá con Lizorzo en el Mc.",
+    1,
+  ],
+  [
+    "BIGGIE",
+    "Un último tema de Lizo frente al mar.",
+    "Ganá con Lizorzo en Gesell.",
+    4,
+  ],
 ] as const;
 
 export const stickerInfo = [
@@ -76,10 +95,28 @@ export const stickerInfo = [
     "Los Pibardos",
     "Dos rounds, dos medallones y la tribuna de Chicago de pie.",
   ],
+  [
+    "Épica",
+    "Mascotas",
+    "Nano se sabe el estribillo. Entra justo después del segundo round.",
+  ],
+  [
+    "Común",
+    "Mascotas",
+    "Chiqui encontró el mejor lugar del Mc: la caja vacía de las papas.",
+  ],
+  [
+    "Rara",
+    "Mascotas",
+    "Biggie se durmió con el ruido del mar y los aplausos de la final.",
+  ],
 ] as const;
 
 // The original seven bits are also read by earlier builds.
+const firstPetCard = 8;
 export function ownsSticker(album: Album, index: number) {
+  if (index >= firstPetCard)
+    return !!((album.pets ?? 0) & (1 << (index - firstPetCard)));
   return index === 7 ? album.torito === true : !!(album.cards & (1 << index));
 }
 
@@ -104,11 +141,16 @@ export function collectCards(
     stage === 0 && pair === 3,
     album.winners === 15,
     human && stage === 1 && winner === 2 && sweep,
+    human && winner === 1 && stage === 0 && sweep,
+    human && winner === 1 && stage === 1,
+    human && winner === 1 && stage === 4,
   ];
   const fresh = stickers.filter((_, i) => earned[i] && !ownsSticker(album, i));
   earned.forEach((yes, i) => {
     if (!yes) return;
-    if (i === 7) album.torito = true;
+    if (i >= firstPetCard)
+      album.pets = (album.pets ?? 0) | (1 << (i - firstPetCard));
+    else if (i === 7) album.torito = true;
     else album.cards |= 1 << i;
   });
   return fresh;

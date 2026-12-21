@@ -25,6 +25,16 @@ try {
       };
       const fill = CanvasRenderingContext2D.prototype.fillText;
       window.orders = [];
+      window.petDraws = new Set();
+      const draw = CanvasRenderingContext2D.prototype.drawImage;
+      CanvasRenderingContext2D.prototype.drawImage = function (image, ...args) {
+        if (
+          this.canvas.classList.contains("pet-portrait") &&
+          image.naturalWidth === 1254
+        )
+          window.petDraws.add(args[1]);
+        return draw.call(this, image, ...args);
+      };
       CanvasRenderingContext2D.prototype.fillText = function (value, ...args) {
         if (String(value).includes("PAPAS")) window.orders.push(String(value));
         return fill.call(this, value, ...args);
@@ -47,9 +57,19 @@ try {
       return page.locator(".album");
     };
     const book = await hall();
-    assert.equal(await book.locator("article").count(), 8);
+    const tribute = book.locator(".nina");
+    assert.equal(await tribute.count(), 1);
+    assert.match(await tribute.innerText(), /Nina/i);
+    assert.match(await tribute.innerText(), /18 años/);
+    assert.equal(
+      await tribute.locator("time").getAttribute("datetime"),
+      "2024-02-29",
+    );
+    if (process.env.TOOL_ROOT)
+      await tribute.screenshot({ path: resolve(root, "nina.png") });
+    assert.equal(await book.locator("article").count(), 11);
     assert.equal(await book.locator(".earned").count(), 7);
-    assert.match(await book.innerText(), /7 ?\/ ?8/);
+    assert.match(await book.innerText(), /7 ?\/ ?11/);
     await page.reload();
     await page.evaluate(() => advance(2));
     await page.locator('[data-home="0"]').click();
@@ -74,7 +94,7 @@ try {
           advance(2);
           send("KeyH", false);
           advance(7);
-          if (stopAtOrder && window.orders.length) break;
+          if (stopAtOrder && canvas.ariaLabel.includes("K.O.")) break;
         }
         return { label: canvas.ariaLabel, orders: window.orders };
       }, stopAtOrder);
@@ -101,15 +121,87 @@ try {
     });
     await hall();
     assert.equal(await book.locator(".earned").count(), 8);
-    assert.match(await book.innerText(), /Álbum completo/i);
+    assert.match(await book.innerText(), /8 ?\/ ?11/);
     assert.match(
-      await book.locator("article").last().innerText(),
+      await book.locator("article").nth(7).innerText(),
       /EL TORITO DE MATADEROS/,
     );
-    await page.setViewportSize({ width: 1440, height: 1200 });
-    await book.scrollIntoViewIfNeeded();
+    await page.evaluate((key) => {
+      const data = JSON.parse(localStorage.getItem(key));
+      localStorage.setItem(key, JSON.stringify({ ...data, pets: 6 }));
+    }, key);
+    await page.reload();
+    await page.evaluate(() => advance(2));
+    await page.locator('[data-home="0"]').click();
+    for (const key of ["d", "ArrowRight", "1", "Enter", "Enter"]) {
+      await page.keyboard.press(key);
+      await page.evaluate(() => advance(2));
+    }
+    await page.waitForTimeout(700);
+    const firstRound = await fight(true);
+    assert.match(firstRound.label, /K\.O\./);
     if (process.env.TOOL_ROOT)
-      await book.screenshot({ path: resolve(root, "album8.png") });
+      await page.screenshot({ path: resolve(root, "pets-ko.png") });
+    assert.match((await fight(false)).label, /Ganó J1.*LIZORZO/);
+    assert.match(
+      await page.locator(".unlock").innerText(),
+      /NANO, EL QUINTO PIBARDO/,
+    );
+    await hall();
+    assert.equal(await book.locator(".earned").count(), 11);
+    const portraits = book.locator(".pet-portrait");
+    assert.equal(await portraits.count(), 3);
+    await page.waitForFunction(
+      () => [10, 380, 790].every((y) => window.petDraws.has(y)),
+      null,
+      { timeout: 4000, polling: 100 },
+    );
+    // Chromium restricts pixel reads for separate file:// images.
+    if (build === "dist") {
+      const [nano, chiqui, biggie] = await portraits.evaluateAll((canvases) => {
+        const sample = (id, x, y) =>
+          Array.from(
+            canvases[id].getContext("2d").getImageData(x, y, 1, 1).data,
+          );
+        return [
+          [sample(0, 430, 330), sample(0, 560, 220), sample(0, 625, 268)],
+          [sample(1, 524, 155), sample(1, 524, 179)],
+          [sample(2, 542, 131), sample(2, 542, 145)],
+        ];
+      });
+      assert.ok(
+        nano[0][0] < 55 &&
+          nano[1][0] > nano[1][1] * 2 &&
+          nano[2][0] > 200 &&
+          nano[2][2] > 100,
+        "Nano: black coat, tan markings and tongue",
+      );
+      assert.ok(
+        chiqui[0][1] > 200 && chiqui[1][0] > 190 && chiqui[1][1] < 155,
+        "Chiqui: white blaze and pink nose",
+      );
+      assert.ok(
+        biggie[0][0] < 155 && biggie[1][0] < 55,
+        "Biggie: dark bridge and nose",
+      );
+    }
+    assert.match(await book.innerText(), /Álbum completo/i);
+    await page.setViewportSize({ width: 1440, height: 1540 });
+    if (process.env.TOOL_ROOT) {
+      const pets = book.locator("article").nth(8);
+      await pets.scrollIntoViewIfNeeded();
+      const first = await pets.boundingBox(),
+        last = await book.locator("article").last().boundingBox();
+      await page.screenshot({
+        path: resolve(root, "pets-album.png"),
+        clip: {
+          x: first.x,
+          y: first.y,
+          width: last.x + last.width - first.x,
+          height: first.height,
+        },
+      });
+    }
     assert.deepEqual(errors, []);
     console.log(build, "old album, KO, unlock and reload OK");
     await page.close();

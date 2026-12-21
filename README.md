@@ -41,6 +41,8 @@ A / D para J1 y ← / → para J2. También podés hacer clic primero en la tarj
 | Gasty | Gank | Tilt | Push a producción | Pentakill de Mataderos |
 | Llanos | Turno tarde | Flash | One Tap | Turno completo en Dharma |
 
+**Rama + Nina.** En El último deploy, Nina acompaña a Rama. Nina toma impulso, salta al mismo tiempo que el golpe final y aterriza junto a Rama. Dieciocho luces, una por cada año juntos, siguen su salto. Con movimiento o destellos reducidos, aparecen juntos en la placa fija.
+
 ## Modos
 
 ### Carrera · La última noche
@@ -146,7 +148,9 @@ Para compartir un único archivo sin conexión usá `dist/index.html`, no el HTM
 
 ## Figuritas secretas
 
-Entrá al Salón de la Fama para ver las ocho figuritas con sus pistas, categorías y rarezas. La colección se guarda en este navegador. Entrenamiento y práctica no cuentan. Los logros de victoria requieren un ganador humano. Para conseguir **El Torito de Mataderos**, ganá 2–0 con Gasty en el Mc (tecla 2 en selección de Versus). El cartel de las 99 papas aparece después de un K.O. entre rounds; no es necesario para desbloquear la figurita. Las siete condiciones originales se mantienen.
+Entrá al Salón de la Fama para ver las once figuritas con sus pistas, categorías y rarezas. La colección se guarda en este navegador. Entrenamiento y práctica no cuentan. Los logros de victoria requieren un ganador humano. Para conseguir **El Torito de Mataderos**, ganá 2–0 con Gasty en el Mc (tecla 2 en selección de Versus). El cartel de las 99 papas aparece después de un K.O. entre rounds; no es necesario para desbloquear la figurita. Las siete condiciones originales se mantienen.
+
+**Mascotas:** ganá con Lizorzo en Larrap por 2–0 para conseguir a Nano, en el Mc para Chiqui o en Gesell para Biggie. En Versus, los escenarios se eligen con 1, 2 y 5 respectivamente. Las mascotas miran desde el fondo y festejan los K.O. entre rounds. No participan en las colisiones ni reciben daño. Reducir movimiento desactiva sus animaciones.
 
 Pruebas: `node --test tests/album.mjs` y, después del build, `node tests/torito.mjs`.
 ## Aspectos alternativos

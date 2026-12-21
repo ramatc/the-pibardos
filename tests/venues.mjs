@@ -54,6 +54,10 @@ try {
         line.startsWith(name + "  /  "),
       ),
     );
+    assert.ok(
+      await page.evaluate(() => window.words.includes("NINA")),
+      "Nina accompanies Rama",
+    );
     samples.add(
       await page.evaluate(() =>
         document
