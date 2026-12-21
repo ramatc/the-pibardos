@@ -75,6 +75,38 @@ try {
     assert.match(state, /J1 1000 · J2 925/);
     expected ??= state;
     assert.equal(state, expected);
+    const message = [
+      "¡OTRA, LIZORZO!",
+      "¡K.O.! · 99 PAPAS GRANDES",
+      "¡SE QUEMÓ EL PAN!",
+      "HP NOT FOUND",
+      "¡UNA MÁS Y VOLVEMOS!",
+    ][i];
+    const visible = () =>
+      page.evaluate((line) => window.words.includes(line), message);
+    assert.equal(await visible(), false);
+    await page.evaluate(() => {
+      const canvas = document.querySelector("canvas");
+      const send = (code, on) =>
+        window.dispatchEvent(
+          new KeyboardEvent(on ? "keydown" : "keyup", { code }),
+        );
+      for (let n = 0; n < 60 && !canvas.ariaLabel.includes("K.O."); n++) {
+        send("KeyD", true);
+        advance(16);
+        send("KeyD", false);
+        send("KeyH", true);
+        advance(2);
+        send("KeyH", false);
+        advance(40);
+      }
+    });
+    assert.match(await label(), /K\.O\./);
+    assert.ok(await visible(), message);
+    if (process.env.TOOL_ROOT && (i === 0 || i === 4))
+      await page.screenshot({ path: resolve(root, "ko-" + i + ".png") });
+    await advance(120);
+    assert.equal(await visible(), false);
     await key("Escape");
     await key("c");
     await advance();

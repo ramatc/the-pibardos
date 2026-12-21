@@ -64,6 +64,40 @@ export function faceoff(ids: number[], index: number, venue: number) {
   }
   return exchange(ids, index);
 }
+function beachFlyover(t: number) {
+  const x = 320 + Math.round(55 * Math.sin(t / 42));
+  const y = 181 + Math.round(3 * Math.sin(t / 16));
+  // Tow line and a twin-stripe crop duster above the round card.
+  rect(x + 82, y, 26, 1, ink);
+  rect(x + 105, y - 8, 4, 10, "#db4133");
+  rect(x + 105, y - 2, 32, 6, ink);
+  rect(x + 106, y - 2, 30, 4, gold);
+  rect(x + 118, y - 6, 10, 4, ink);
+  rect(x + 120, y - 5, 6, 3, "#87eafb");
+  rect(x + 115, y + 1, 12, 3, "#db4133");
+  rect(x + 112, y + 4, 10, 2, ink);
+  const blade = 3 + Math.round(4 * Math.abs(Math.sin(t / 3)));
+  rect(x + 138, y - blade, 2, blade * 2, paper);
+  rect(x - 84, y - 10, 168, 21, ink);
+  rect(x - 82, y - 8, 164, 17, "#fff3c6");
+  for (const edge of [-80, 76]) rect(x + edge, y - 8, 4, 17, "#f65343");
+  text("¡UNA MÁS Y VOLVEMOS!", x, y + 5, 12, ink);
+}
+
+function larrapEncore(t: number, lizorzo: boolean) {
+  rect(201, 169, 238, 24, ink);
+  rect(201, 191, 238, 2, "#ff568b");
+  for (let i = 0; i < 8; i++) {
+    const levels = 3 + Math.round(2 * Math.sin(t / 6 + i * 1.3));
+    for (let j = 0; j < levels; j++) {
+      const color = j === 4 ? "#ff568b" : j === 3 ? gold : "#6ef1d8";
+      for (const side of [-1, 1])
+        rect(318 + side * (66 + i * 7), 186 - j * 3, 5, 2, color);
+    }
+  }
+  text(lizorzo ? "¡OTRA, LIZORZO!" : "¡OTRA, OTRA!", 320, 185, 13, paper);
+}
+
 const scaledStage = document.createElement("canvas");
 scaledStage.width = 640;
 scaledStage.height = 360;
@@ -112,15 +146,55 @@ export function arena(
     case 2:
       for (let i = 0; i < 8; i++) {
         const x = ((Math.floor(t / 2) + 88 * i) % 704) - 42;
+        if (knockout) {
+          rect(x, 216, 34, 6, "#25192a");
+          rect(x + 2, 211, 30, 9, "#422330");
+          rect(x + 5, 209, 24, 8, "#24192b");
+          for (let j = 0; j < 3; j++) {
+            rect(x + 9 + j * 7, 210, 3, 5, "#df6537");
+            const rise = (Math.floor(t / 2) + i * 5 + j * 9) % 27;
+            rect(
+              x + 14 + Math.round(4 * Math.sin(rise / 4)),
+              204 - rise,
+              4 + Math.floor(rise / 6),
+              4,
+              "#dfd4ce88",
+            );
+          }
+          continue;
+        }
         rect(x, 216, 34, 6, "#713322");
         rect(x + 2, 211, 30, 9, "#cf6a2a");
         rect(x + 5, 209, 24, 8, "#ffba50");
         for (let j = 0; j < 3; j++) rect(x + 9 + j * 7, 210, 3, 5, "#fff3a2");
       }
+      if (knockout) {
+        rect(235, 68, 170, 23, ink);
+        for (const x of [239, 393]) {
+          rect(x, 72, 8, 15, "#ff762d");
+          rect(x + 2, 74, 4, 6, ink);
+          rect(x + 2, 82, 4, 3, ink);
+        }
+        text("¡SE QUEMÓ EL PAN!", 320, 84, 13, gold);
+      }
       for (const x of [10, 580])
         rect(x, 178, 50, 27, t % 19 < 9 ? "#ff902426" : "#ff902410");
       return;
     case 3:
+      if (knockout) {
+        rect(233, 69, 174, 23, "#ff5269");
+        rect(235, 71, 170, 19, "#230f22");
+        rect(235, 71, 41, 19, "#ff5269");
+        text("404", 255, 85, 13, ink);
+        text("HP NOT FOUND", 341, 85, 13, paper);
+        for (const x of [25, 608]) {
+          for (let i = 0; i < 6; i++) {
+            rect(x - 2, 143 + i * 9, 9, 6, "#ff284733");
+            rect(x, 145 + i * 9, 5, 2, "#ff5269");
+          }
+        }
+        return;
+      }
       rect(245, 88, 150, 17, "#101126");
       text(
         ids.includes(0) && ids.includes(2)
@@ -159,8 +233,10 @@ export function arena(
         for (const dx of [-4, 3])
           rect(x + dx, y + (t % 44 < 22 ? -2 : 1), 4, 1, ink);
       }
+      if (knockout) beachFlyover(t);
       return;
   }
+  if (knockout) larrapEncore(t, ids.includes(1));
   for (let i = 0; i < 26; i++) {
     const x = (i * 107 + Math.floor(t / 4)) % 640,
       y = 240 - ((i * 71 + Math.floor(t / 2)) % 174);
