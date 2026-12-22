@@ -11,17 +11,56 @@ const portraitSets = ["__PORTRAITS_PNG__", "__PORTRAITS2_PNG__"].map((url) =>
   outfitArt(url, "Retratos de skins"),
 );
 const costumes = [
-  ["BARAKA", "__COSTUME0_PNG__", "RAGNAR", "__COSTUME4_PNG__"],
-  ["LUFFY", "__COSTUME1_PNG__", "EZREAL", "__COSTUME5_PNG__"],
-  ["GOKU", "__COSTUME2_PNG__", "EZIO AUDITORE", "__COSTUME6_PNG__"],
-  ["COURTOIS", "__COSTUME3_PNG__", "CHICO BESTIA", "__COSTUME7_PNG__"],
-].map(([first, url, second, next], id) => {
+  [
+    "BARAKA",
+    "__COSTUME0_PNG__",
+    "RAGNAR",
+    "__COSTUME4_PNG__",
+    "DODO NEÓN",
+    "__COSTUME8_PNG__",
+    "__NIGHTPORTRAIT_PNG__",
+  ],
+  [
+    "LUFFY",
+    "__COSTUME1_PNG__",
+    "EZREAL",
+    "__COSTUME5_PNG__",
+    "925 LIVE",
+    "__COSTUME9_PNG__",
+    "__LIVEPORTRAIT_PNG__",
+  ],
+  [
+    "GOKU",
+    "__COSTUME2_PNG__",
+    "EZIO AUDITORE",
+    "__COSTUME6_PNG__",
+    "EL TORITO",
+    "__COSTUME10_PNG__",
+    "__TORITOPORTRAIT_PNG__",
+  ],
+  [
+    "COURTOIS",
+    "__COSTUME3_PNG__",
+    "CHICO BESTIA",
+    "__COSTUME7_PNG__",
+    "CUMPLEAÑERO",
+    "__COSTUME11_PNG__",
+    "__PARTYPORTRAIT_PNG__",
+  ],
+].map(([first, url, second, next, third, sheet, portrait], id) => {
   const key = "pibardos.skin.v1." + id;
   let selected = 0;
   try {
     const saved = localStorage.getItem(key);
     // Both early versions stored the first costume (1 or 2).
-    selected = saved === "3" ? 2 : saved === "1" || saved === "2" ? 1 : 0;
+    selected =
+      saved === "4" && third
+        ? 3
+        : saved === "3"
+          ? 2
+          : saved === "1" || saved === "2"
+            ? 1
+            : 0;
   } catch {}
   const variants = [
     null,
@@ -36,6 +75,12 @@ const costumes = [
       portraits: portraitSets[1],
     },
   ];
+  if (third)
+    variants.push({
+      name: third,
+      image: outfitArt(sheet, "Disfraz: " + third),
+      portraits: outfitArt(portrait, "Retrato: " + third),
+    });
   return { key, selected, variants };
 });
 const wardrobe = costumes.map((_, id) => {
@@ -59,11 +104,18 @@ const wardrobe = costumes.map((_, id) => {
 const milestones = [
   { wins: 3, dates: 2 },
   { wins: 8, dates: 4 },
+  { wins: 12, dates: null },
 ];
+export function skinCount(id: number) {
+  return costumes[id].variants.length - 1;
+}
 export function unlockedSkins(id: number) {
   const stats = wardrobe[id];
   return milestones.filter(
-    (goal) => stats.wins >= goal.wins || stats.dates >= goal.dates,
+    (goal, i) =>
+      i < skinCount(id) &&
+      (stats.wins >= goal.wins ||
+        (goal.dates !== null && stats.dates >= goal.dates)),
   ).length;
 }
 export function wardrobeDetails(id: number) {
@@ -82,12 +134,12 @@ export function wardrobeDetails(id: number) {
 export function skinGoal(id: number) {
   const count = unlockedSkins(id),
     goal = milestones[count];
-  if (!goal) return null;
+  if (!goal || count >= skinCount(id)) return null;
   const stats = wardrobe[id];
   return {
     name: costumes[id].variants[count + 1]!.name,
     wins: stats.wins + "/" + goal.wins,
-    dates: stats.dates + "/" + goal.dates,
+    dates: goal.dates ? stats.dates + "/" + goal.dates : null,
   };
 }
 export function earnSkinProgress(id: number, won: boolean, dates = 0) {
@@ -125,7 +177,7 @@ export function toggleSkin(id: number, step = 1) {
   skin.selected = (skin.selected + step + available) % available;
   loadSavedSkins();
   try {
-    localStorage.setItem(skin.key, ["0", "2", "3"][skin.selected]);
+    localStorage.setItem(skin.key, ["0", "2", "3", "4"][skin.selected]);
   } catch {}
 }
 export function costumeSheet(id: number) {
@@ -149,9 +201,20 @@ export function skinPortrait(
 ) {
   const portraits = selectedOutfit(id)?.portraits;
   if (!portraits?.naturalWidth) return false;
-  const w = portraits.naturalWidth / 2,
-    h = portraits.naturalHeight / 2;
-  ctx.drawImage(portraits, (id % 2) * w, (id >> 1) * h, w, h, x, y, size, size);
+  const grid = portraitSets.includes(portraits) ? 2 : 1;
+  const w = portraits.naturalWidth / grid,
+    h = portraits.naturalHeight / grid;
+  ctx.drawImage(
+    portraits,
+    (id % grid) * w,
+    (grid === 1 ? 0 : id >> 1) * h,
+    w,
+    h,
+    x,
+    y,
+    size,
+    size,
+  );
   return true;
 }
 
@@ -276,7 +339,15 @@ const secondMasks: Partial<Record<number, Path2D>> = {
   10: new Path2D("M570 835H900V1100L851 1254H555V1140L570 1120Z"),
   11: new Path2D("M910 835H1254V1254H875V1110L910 1060Z"),
 };
+// Include the tilted party hat without moving Llanos's foot anchors.
+const partyFrames: CostumeFrame[] = costumeFrames[3].slice();
+partyFrames[0] = [20, 15, 302, 430, 155, 414];
+partyFrames[1] = [350, 10, 595, 430, 470, 414];
+partyFrames[9] = [280, 851, 555, 1246, 435, 1230];
+partyFrames[10] = [585, 860, 904, 1246, 751, 1230];
+
 export function outfitFrame(id: number, pose: number) {
+  if (id === 3 && costumes[id].selected === 3) return partyFrames[pose];
   return costumes[id].selected === 2
     ? secondFrames[pose]
     : costumeFrames[id][pose];

@@ -1,7 +1,7 @@
 import { voiceChannel } from "./voices.ts";
 import { ninaTribute, petPortrait } from "./mascots.ts";
 import { crew, panels } from "./roster.ts";
-import { panelPortrait, skinGoal, unlockedSkins } from "./skins.ts";
+import { panelPortrait, skinGoal, skinCount, unlockedSkins } from "./skins.ts";
 
 import { createCup } from "./cup.ts";
 import { venues } from "./venues.ts";
@@ -582,12 +582,12 @@ export function hall() {
   panel.append(history);
   const wardrobePanel = document.createElement("div");
   wardrobePanel.id = "wardrobe";
-  wardrobePanel.innerHTML = `<h2>Disfraces · ${crew.reduce((n, _, i) => n + unlockedSkins(i), 0)}/8</h2>
+  wardrobePanel.innerHTML = `<h2>Disfraces · ${crew.reduce((n, _, i) => n + unlockedSkins(i), 0)}/${crew.reduce((n, _, i) => n + skinCount(i), 0)}</h2>
   <p>Sumá victorias con cada luchador o completá fechas en una misma temporada de Carrera. No cuentan práctica, entrenamiento ni victorias de la CPU.</p>
   <div class="grid">${crew
     .map(({ name, color }, i) => {
       const goal = skinGoal(i);
-      return `<div class="tile" style="border-color:${color}"><b>${name} · ${unlockedSkins(i)}/2</b><p>${goal ? `${goal.name} · ${goal.wins} victorias o ${goal.dates} fechas` : "★ Colección completa"}</p></div>`;
+      return `<div class="tile" style="border-color:${color}"><b>${name} · ${unlockedSkins(i)}/${skinCount(i)}</b><p>${goal ? `${goal.name} · ${goal.wins} victorias${goal.dates ? " o " + goal.dates + " fechas" : ""}` : "★ Colección completa"}</p></div>`;
     })
     .join("")}</div>`;
   panel.append(wardrobePanel);

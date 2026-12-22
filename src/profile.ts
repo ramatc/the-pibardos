@@ -225,18 +225,22 @@ export function createProfile() {
     );
     left(info.wins + " victorias · " + info.dates + " fechas", 423, 265);
     info.outfits.forEach(({ name, equipped, requirement }, i) => {
-      const x = 205 + i * 143;
-      rect(x, 274, 139, 34, equipped ? color : "#362948");
-      text(name, x + 69, 288, 11, equipped ? ink : paper);
+      const width = Math.floor(429 / info.outfits.length),
+        x = 205 + i * width,
+        center = x + Math.floor((width - 4) / 2);
+      rect(x, 274, width - 4, 34, equipped ? color : "#362948");
+      text(name, center, 288, 11, equipped ? ink : paper);
       text(
         requirement
-          ? requirement.wins + " vict. o " + requirement.dates + " fechas"
+          ? requirement.dates === null
+            ? requirement.wins + " victorias"
+            : requirement.wins + " vict. o " + requirement.dates + " fechas"
           : equipped
             ? "EQUIPADA"
             : "DISPONIBLE",
-        x + 69,
+        center,
         302,
-        10,
+        width < 140 ? 9 : 10,
         equipped ? ink : gold,
       );
     });

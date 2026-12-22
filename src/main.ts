@@ -24,6 +24,7 @@ import {
   loadSavedSkins,
   earnSkinProgress,
   skinGoal,
+  skinCount,
   unlockedSkins,
 } from "./skins.ts";
 import { duel, step, styles, kits, specials } from "./core.ts";
@@ -1145,12 +1146,19 @@ function roster() {
     portrait(panels[i >> 1], i % 2, x + 21, 96, 108);
     const goal = skinGoal(i);
     rect(x + 112, 98, 34, 16, "#171327");
-    text(unlockedSkins(i) + "/2", x + 129, 110, 10, goal ? paper : gold);
+    text(
+      unlockedSkins(i) + "/" + skinCount(i),
+      x + 129,
+      110,
+      10,
+      goal ? paper : gold,
+    );
     if (goal && clock < skinInfoUntil[i]) {
       rect(x + 3, 139, 144, 55, "#100e22f5");
       text(goal.name, mid, 153, 12, gold);
       text(goal.wins + " victorias", mid, 170, 11, paper);
-      text("o " + goal.dates + " en Carrera", mid, 185, 10, color);
+      if (goal.dates)
+        text("o " + goal.dates + " en Carrera", mid, 185, 10, color);
     }
     rect(x + 114, 157, 34, 31, color);
     text("VER", x + 131, 170, 11, ink);

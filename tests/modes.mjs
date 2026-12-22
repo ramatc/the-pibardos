@@ -10,6 +10,7 @@ try {
     viewport: { width: 1120, height: 800 },
   });
   page.setDefaultTimeout(3000);
+  page.setDefaultNavigationTimeout(15000);
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.addInitScript(() => {
@@ -138,7 +139,7 @@ try {
   await run();
   await click("Salón de la Fama");
   assert.match(await page.locator("#panel").innerText(), /Oro:/i);
-  assert.match(await page.locator("#wardrobe").innerText(), /DISFRACES · 0\/8/);
+  assert.match(await page.locator("#wardrobe").innerText(), /DISFRACES · 0\/12/);
   assert.equal(
     await page.evaluate(() =>
       Object.keys(localStorage).some((k) => k.startsWith("pibardos.wardrobe.")),

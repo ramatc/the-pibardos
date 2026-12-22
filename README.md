@@ -161,6 +161,10 @@ Cada luchador arranca con su aspecto original. Desbloqueá sus disfraces por cua
 
 - Primer disfraz: 3 victorias o 2 fechas de Carrera.
 - Segundo disfraz: 8 victorias en total o las 4 fechas de una temporada de Carrera, incluida la final.
+- Tercer disfraz de Rama: DODO NEÓN (streetwear nocturno), exclusivo por 12 victorias acumuladas con Rama.
+- Tercer disfraz de Lizorzo: 925 LIVE (campera roja y auriculares dorados), por 12 victorias acumuladas con Lizorzo.
+- Tercer disfraz de Gasty: EL TORITO (El Torito de Mataderos, con camiseta verde y negra), por 12 victorias acumuladas con Gasty.
+- Tercer disfraz de Llanos: CUMPLEAÑERO (camisa de fiesta y gorrito para el cumple de la hermana), por 12 victorias acumuladas con Llanos.
 
 Las victorias son por luchador y cuentan desde esta versión en Versus, Arcade, Pibardolimpiadas y Carrera. Solo cuentan peleas completas ganadas por una persona, nunca práctica ni entrenamiento. En Carrera, incluso una derrota suma una fecha. Se reconoce la temporada guardada y se conserva el mejor avance aunque empieces otra.
 

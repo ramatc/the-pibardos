@@ -18,6 +18,10 @@ try {
     window.portraits = new Set();
     const draw = CanvasRenderingContext2D.prototype.drawImage;
     CanvasRenderingContext2D.prototype.drawImage = function (img, ...args) {
+      if (img.alt === "Retrato: DODO NEÓN") window.portraits.add(0);
+      if (img.alt === "Retrato: CUMPLEAÑERO") window.portraits.add(3);
+      if (img.alt === "Retrato: EL TORITO") window.portraits.add(2);
+      if (img.alt === "Retrato: 925 LIVE") window.portraits.add(1);
       if (img.alt === "Retratos de skins")
         window.portraits.add(Number(args[0] > 0) + 2 * Number(args[1] > 0));
       if (img.alt?.startsWith("Disfraz:") && args.length === 8) {
@@ -219,6 +223,75 @@ try {
       { timeout: 3000 },
     );
   }
+  for (const wins of [11, 12]) {
+    await page.evaluate((wins) => {
+      for (const id of [0, 1, 2, 3]) {
+        localStorage.setItem("pibardos.skin.v1." + id, "3");
+        localStorage.setItem(
+          "pibardos.wardrobe.v1." + id,
+          JSON.stringify({ wins, dates: 4 }),
+        );
+      }
+    }, wins);
+    await page.reload();
+    await page.keyboard.press("Enter");
+    for (const id of [0, 1, 2, 3]) {
+      await toggle(87 + 155 * id);
+      assert.equal(
+        await page.evaluate(
+          (id) => localStorage.getItem("pibardos.skin.v1." + id),
+          id,
+        ),
+        wins === 12 ? "4" : "0",
+      );
+    }
+  }
+  await page.reload();
+  await page.keyboard.press("Enter");
+  await page.waitForFunction(
+    () =>
+      window.portraits.has(0) &&
+      window.portraits.has(1) &&
+      window.portraits.has(2) &&
+      window.portraits.has(3),
+  );
+  if (process.env.TOOL_ROOT)
+    await canvas.screenshot({ path: resolve(root, "live-select.png") });
+  for (const key of ["Enter", "Enter"]) await page.keyboard.press(key);
+  await page.waitForTimeout(1650);
+  await page.waitForFunction(
+    () =>
+      window.drawn.has("Disfraz: DODO NEÓN") &&
+      window.drawn.has("Disfraz: 925 LIVE"),
+  );
+  if (process.env.TOOL_ROOT)
+    await canvas.screenshot({ path: resolve(root, "live.png") });
+  await page.reload();
+  for (const key of ["Enter", "ArrowRight", "Enter", "Enter"])
+    await page.keyboard.press(key);
+  await page.waitForTimeout(1650);
+  await page.waitForFunction(() => window.drawn.has("Disfraz: EL TORITO"));
+  if (process.env.TOOL_ROOT)
+    await canvas.screenshot({ path: resolve(root, "torito.png") });
+  await page.keyboard.press("o");
+  await page.waitForFunction(
+    () => window.poses.has("Disfraz: EL TORITO:461"),
+    null,
+    { timeout: 3000 },
+  );
+  await page.reload();
+  for (const key of ["Enter", "ArrowLeft", "ArrowLeft", "Enter", "Enter"])
+    await page.keyboard.press(key);
+  await page.waitForTimeout(1650);
+  await page.waitForFunction(() => window.drawn.has("Disfraz: CUMPLEAÑERO"));
+  if (process.env.TOOL_ROOT)
+    await canvas.screenshot({ path: resolve(root, "party.png") });
+  await page.keyboard.press("o");
+  await page.waitForFunction(
+    () => window.poses.has("Disfraz: CUMPLEAÑERO:471"),
+    null,
+    { timeout: 3000 },
+  );
   assert.deepEqual(errors, []);
   console.log("Skins selection, reload, fight and originals OK");
 } finally {
