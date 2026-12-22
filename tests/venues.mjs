@@ -33,6 +33,43 @@ try {
   const key = (k) => page.keyboard.press(k);
   const label = () => page.locator("canvas").getAttribute("aria-label");
   const names = ["LARRAP", "EL MC", "FÁBRICA DHARMA", "ERROR 500", "GESELL"];
+  const sky = () =>
+    page.evaluate(() => {
+      const data = document
+        .querySelector("canvas")
+        .getContext("2d")
+        .getImageData(320, 85, 100, 35).data;
+      let red = 0,
+        blue = 0;
+      for (let j = 0; j < data.length; j += 4) {
+        red += data[j];
+        blue += data[j + 2];
+      }
+      return red > blue ? "sunset" : "night";
+    });
+  const variants = [
+    "BAJO LA LLUVIA",
+    "MADRUGADA",
+    "TURNO MADRUGADA",
+    "CAÍDA DE PRODUCCIÓN",
+    "NOCHE EN GESELL",
+  ];
+  const variantShown = (index) =>
+    page.evaluate(
+      (label) => window.words.some((line) => line.includes("  /  " + label)),
+      variants[index],
+    );
+  const floor = () =>
+    page.evaluate(() => {
+      const pixels = document
+        .querySelector("canvas")
+        .getContext("2d")
+        .getImageData(290, 282, 60, 40).data;
+      const rgb = [0, 0, 0];
+      for (let j = 0; j < pixels.length; j += 4)
+        for (let k = 0; k < 3; k++) rgb[k] += pixels[j + k] / 2400;
+      return rgb;
+    });
   const samples = new Set();
   let expected;
   for (const [i, name] of names.entries()) {
@@ -58,6 +95,9 @@ try {
       await page.evaluate(() => window.words.includes("NINA")),
       "Nina accompanies Rama",
     );
+    if (i === 4) assert.equal(await sky(), "sunset");
+    assert.equal(await variantShown(i), false);
+    const original = await floor();
     samples.add(
       await page.evaluate(() =>
         document
@@ -111,6 +151,16 @@ try {
       await page.screenshot({ path: resolve(root, "ko-" + i + ".png") });
     await advance(120);
     assert.equal(await visible(), false);
+    await advance(80);
+    assert.equal(await variantShown(i), true, variants[i]);
+    const changed = await floor();
+    assert.ok(
+      changed.some((v, k) => Math.abs(v - original[k]) > 10),
+      name + " lighting",
+    );
+    if (i === 4) assert.equal(await sky(), "night");
+    if (process.env.TOOL_ROOT)
+      await page.screenshot({ path: resolve(root, "variant-" + i + ".png") });
     await key("Escape");
     await key("c");
     await advance();

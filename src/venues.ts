@@ -102,12 +102,206 @@ const scaledStage = document.createElement("canvas");
 scaledStage.width = 640;
 scaledStage.height = 360;
 let cachedVenue = -1;
+let moonlitBeach: HTMLCanvasElement | undefined;
+function gesellNight(t: number) {
+  if (!moonlitBeach) {
+    moonlitBeach = document.createElement("canvas");
+    moonlitBeach.width = 640;
+    moonlitBeach.height = 360;
+    const sky = moonlitBeach.getContext("2d")!;
+    sky.drawImage(scaledStage, 0, 0);
+    // Tint the original illustration once, before actors and effects.
+    const light = sky.createLinearGradient(0, 50, 0, 360);
+    light.addColorStop(0, "#091142");
+    light.addColorStop(0.32, "#484aa2");
+    light.addColorStop(0.41, "#2568a1");
+    light.addColorStop(0.64, "#685995");
+    light.addColorStop(1, "#9873a6");
+    sky.globalCompositeOperation = "multiply";
+    sky.fillStyle = light;
+    sky.fillRect(0, 0, 640, 360);
+    sky.globalCompositeOperation = "source-over";
+    sky.fillStyle = "#07185472";
+    sky.fillRect(0, 0, 640, 360);
+    for (let i = 0; i < 85; i++) {
+      const x = (i * 89) % 640,
+        y = 70 + ((i * 37) % 75);
+      if (y > 110 && (x < 248 || x > 500)) continue;
+      sky.fillStyle = i % 4 ? "#c7dfffaa" : "#ffffff";
+      sky.fillRect(x, y, i % 4 ? 1 : 2, 1);
+    }
+    const glow = (x: number, y: number, r: number, color: string) => {
+      const halo = sky.createRadialGradient(x, y, 0, x, y, r);
+      halo.addColorStop(0, color);
+      halo.addColorStop(1, "transparent");
+      sky.fillStyle = halo;
+      sky.fillRect(x - r, y - r, r * 2, r * 2);
+    };
+    glow(456, 151, 49, "#83ceffeb");
+    sky.fillStyle = "#fffde2";
+    for (let j = -13; j <= 8; j++) {
+      const w = Math.round(Math.sqrt(182 - j * j));
+      sky.fillRect(456 - w, 151 + j, 2 * w, 1);
+    }
+    for (const [x, y] of [
+      [107, 172],
+      [115, 175],
+      [134, 169],
+      [150, 172],
+      [164, 175],
+      [180, 178],
+      [192, 174],
+      [201, 171],
+      [213, 175],
+      [223, 176],
+      [232, 173],
+      [241, 171],
+    ]) {
+      glow(x, y, 13, "#ff9225");
+      sky.fillStyle = "#fff3a8";
+      sky.fillRect(x - 2, y - 2, 4, 4);
+    }
+    glow(546, 143, 23, "#ffa546b0");
+    sky.fillStyle = "#ffcf82";
+    sky.fillRect(541, 138, 12, 9);
+  }
+  c.drawImage(moonlitBeach, 0, 0);
+  for (let i = 0; i < 16; i++) {
+    const x = 456 + Math.round(Math.sin(i * 13 + t / 25) * (7 + i));
+    rect(x - 5, 160 + i * 2, 5 + ((i * 7) % 13), 1, "#bcefffaa");
+  }
+}
+
+export const variantNames = [
+  "BAJO LA LLUVIA",
+  "MADRUGADA",
+  "TURNO MADRUGADA",
+  "CAÍDA DE PRODUCCIÓN",
+  "NOCHE EN GESELL",
+];
+
+const lateStage = document.createElement("canvas");
+lateStage.width = 640;
+lateStage.height = 360;
+let lateVenue = -1;
+
+function lateLighting(venue: number) {
+  if (lateVenue === venue) return;
+  const bg = lateStage.getContext("2d")!;
+  bg.save();
+  bg.drawImage(scaledStage, 0, 0);
+  bg.globalCompositeOperation = "multiply";
+  bg.fillStyle = ["#6783d5", "#8273aa", "#4d7499", "#642442"][venue];
+  bg.fillRect(0, 0, 640, 360);
+  bg.globalCompositeOperation = "source-over";
+  bg.fillStyle = ["#082e6466", "#23115350", "#07244155", "#32061755"][venue];
+  bg.fillRect(0, 0, 640, 360);
+  const restore = (x: number, y: number, w: number, h: number) =>
+    bg.drawImage(scaledStage, x, y, w, h, x, y, w, h);
+  const glow = (x: number, y: number, w: number, h: number, color: string) => {
+    bg.save();
+    bg.translate(x, y);
+    bg.scale(w, h);
+    bg.globalCompositeOperation = "screen";
+    const halo = bg.createRadialGradient(0, 0, 0, 0, 0, 1);
+    halo.addColorStop(0, color);
+    halo.addColorStop(1, "transparent");
+    bg.fillStyle = halo;
+    bg.fillRect(-1, -1, 2, 2);
+    bg.restore();
+  };
+  if (venue === 0) {
+    for (const x of [38, 602]) {
+      glow(x, 112, 90, 120, "#51dfffab");
+      glow(x, 300, 115, 45, "#31adfc80");
+    }
+    glow(320, 116, 160, 65, "#c16cff88");
+    for (let i = 0; i < 85; i++) {
+      bg.fillStyle = i % 3 ? "#9defff4a" : "#e4baff4a";
+      bg.fillRect((i * 151) % 640, 258 + ((i * 23) % 84), 6 + (i % 19), 1);
+    }
+  } else if (venue === 1) {
+    restore(222, 108, 201, 48);
+    glow(320, 132, 200, 72, "#ff366849");
+    glow(320, 290, 102, 53, "#ff435166");
+    for (const x of [81, 320, 558]) {
+      glow(x, 99, 46, 35, "#ffa441bd");
+      glow(x, 307, 49, 57, "#ff813550");
+    }
+    glow(23, 148, 82, 75, "#397cf69a");
+    bg.fillStyle = "#fffedb";
+    for (let i = 0; i < 22; i++)
+      bg.fillRect(4 + ((i * 17) % 76), 117 + ((i * 13) % 38), 1, 1);
+  } else if (venue === 2) {
+    for (const x of [34, 606]) {
+      glow(x, 197, 94, 95, "#ff5300e8");
+      glow(x, 197, 43, 35, "#ffca41");
+      glow(x, 302, 75, 60, "#ff713890");
+      glow(x, 106, 155, 54, "#51bffb88");
+    }
+    for (const x of [142, 450]) glow(x, 116, 66, 67, "#ffcc6688");
+    glow(320, 146, 172, 74, "#ffb15d45");
+    // The factory clock reads 04:00.
+    bg.fillStyle = "#d1ad7a";
+    bg.beginPath();
+    bg.arc(499, 121, 20, 0, 2 * Math.PI);
+    bg.fill();
+    bg.fillStyle = "#301e2d";
+    for (let j = 0; j < 12; j++)
+      bg.fillRect(
+        Math.round(498 + 17 * Math.sin((j * Math.PI) / 6)),
+        Math.round(120 + 17 * Math.cos((j * Math.PI) / 6)),
+        2,
+        2,
+      );
+    bg.fillRect(498, 108, 2, 14);
+    for (let i = 0; i < 10; i++)
+      bg.fillRect(499 + i, 121 + Math.floor(i / 2), 2, 2);
+  } else {
+    restore(217, 89, 205, 65);
+    for (const x of [113, 526]) {
+      bg.fillStyle = "#ff525a";
+      bg.fillRect(x - 32, 94, 64, 4);
+      glow(x, 98, 110, 57, "#ff1735ed");
+      glow(x, 294, 102, 44, "#ff103f91");
+    }
+    for (const x of [25, 608]) glow(x, 170, 40, 120, "#ff134a75");
+  }
+  bg.restore();
+  lateVenue = venue;
+}
+
+function downpour(t: number) {
+  for (let i = 0; i < 130; i++) {
+    const y = (i * 53 + t * (4 + (i % 3))) % 345;
+    const x = (i * 137 + 640 - Math.floor(y / 4)) % 640;
+    for (let j = 0; j < 2 + (i % 3); j++)
+      rect(x - j, y + 4 * j, 1, 4, i % 3 ? "#abefff65" : "#c2dcff38");
+  }
+  for (let i = 0; i < 26; i++) {
+    const age = (i * 13 + t) % 24;
+    if (age > 10) continue;
+    const x = (i * 173) % 640,
+      y = 264 + ((i * 31) % 71);
+    rect(x - age, y, 2 * age + 1, 1, "#92dcff96");
+    for (const d of [-1, 1])
+      rect(
+        x + d * Math.floor(age / 2),
+        y - Math.round(Math.sin(age * 0.31) * 3),
+        2,
+        1,
+        paper,
+      );
+  }
+}
+
 export function arena(
   fallback: HTMLCanvasElement,
   t: number,
   venue: number,
   ids: number[],
   knockout = false,
+  round = 1,
 ) {
   const image = venues[venue].image;
   if (!image.naturalWidth) {
@@ -120,7 +314,14 @@ export function arena(
     surface.drawImage(image, 0, 0, 640, 360);
     cachedVenue = venue;
   }
-  c.drawImage(scaledStage, 0, 0);
+  const late = round > 1;
+  if (!late) c.drawImage(scaledStage, 0, 0);
+  else if (venue === 4) gesellNight(t);
+  else {
+    lateLighting(venue);
+    c.drawImage(lateStage, 0, 0);
+    if (venue === 0) downpour(t);
+  }
   switch (venue) {
     case 1:
       for (let i = 0; i < 12; i++) {
@@ -133,17 +334,33 @@ export function arena(
           "#fff5cf65",
         );
       }
-      if (t % 240 < 7) rect(223, 108, 201, 48, "#ffc74935");
+      if (!late && t % 240 < 7) rect(223, 108, 201, 48, "#ffc74935");
       if (knockout) {
         rect(241, 158, 158, 22, "#130e28");
         rect(241, 158, 158, 2, gold);
         text("¡K.O.! · 99 PAPAS GRANDES", 320, 174, 10, gold);
+      } else if (late) {
+        rect(250, 162, 140, 18, ink);
+        text("03:17  /  ABIERTO 24 H", 320, 175, 10, gold);
       } else if (t % 480 > 350) {
         rect(283, 164, 74, 15, ink);
         text(ids.includes(0) ? "DODO · 01" : "PEDIDO 404", 320, 175, 10, gold);
       }
       return;
     case 2:
+      if (late) {
+        for (const x of [24, 614])
+          for (let i = 0; i < 14; i++) {
+            const rise = (Math.floor(t / 2) + i * 7) % 86;
+            rect(
+              x + Math.round(Math.sin(rise / 11) * 7) - 4,
+              175 - rise,
+              7 + (i % 7),
+              5,
+              "#e6fcff36",
+            );
+          }
+      }
       for (let i = 0; i < 8; i++) {
         const x = ((Math.floor(t / 2) + 88 * i) % 704) - 42;
         if (knockout) {
@@ -195,6 +412,21 @@ export function arena(
         }
         return;
       }
+      if (late) {
+        rect(224, 89, 192, 17, "#37091a");
+        text("PRODUCCIÓN FUERA DE LÍNEA", 320, 101, 11, "#ff8790");
+        for (const x of [25, 608])
+          for (let i = 0; i < 6; i++) rect(x, 145 + i * 9, 6, 3, "#ff4249");
+        for (let i = 0; i < 4; i++)
+          rect(
+            225,
+            109 + ((i * 13 + Math.floor(t / 4)) % 38),
+            188,
+            1,
+            "#ff52694d",
+          );
+        return;
+      }
       rect(245, 88, 150, 17, "#101126");
       text(
         ids.includes(0) && ids.includes(2)
@@ -237,6 +469,7 @@ export function arena(
       return;
   }
   if (knockout) larrapEncore(t, ids.includes(1));
+  if (late) return;
   for (let i = 0; i < 26; i++) {
     const x = (i * 107 + Math.floor(t / 4)) % 640,
       y = 240 - ((i * 71 + Math.floor(t / 2)) % 174);

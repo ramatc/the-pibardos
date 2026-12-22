@@ -27,7 +27,7 @@ import {
   unlockedSkins,
 } from "./skins.ts";
 import { duel, step, styles, kits, specials } from "./core.ts";
-import { arena, venues, venueStrip } from "./venues.ts";
+import { arena, venues, venueStrip, variantNames } from "./venues.ts";
 let venue = 0;
 import { versus, summary, effects, portrait, statusBars } from "./larrap.ts";
 import { sound, beat, titleBeat, unlock, muted, toggleAudio } from "./audio.ts";
@@ -1247,6 +1247,7 @@ function paint() {
       venue,
       chosen,
       live && game.wait > 0 && game.result.startsWith("K.O."),
+      live ? game.round : 1,
     );
     if (live && chosen.includes(0))
       ninaAtRingside(prefs.motion ? 0 : game.elapsed);
@@ -1475,7 +1476,11 @@ function paint() {
           (energy ? "∞" : "NORMAL") +
           " · ÁREAS " +
           (boxes ? "SÍ" : "NO")
-        : venues[venue].name + "  /  " + venues[venue].subtitle) +
+        : venues[venue].name +
+          "  /  " +
+          (live && game.round > 1
+            ? variantNames[venue]
+            : venues[venue].subtitle)) +
       "    •    M · " +
       (muted ? "SIN SONIDO" : "SONIDO"),
     320,
