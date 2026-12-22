@@ -1033,6 +1033,72 @@
     .stickers header b {background:var(--foil);color:#140f22;padding:2px 5px}
     .stickers footer {margin-top:auto;padding-top:.5em;border-top:1px solid #534969;font-size:.85em;color:#cfc6e5}
     .stickers small {color:var(--foil)}
+    .boss {
+      margin: 12px 0; padding: 12px; border: 2px solid #fdba43;
+      background: linear-gradient(110deg,#271331,#160f29); color: #fff3dc;
+    }
+    .boss:has(.mega-arena) {display:grid; grid-template-columns:38% 1fr; padding:0}
+    .mega-arena {position:relative; isolation:isolate; display:grid; place-items:center; overflow:hidden}
+    .mega-arena img:first-child {position:absolute; inset:0; width:100%; height:100%; object-fit:cover; opacity:.62; z-index:-1}
+    .mega-arena .mega-boss {width:92%; height:clamp(105px,16vw,214px); object-fit:contain; margin:4px 0 32px; filter:drop-shadow(0 5px 1px #140e29)}
+    .mega-stats {position:absolute; bottom:0; width:100%; background:#100c22ed; color:#ffca43; font:bold clamp(10px,1.4vw,17px) monospace; text-align:center; padding:6px 0}
+    .mega-console {padding:clamp(8px,1.5vw,20px); align-self:center; line-height:1.4; min-width:0}
+    .mega-console small,.boss>b {color:#ffac60; letter-spacing:2px}
+    #panel .boss h2 {font-size:clamp(17px,2.6vw,34px); text-transform:uppercase; margin:2px 0 6px; color:#ffe0a6; font-style:italic}
+    .mega-pattern,.mega-actions {display:flex; gap:5px; margin-top:10px; flex-wrap:wrap}
+    .mega-pattern {font:bold 22px monospace; color:#ffca43}
+    .mega-step {padding:4px 10px; border-bottom:3px solid; background:#373053}
+    .boss [data-n="1"] {color:#65edff}
+    .boss [data-n="2"] {color:#ffda58}
+    .boss [data-n="3"] {color:#ff91be}
+    .boss button {min-height:42px; padding:7px 10px; touch-action:manipulation; font-weight:bold}
+    .boss button:focus-visible {outline:2px solid white}
+    .stickers img.mega-boss {object-fit:contain; z-index:0; filter:drop-shadow(0 3px 2px #100e21)}
+    .boss[data-state="won"] {border-color:#61ffbf}
+    .boss[data-state="won"] .mega-boss {transform:rotate(18deg) scale(.75); filter:grayscale(.7)}
+    @media (prefers-reduced-motion:no-preference) {
+      .boss[data-state="play"] .mega-boss {animation:mega-charge .5s ease-in-out infinite alternate}
+      @keyframes mega-charge {to {transform:translateY(-4px) scale(1.06)}}
+    }
+    @media (max-width:550px) {
+      .boss:has(.mega-arena) {grid-template-columns:1fr}
+      .mega-console {font-size:12px}
+      .boss button {flex:1; font-size:11px; padding:4px}
+    }
+    #panel .bug {border-color:#49e4ff;background:linear-gradient(115deg,#16112e,#251039)}
+    #panel .bug h2,.bug .mega-stats {color:#6df6ff}
+    .bug .mega-console small {color:#ff85df}
+    .patch-track {
+      position:relative; height:28px; margin:14px 4px; outline:2px solid #70518a;
+      background:repeating-linear-gradient(90deg,#100b21 0 9%,#342443 9% 10%);
+    }
+    .patch-target {position:absolute; top:0; bottom:0; background:#029eb9; border-inline:3px solid #63fbff}
+    .patch-marker {
+      position:absolute; top:-5px; bottom:-5px; width:5px; transform:translateX(-50%);
+      background:white; box-shadow:0 0 4px 2px #160c2c; animation:patch-sweep linear infinite alternate;
+    }
+    @keyframes patch-sweep {from {left:0} to {left:100%}}
+    #panel .fries {border-color:#ff8eae;background:linear-gradient(115deg,#271229,#29142e)}
+    #panel .fries h2 {color:#ffabc6}
+    .fries-pair {position:relative;width:100%;aspect-ratio:2;overflow:hidden;align-self:center}
+    .fries .fries-pair {margin-bottom:30px}
+    .fries-pair canvas.pet-portrait {position:absolute;bottom:6%;width:74%;height:auto;max-height:none;
+      aspect-ratio:2;cursor:default;background:none;border:0;filter:drop-shadow(0 3px 2px #100e21)}
+    .fries-pair canvas:first-child {left:-15%}
+    .fries-pair canvas:nth-child(2) {right:-15%;transform:scaleX(-1)}
+    .fries-pair svg {position:absolute;left:41%;bottom:6%;width:18%;filter:drop-shadow(0 2px 2px #100e21)}
+    .fries[data-slide="left"] svg {left:18%}
+    .fries[data-slide="right"] svg {left:64%}
+    .fries[data-cat="chiqui"] canvas:first-child {left:-6%;filter:drop-shadow(0 0 6px gold)}
+    .fries[data-cat="biggie"] canvas:nth-child(2) {right:-6%;filter:drop-shadow(0 0 6px gold)}
+    .fries-time {height:7px;margin-top:12px;background:#55334c}
+    .fries-time i {display:block;height:100%;background:#ffce56;transform-origin:left;animation:fries-clock linear forwards}
+    @keyframes fries-clock {to {transform:scaleX(0)}}
+    .fries button[hidden] {display:none}
+    .fries button[data-side] {flex:1;color:#ffdf91}
+    @media (prefers-reduced-motion:no-preference) {
+      .fries-pair canvas,.fries-pair svg {transition:left .18s,right .18s}
+    }
     .sticker-art {
       position:relative;isolation:isolate;display:flex;justify-content:center;align-items:end;overflow:hidden;
       height:clamp(70px,8vw,120px);background:repeating-linear-gradient(125deg,#151024 0 8px,#201a34 8px 16px);

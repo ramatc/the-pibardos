@@ -1,3 +1,6 @@
+import { friesChallenge, friesPortrait } from "./fries.ts";
+import { bugChallenge, bugPortrait } from "./bug.ts";
+import { megaChallenge, megaPortrait } from "./mega.ts";
 import { voiceChannel } from "./voices.ts";
 import { ninaTribute, petPortrait } from "./mascots.ts";
 import { crew, panels } from "./roster.ts";
@@ -7,6 +10,11 @@ import { createCup } from "./cup.ts";
 import { venues } from "./venues.ts";
 import { mix } from "./audio.ts";
 import {
+  friesIndex,
+  chiquiIndex,
+  bugIndex,
+  codeReviewIndex,
+  megaIndex,
   collectCards,
   stickers,
   stickerInfo,
@@ -339,6 +347,9 @@ try {
       cards: data.cards,
       winners: data.winners,
       meals: data.meals,
+      ...(data.fries === true ? { fries: true } : {}),
+      ...(data.bug === true ? { bug: true } : {}),
+      ...(data.mega === true ? { mega: true } : {}),
       ...(data.torito === true ? { torito: true } : {}),
       ...(Number.isInteger(data.pets) && data.pets >= 0 && data.pets <= 7
         ? { pets: data.pets }
@@ -346,6 +357,14 @@ try {
     });
 } catch {
   albumSaved = false;
+}
+
+function saveAlbum() {
+  try {
+    localStorage.setItem(albumKey, JSON.stringify(album));
+  } catch {
+    albumSaved = false;
+  }
 }
 
 export function awardMatch(
@@ -365,12 +384,15 @@ export function awardMatch(
     cinematic === side && match.p[1 - side].hp === 0,
     human,
   );
-  try {
-    localStorage.setItem(albumKey, JSON.stringify(album));
-  } catch {
-    albumSaved = false;
-  }
+  saveAlbum();
   const prizes: string[] = fresh.map((card) => card[0]);
+  if (
+    (stage === 1 && album.meals === 1) ||
+    fresh.includes(stickers[codeReviewIndex])
+  )
+    prizes.push("Jefe bonus disponible en Salón de la Fama");
+  if (fresh.includes(stickers[chiquiIndex]))
+    prizes.push("Desafío de las papas en Salón de la Fama");
   if (reward) prizes.unshift(reward);
   if (!prizes.length) return;
   const toast = document.createElement("div");
@@ -407,6 +429,9 @@ function renderCollection() {
       const picture = venues[stage].image.cloneNode() as HTMLImageElement;
       picture.alt = "";
       art.append(picture);
+      if (i === megaIndex) art.append(megaPortrait());
+      if (i === bugIndex) art.append(bugPortrait());
+      if (i === friesIndex) art.append(friesPortrait());
       if (category === "Mascotas") art.append(petPortrait(i - 8));
       const cast =
         [[0], [], [1], [3], [0, 2], [0, 1], [0, 1, 2, 3], [2]][i] ?? [];
@@ -421,7 +446,9 @@ function renderCollection() {
     book.querySelector(".stickers")!.append(card);
   });
   book.prepend(ninaTribute());
-  panel.append(book);
+  const previous = panel.querySelector(".album");
+  if (previous) previous.replaceWith(book);
+  else panel.append(book);
 }
 type RealEdition = {
   id: string;
@@ -566,6 +593,31 @@ function medalBoard() {
 export function hall() {
   panel.scrollTop = 0;
   panel.innerHTML = cupTitle("Salón de la Fama");
+  panel.append(
+    megaChallenge(album.meals > 0, ownsSticker(album, megaIndex), () => {
+      album.mega = true;
+      saveAlbum();
+      renderCollection();
+    }),
+    bugChallenge(
+      ownsSticker(album, codeReviewIndex),
+      ownsSticker(album, bugIndex),
+      () => {
+        album.bug = true;
+        saveAlbum();
+        renderCollection();
+      },
+    ),
+    friesChallenge(
+      ownsSticker(album, chiquiIndex),
+      ownsSticker(album, friesIndex),
+      () => {
+        album.fries = true;
+        saveAlbum();
+        renderCollection();
+      },
+    ),
+  );
   medalBoard();
   const champions = recent.filter(
     (line) => line.includes("Pibardolimpiadas · ") && line.includes("Oro:"),

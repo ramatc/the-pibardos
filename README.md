@@ -148,9 +148,21 @@ Para los despliegues desde Git, `vercel.json` fija la salida en `dist/web`. No u
 
 Para compartir un único archivo sin conexión usá `dist/index.html`, no el HTML de la carpeta web. Prueba local de la versión web: `node tests/web.mjs`.
 
+## Jefe bonus · Mega Hamburguesa
+
+Completá una pelea en El Mc (escenario 2 en Versus). En el Salón de la Fama, elegí Desafiar. Memorizá la serie antes de pulsar Responder y repetila con los botones o las teclas 1, 2 y 3. Cada acierto de serie le quita una vida al jefe. Si fallás, perdés una de tus tres vidas y cambia la secuencia. Superá las series de 3, 4 y 5 movimientos para ganar la figurita legendaria #12. Podés reintentar sin afectar tu historial de peleas.
+
+## Jefe bonus · Bug de Producción
+
+Conseguí **Code Review**: jugá Rama contra Gasty en Error 500 (escenario 4) con victoria humana. Si ya tenés la figurita, entrá directamente al Salón de la Fama. Desafiá al Bug y pulsá **Aplicar parche** o Enter cuando el centro de la línea blanca esté en la zona celeste. Cada acierto acelera la línea y achica la zona. Tres parches restauran el servidor y desbloquean la figurita legendaria #13. Si perdés las tres vidas, podés reintentar.
+
+## Chiqui y Biggie · ¡Salvá las papas!
+
+Ganá con Lizorzo en el Mc para obtener la figurita de Chiqui. Si ya la tenés, buscá el desafío en el Salón de la Fama. Mové las papas hacia el lado contrario del gato que se acerca con las flechas ← y → o los botones. Una respuesta equivocada o tardía les deja una porción. Cada acierto reduce el tiempo disponible. Salvá cinco porciones antes de que se lleven tres para conseguir la figurita épica #14.
+
 ## Figuritas secretas
 
-Entrá al Salón de la Fama para ver las once figuritas con sus pistas, categorías y rarezas. La colección se guarda en este navegador. Entrenamiento y práctica no cuentan. Los logros de victoria requieren un ganador humano. Para conseguir **El Torito de Mataderos**, ganá 2–0 con Gasty en el Mc (tecla 2 en selección de Versus). El cartel de las 99 papas aparece después de un K.O. entre rounds; no es necesario para desbloquear la figurita. Las siete condiciones originales se mantienen.
+Entrá al Salón de la Fama para ver las catorce figuritas con sus pistas, categorías y rarezas. La colección se guarda en este navegador. Entrenamiento y práctica no cuentan. Los logros de victoria requieren un ganador humano. Para conseguir **El Torito de Mataderos**, ganá 2–0 con Gasty en el Mc (tecla 2 en selección de Versus). El cartel de las 99 papas aparece después de un K.O. entre rounds; no es necesario para desbloquear la figurita. Las siete condiciones originales se mantienen.
 
 **Mascotas:** ganá con Lizorzo en Larrap por 2–0 para conseguir a Nano, en el Mc para Chiqui o en Gesell para Biggie. En Versus, los escenarios se eligen con 1, 2 y 5 respectivamente. Las mascotas miran desde el fondo y festejan los K.O. entre rounds. No participan en las colisiones ni reciben daño. Reducir movimiento desactiva sus animaciones.
 

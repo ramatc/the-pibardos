@@ -9,7 +9,7 @@ assert.equal(deployment.outputDirectory, "dist/web");
 const file = resolve(deployment.outputDirectory, "index.html");
 assert.ok(statSync(file).size < 500000);
 const assets = readdirSync("dist/web/art");
-assert.equal(assets.length, 33);
+assert.equal(assets.length, 35);
 const browser = await chromium.launch();
 try {
   const page = await browser.newPage();

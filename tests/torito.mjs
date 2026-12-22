@@ -67,9 +67,9 @@ try {
     );
     if (process.env.TOOL_ROOT)
       await tribute.screenshot({ path: resolve(root, "nina.png") });
-    assert.equal(await book.locator("article").count(), 11);
+    assert.equal(await book.locator("article").count(), 14);
     assert.equal(await book.locator(".earned").count(), 7);
-    assert.match(await book.innerText(), /7 ?\/ ?11/);
+    assert.match(await book.innerText(), /7 ?\/ ?14/);
     await page.reload();
     await page.evaluate(() => advance(2));
     await page.locator('[data-home="0"]').click();
@@ -121,7 +121,7 @@ try {
     });
     await hall();
     assert.equal(await book.locator(".earned").count(), 8);
-    assert.match(await book.innerText(), /8 ?\/ ?11/);
+    assert.match(await book.innerText(), /8 ?\/ ?14/);
     assert.match(
       await book.locator("article").nth(7).innerText(),
       /EL TORITO DE MATADEROS/,
@@ -185,7 +185,125 @@ try {
         "Biggie: dark bridge and nose",
       );
     }
+    assert.doesNotMatch(await book.innerText(), /Álbum completo/i);
+    const bonus = page.locator(".mega");
+    const play = async (correct, length) => {
+      const moves = await bonus.locator(".mega-step").allTextContents();
+      assert.equal(moves.length, length);
+      await bonus.getByRole("button", { name: "Responder" }).click();
+      assert.equal(await bonus.locator(".mega-step").count(), 0);
+      const buttons = bonus.locator("[data-move]");
+      if (!correct) {
+        await buttons.nth(Number(moves[0]) % 3).click();
+        return;
+      }
+      for (const move of moves) await buttons.nth(Number(move) - 1).click();
+    };
+    assert.match(await bonus.innerText(), /MEGA HAMBURGUESA/i);
+    await bonus.getByRole("button", { name: "Desafiar" }).click();
+    if (process.env.TOOL_ROOT)
+      await bonus.screenshot({ path: resolve(root, "mega.png") });
+    for (let i = 0; i < 3; i++) await play(false, 3);
+    assert.match(await bonus.innerText(), /K.O./);
+    assert.equal(await book.locator(".earned").count(), 11);
+    await bonus.getByRole("button", { name: "Reintentar" }).click();
+    for (const n of [3, 4, 5]) await play(true, n);
+    assert.match(await bonus.innerText(), /#12/);
+    assert.equal(await book.locator(".earned").count(), 12);
+    await hall();
+    assert.match(
+      await book.locator("article").nth(11).innerText(),
+      /MEGA HAMBURGUESA/,
+    );
+    assert.doesNotMatch(await book.innerText(), /Álbum completo/i);
+    assert.deepEqual(
+      await page.evaluate((key) => JSON.parse(localStorage.getItem(key)), key),
+      { cards: 127, winners: 15, meals: 10, torito: true, pets: 7, mega: true },
+    );
+    const bug = page.locator(".bug");
+    const trigger = bug.locator("button");
+    await trigger.click();
+    await bug.locator(".mega-boss").evaluate((img) => img.decode());
+    if (process.env.TOOL_ROOT)
+      await bug.screenshot({ path: resolve(root, "bug.png") });
+    const patch = async (hit) => {
+      await bug.evaluate((el, hit) => {
+        const target = el.querySelector(".patch-target");
+        const animation = el.querySelector(".patch-marker").getAnimations()[0];
+        animation.pause();
+        const fraction = hit
+          ? (target.offsetLeft + target.offsetWidth / 2) /
+            target.parentElement.clientWidth
+          : 0;
+        animation.currentTime =
+          animation.effect.getTiming().duration * fraction;
+      }, hit);
+      await trigger.press("Enter");
+    };
+    for (let i = 0; i < 3; i++) await patch(false);
+    assert.match(await trigger.innerText(), /Reintentar/i);
+    assert.equal(await book.locator(".earned").count(), 12);
+    await trigger.click();
+    for (let i = 0; i < 3; i++) await patch(true);
+    assert.match(await bug.innerText(), /#13/);
+    assert.doesNotMatch(await book.innerText(), /Álbum completo/i);
+    await hall();
+    assert.match(
+      await book.locator("article").nth(12).innerText(),
+      /BUG DE PRODUCCIÓN/,
+    );
+    assert.deepEqual(
+      await page.evaluate((key) => JSON.parse(localStorage.getItem(key)), key),
+      {
+        cards: 127,
+        winners: 15,
+        meals: 10,
+        torito: true,
+        pets: 7,
+        mega: true,
+        bug: true,
+      },
+    );
+    const fries = page.locator(".fries");
+    const start = fries.locator("[data-start]");
+    await start.click();
+    const cue = page.locator(".fries[data-cat]");
+    await cue.waitFor();
+    if (process.env.TOOL_ROOT)
+      await fries.screenshot({ path: resolve(root, "fries.png") });
+    await start.waitFor({ state: "visible", timeout: 10000 });
+    assert.match(await start.innerText(), /Reintentar/i);
+    assert.equal(await book.locator(".earned").count(), 13);
+    await start.click();
+    for (let i = 0; i < 6; i++) {
+      await cue.waitFor({ timeout: 2500 });
+      const left = (await cue.getAttribute("data-cat")) === "chiqui";
+      const side = left === (i !== 0) ? "right" : "left";
+      if (i % 2)
+        await page.keyboard.press(
+          side === "right" ? "ArrowRight" : "ArrowLeft",
+        );
+      else await fries.locator("[data-side=" + side + "]").click();
+      assert.equal(await cue.count(), 0);
+    }
+    assert.match(await fries.innerText(), /#14/);
     assert.match(await book.innerText(), /Álbum completo/i);
+    await hall();
+    assert.match(await book.locator("article").last().innerText(), /PAPAS/);
+    assert.equal(await book.locator(".earned").count(), 14);
+    assert.deepEqual(
+      await page.evaluate((key) => JSON.parse(localStorage.getItem(key)), key),
+      {
+        cards: 127,
+        winners: 15,
+        meals: 10,
+        torito: true,
+        pets: 7,
+        mega: true,
+        bug: true,
+        fries: true,
+      },
+    );
     await page.setViewportSize({ width: 1440, height: 1540 });
     if (process.env.TOOL_ROOT) {
       const pets = book.locator("article").nth(8);
@@ -204,6 +322,47 @@ try {
     }
     assert.deepEqual(errors, []);
     console.log(build, "old album, KO, unlock and reload OK");
+    await page.evaluate((key) => localStorage.removeItem(key), key);
+    await hall();
+    assert.equal(await bonus.locator("button").count(), 0);
+    assert.match(await bonus.innerText(), /Completá una pelea/);
+    await page.evaluate(
+      (key) =>
+        localStorage.setItem(
+          key,
+          JSON.stringify({ cards: 0, winners: 1, meals: 1 }),
+        ),
+      key,
+    );
+    await hall();
+    assert.equal(
+      await bonus.getByRole("button", { name: "Desafiar" }).count(),
+      1,
+    );
+    assert.equal(await trigger.count(), 0);
+    assert.equal(await start.count(), 0);
+    await page.evaluate(
+      (key) =>
+        localStorage.setItem(
+          key,
+          JSON.stringify({ cards: 16, winners: 1, meals: 0 }),
+        ),
+      key,
+    );
+    await hall();
+    assert.equal(await trigger.count(), 1);
+    assert.equal(await bonus.locator("button").count(), 0);
+    assert.deepEqual(errors, []);
+    await page.evaluate(
+      (key) =>
+        localStorage.setItem(
+          key,
+          JSON.stringify({ cards: 0, winners: 2, meals: 1, pets: 2 }),
+        ),
+      key,
+    );
+    await hall();
+    assert.equal(await start.count(), 1);
     await page.close();
   }
 } finally {

@@ -4,6 +4,9 @@ export type Album = {
   meals: number;
   torito?: true;
   pets?: number;
+  mega?: true;
+  bug?: true;
+  fries?: true;
 };
 export const stickers = [
   [
@@ -72,8 +75,31 @@ export const stickers = [
     "Ganá con Lizorzo en Gesell.",
     4,
   ],
+  [
+    "MEGA HAMBURGUESA",
+    "Hay un pedido pendiente en el Salón de la Fama.",
+    "Vencé al jefe del Mc en tres series.",
+    1,
+  ],
+  [
+    "BUG DE PRODUCCIÓN",
+    "Un error espera en el Salón de la Fama.",
+    "Aplicá tres parches contra el jefe de Error 500.",
+    3,
+  ],
+  [
+    "¡SALVÁ LAS PAPAS!",
+    "Dos bigotes sospechosos rondan el pedido.",
+    "Salvá cinco porciones en el Salón de la Fama.",
+    1,
+  ],
 ] as const;
 
+export const chiquiIndex = 9;
+export const friesIndex = 13;
+export const codeReviewIndex = 4;
+export const bugIndex = 12;
+export const megaIndex = 11;
 export const stickerInfo = [
   ["Épica", "Momentos históricos", "Esta vez DODO salió en la foto de Gesell."],
   ["Rara", "Escenarios", "Ya conocen el pedido de los cuatro de memoria."],
@@ -110,11 +136,29 @@ export const stickerInfo = [
     "Mascotas",
     "Biggie se durmió con el ruido del mar y los aplausos de la final.",
   ],
+  [
+    "Legendaria",
+    "Jefes bonus",
+    "Pidieron un combo grande. Nadie avisó que venía con guantes.",
+  ],
+  [
+    "Legendaria",
+    "Jefes bonus",
+    "En mi máquina funcionaba. Ahora también en producción.",
+  ],
+  [
+    "Épica",
+    "Desafíos",
+    "Chiqui hizo de campana. Biggie ya tenía la pata en la bolsa.",
+  ],
 ] as const;
 
 // The original seven bits are also read by earlier builds.
 const firstPetCard = 8;
 export function ownsSticker(album: Album, index: number) {
+  if (index === friesIndex) return album.fries === true;
+  if (index === bugIndex) return album.bug === true;
+  if (index === megaIndex) return album.mega === true;
   if (index >= firstPetCard)
     return !!((album.pets ?? 0) & (1 << (index - firstPetCard)));
   return index === 7 ? album.torito === true : !!(album.cards & (1 << index));
