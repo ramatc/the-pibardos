@@ -20,13 +20,28 @@ function cupSamePair(actual: number[], expected: number[]) {
   );
 }
 
-export function createCup(bronze: boolean) {
+export const leagueFixtures = [
+  [0, 1],
+  [2, 3],
+  [0, 2],
+  [1, 3],
+  [0, 3],
+  [1, 2],
+];
+
+export function createCup(bronze: boolean, league = false) {
   let cupNext: number[] | null = [0, 1];
   let cupRound = 0;
   const cupWinners: number[] = [];
   const cupLosers: number[] = [];
   const cupGames: CupGame[] = [];
   const cupPodium: number[] = [];
+  const margins = [0, 0, 0, 0];
+  function standings() {
+    return cupStats
+      .map((s, id) => ({ id, wins: s.wins, margin: margins[id] }))
+      .sort((a, b) => b.wins - a.wins || b.margin - a.margin || a.id - b.id);
+  }
   const cupStats: CupStat[] = [0, 1, 2, 3].map(() => ({
     wins: 0,
     damage: 0,
@@ -58,6 +73,20 @@ export function createCup(bronze: boolean) {
     });
     cupStats[cupWinner].wins++;
 
+    if (league) {
+      const margin = match.wins[0] - match.wins[1];
+      margins[cupPair[0]] += margin;
+      margins[cupPair[1]] -= margin;
+      cupNext = leagueFixtures[cupGames.length] ?? null;
+      if (!cupNext)
+        cupPodium.push(
+          ...standings()
+            .slice(0, 3)
+            .map((row) => row.id),
+        );
+      return;
+    }
+
     if (cupRound < 2) {
       cupWinners[cupRound] = cupWinner;
       cupLosers[cupRound] = cupLoser;
@@ -79,6 +108,10 @@ export function createCup(bronze: boolean) {
   }
 
   return {
+    league,
+    get standings() {
+      return standings();
+    },
     get next() {
       return cupNext && [...cupNext];
     },

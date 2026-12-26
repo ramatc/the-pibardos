@@ -290,6 +290,7 @@ import {
   seats,
   modes,
   bracket,
+  recordRivalry,
   hall,
   awardMatch,
   options,
@@ -447,8 +448,8 @@ function showCup() {
   bracket(
     cup,
     venue,
-    (bronze, stage) => {
-      cup ??= createCup(bronze);
+    (bronze, stage, league) => {
+      if (!cup?.games.length) cup = createCup(bronze, league);
       venue = stage;
       [chosen[0], chosen[1]] = cup.next!;
       panel.hidden = true;
@@ -713,9 +714,12 @@ function recordGame() {
   const winner = chosen[game.champion];
   if (mode === 2 && cup) {
     cup.record(game);
+    if (cup.league) recordRivalry(cup.games[cup.games.length - 1]);
     if (!cup.next)
       saveResult(
-        "Pibardolimpiadas · " +
+        (cup.league
+          ? "Pibardolimpiadas · Todos contra Todos · "
+          : "Pibardolimpiadas · ") +
           cup.podium
             .map((id, i) => ["Oro: ", "Plata: ", "Bronce: "][i] + crew[id].name)
             .join(" · "),

@@ -13,6 +13,42 @@ function finished(pair, champion, stats = []) {
   return match;
 }
 
+test("league plays six unique fixtures and ranks by wins, round margin and roster order", () => {
+  const league = createCup(false, true);
+  const pairs = new Set();
+  for (let i = 0; i < 6; i++) {
+    const pair = league.next;
+    assert.ok(pair);
+    pairs.add([...pair].sort().join("-"));
+    league.record(finished(pair, 0, [{ damage: 15 }, { damage: 5 }]));
+  }
+  assert.equal(pairs.size, 6);
+  assert.equal(league.next, null);
+  assert.deepEqual(league.podium, [0, 1, 2]);
+  assert.deepEqual(
+    league.stats.map((s) => s.wins),
+    [3, 2, 1, 0],
+  );
+  assert.deepEqual(
+    league.stats.map((s) => s.damage),
+    [45, 35, 25, 15],
+  );
+  assert.throws(() => league.record(finished([0, 1], 0)), /complete/);
+});
+
+test("three-way ties use round margin before roster order", () => {
+  const league = createCup(false, true);
+  while (league.next) {
+    const [a, b] = league.next;
+    league.record(finished([a, b], a === 0 && b === 2 ? 1 : 0));
+  }
+  assert.deepEqual(league.podium, [0, 1, 2]);
+  assert.deepEqual(
+    league.standings.map((s) => s.margin),
+    [3, 2, 1, -6],
+  );
+});
+
 test("a cup advances from semifinals to final and combines fighter statistics", () => {
   const cup = createCup(false);
   assert.deepEqual(cup.next, [0, 1]);

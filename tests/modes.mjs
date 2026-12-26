@@ -146,55 +146,60 @@ try {
   await click("Todos CPU");
   await page.locator("#bronze").check();
   await snap("bracket");
-  for (let i = 0; i < 4; i++) {
-    await click("Pelear");
-    await run(2);
-    await key("Enter");
-    const result = await page.evaluate(() => {
-      const canvas = document.querySelector("canvas");
-      const ctx = canvas.getContext("2d");
-      const methods = [
-        "drawImage",
-        "fillText",
-        "fillRect",
-        "strokeRect",
-        "stroke",
-        "fill",
-      ];
-      for (const m of methods) ctx[m] = () => {};
-      for (
-        let n = 0;
-        n < 5400 && !canvas.getAttribute("aria-label").includes("Ganó");
-        n++
-      )
-        window.run();
-      for (const m of methods) delete ctx[m];
-      return canvas.getAttribute("aria-label");
-    });
-    assert.match(result, /Ganó/);
-    if (!i) {
-      const sizes = await page.evaluate(() => {
-        const ctx = document.querySelector("canvas").getContext("2d");
-        const draw = ctx.drawImage;
-        const widths = [];
-        ctx.drawImage = function (img, ...args) {
-          const w = args.at(-2);
-          if (w >= 90 && w <= 155 && w === args.at(-1)) widths.push(w);
-          return draw.call(this, img, ...args);
-        };
-        window.run(30);
-        delete ctx.drawImage;
-        return [...new Set(widths)];
+  async function playTournament(count) {
+    for (let i = 0; i < count; i++) {
+      await click("Pelear");
+      await run(2);
+      await key("Enter");
+      const result = await page.evaluate(() => {
+        const canvas = document.querySelector("canvas");
+        const ctx = canvas.getContext("2d");
+        const methods = [
+          "drawImage",
+          "fillText",
+          "fillRect",
+          "strokeRect",
+          "stroke",
+          "fill",
+        ];
+        for (const m of methods) ctx[m] = () => {};
+        for (
+          let n = 0;
+          n < 5400 && !canvas.getAttribute("aria-label").includes("Ganó");
+          n++
+        )
+          window.run();
+        for (const m of methods) delete ctx[m];
+        return canvas.getAttribute("aria-label");
       });
-      assert.ok(
-        sizes.length > 2,
-        "Winner and runner-up animate into their final sizes",
-      );
+      assert.match(result, /Ganó/);
+      if (!i && count === 4) {
+        const sizes = await page.evaluate(() => {
+          const ctx = document.querySelector("canvas").getContext("2d");
+          const draw = ctx.drawImage;
+          const widths = [];
+          ctx.drawImage = function (img, ...args) {
+            const w = args.at(-2);
+            if (w >= 90 && w <= 155 && w === args.at(-1)) widths.push(w);
+            return draw.call(this, img, ...args);
+          };
+          window.run(30);
+          delete ctx.drawImage;
+          return [...new Set(widths)];
+        });
+        assert.ok(
+          sizes.length > 2,
+          "Winner and runner-up animate into their final sizes",
+        );
+      }
+      await run(18);
+      await key("Enter");
+      await run();
+      if (count === 6 && i === 0)
+        assert.equal(await page.locator("[data-fixture]").count(), 6);
     }
-    await run(18);
-    await key("Enter");
-    await run();
   }
+  await playTournament(4);
   assert.match(await page.locator("#panel").innerText(), /CAMPEÓN/i);
   assert.ok(await page.locator(".champion-line").innerText());
   await page
@@ -203,11 +208,32 @@ try {
       Promise.all(el.getAnimations({ subtree: true }).map((a) => a.finished)),
     );
   await snap("podium");
+  await click("Nuevo torneo");
+  await click("Pelear");
+  await run(2);
+  await key("Enter");
+  await run(10);
+  await key("Escape");
+  await run();
+  await click("Pibardolimpiadas");
+  await page.locator("#league").check();
+  assert.equal(await page.locator("#bronze").count(), 0);
+  assert.equal(await page.locator("[data-fixture]").count(), 6);
+  await playTournament(6);
+  assert.equal(await page.locator("[data-standing]").count(), 4);
+  assert.equal(await page.locator("[data-rivalry]").count(), 6);
+  assert.equal(await page.locator(".faces").count(), 1);
+  await click("Nuevo torneo");
+  assert.equal(await page.locator("[data-rivalry]").count(), 6);
+  assert.equal(await page.locator("#bronze").count(), 1);
   await page.reload();
   await run();
   await click("Salón de la Fama");
   assert.match(await page.locator("#panel").innerText(), /Oro:/i);
-  assert.match(await page.locator("#wardrobe").innerText(), /DISFRACES · 0\/12/);
+  assert.match(
+    await page.locator("#wardrobe").innerText(),
+    /DISFRACES · 0\/12/,
+  );
   assert.equal(
     await page.evaluate(() =>
       Object.keys(localStorage).some((k) => k.startsWith("pibardos.wardrobe.")),

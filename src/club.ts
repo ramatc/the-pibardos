@@ -6,7 +6,7 @@ import { ninaTribute, petPortrait } from "./mascots.ts";
 import { crew, panels } from "./roster.ts";
 import { panelPortrait, skinGoal, skinCount, unlockedSkins } from "./skins.ts";
 
-import { createCup } from "./cup.ts";
+import { createCup, leagueFixtures } from "./cup.ts";
 import { venues } from "./venues.ts";
 import { mix } from "./audio.ts";
 import {
@@ -660,20 +660,51 @@ export function hall() {
 type Cup = ReturnType<typeof createCup>;
 export const seats = [0, 0, 0, 0];
 let bronzeEnabled = false;
+const rivalries = new Map<string, number[]>();
+export function recordRivalry(game: Cup["games"][number]) {
+  const key = game.pair.join("-");
+  const wins = rivalries.get(key) ?? [0, 0];
+  wins[game.pair.indexOf(game.winner)]++;
+  rivalries.set(key, wins);
+}
+
+function leagueSummary(cup: Cup | null) {
+  const table = cup?.league
+    ? `<h2>Tabla · Todos contra Todos</h2><div class="grid">${cup.standings
+        .map(
+          ({ id, wins, margin }, i) =>
+            `<div class="tile" data-standing>${i + 1}° · ${crew[id].name} · ${wins} G · ${margin > 0 ? "+" : ""}${margin} rounds</div>`,
+        )
+        .join("")}</div>`
+    : "";
+  const rows = leagueFixtures
+    .map(([a, b]) => {
+      const wins = rivalries.get(a + "-" + b);
+      return wins
+        ? `<div class="tile" data-rivalry>${crew[a].name} ${wins.join("–")} ${crew[b].name}</div>`
+        : "";
+    })
+    .join("");
+  return (
+    table +
+    (rows
+      ? `<details><summary>Rivalidades · victorias en ligas de esta sesión</summary><div class="grid">${rows}</div></details>`
+      : "")
+  );
+}
+
 export function bracket(
   cup: Cup | null,
   stage: number,
-  start: (bronze: boolean, venue: number) => void,
+  start: (bronze: boolean, venue: number, league: boolean) => void,
   reset: () => void,
+  league = cup?.league ?? false,
 ) {
   const done = cup?.games.length ?? 0;
   const bronze = bronzeEnabled;
-  const rounds = [
-    "Semifinal 1",
-    "Semifinal 2",
-    ...(bronze ? ["Bronce"] : []),
-    "Final",
-  ];
+  const rounds = league
+    ? leagueFixtures.map((_, i) => "Fecha " + (1 + Math.floor(i / 2)))
+    : ["Semifinal 1", "Semifinal 2", ...(bronze ? ["Bronce"] : []), "Final"];
   panel.scrollTop = 0;
   panel.innerHTML = cupTitle("Pibardolimpiadas");
   if (cup && !cup.next) {
@@ -701,8 +732,29 @@ export function bracket(
       `<p>Estadísticas individuales</p><div class="grid">${stats.join("")}</div><p><button id="newCup">Nuevo torneo</button></p>`,
     );
     panel.querySelector<HTMLButtonElement>("#newCup")!.onclick = reset;
+    if (league) panel.insertAdjacentHTML("beforeend", leagueSummary(cup));
     return;
   }
+  if (!done) {
+    panel.insertAdjacentHTML(
+      "beforeend",
+      `<label><input id="league" type="checkbox" ${league ? "checked" : ""}>Todos contra Todos</label>`,
+    );
+    const toggle = panel.querySelector<HTMLInputElement>("#league")!;
+    toggle.onchange = () =>
+      bracket(
+        cup,
+        Number(panel.querySelector<HTMLSelectElement>("#arenaPick")!.value),
+        start,
+        reset,
+        toggle.checked,
+      );
+  }
+  if (league)
+    panel.insertAdjacentHTML(
+      "beforeend",
+      "<p>Una vuelta · 6 peleas · Desempate por diferencia de rounds y luego orden de participantes.</p>",
+    );
   panel.insertAdjacentHTML(
     "beforeend",
     `<div class="grid">${rounds
@@ -710,20 +762,23 @@ export function bracket(
         const played = cup?.games[i],
           pair =
             played?.pair ??
+            (league ? leagueFixtures[i] : null) ??
             (done === i ? cup?.next : null) ??
             (i === 0 ? [0, 1] : i === 1 ? [2, 3] : []);
         const names = pair.map((id) => crew[id].name).join("  vs  ");
-        return `<div class="tile ${i === done ? "active" : ""}"><strong>${title}</strong><p>${names || "Por definir"} ${played ? " · " + played.score.join("–") + " → " + crew[played.winner].name : ""}</p></div>`;
+        return `<div data-fixture class="tile ${i === done ? "active" : ""}"><strong>${title}</strong><p>${names || "Por definir"} ${played ? " · " + played.score.join("–") + " → " + crew[played.winner].name : ""}</p></div>`;
       })
       .join("")}</div>
  <h2>Participantes · el primer nombre usa J1</h2>
  <div class="grid">${crew.map((p, i) => `<label style="color:${p.color}">${p.name}<select data-seat="${i}">${selectList(["Teclado", "CPU", "Mando 1", "Mando 2"], seats[i])}</select></label>`).join("")}</div>
- <p class="row"><button id="auto">Todos CPU</button>${done ? "" : '<label><input id="bronze" type="checkbox">Tercer puesto</label>'}<select id="arenaPick" aria-label="Escenario">${selectList(
+ <p class="row"><button id="auto">Todos CPU</button>${done || league ? "" : '<label><input id="bronze" type="checkbox">Tercer puesto</label>'}<select id="arenaPick" aria-label="Escenario">${selectList(
    venues.map((v) => v.name),
    stage,
  )}</select><button class="primary" id="playCup">Pelear</button></p><span id="warning"></span>`,
   );
   const check = panel.querySelector<HTMLInputElement>("#bronze");
+  if (league || !done)
+    panel.insertAdjacentHTML("beforeend", leagueSummary(cup));
   if (check) {
     check.checked = bronzeEnabled;
     check.onchange = () => {
@@ -754,6 +809,7 @@ export function bracket(
     start(
       !!panel.querySelector<HTMLInputElement>("#bronze")?.checked,
       Number(panel.querySelector<HTMLSelectElement>("#arenaPick")!.value),
+      league,
     );
   };
 }
