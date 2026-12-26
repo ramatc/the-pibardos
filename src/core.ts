@@ -118,13 +118,88 @@ export type Fighter = ReturnType<typeof fighter>;
 function strike(p: Fighter, key: Key) {
   return key === "h" ? styles[p.style].heavy : attacks[key];
 }
-export function duel(picks: number[] = [0, 0], full = false, lineup = [0, 1]) {
+const modifiers = [
+  "moon",
+  "fast",
+  "unlimited",
+  "sudden",
+  "short",
+  "jump",
+  "mini",
+  "items",
+] as const;
+export type ChaosRules = Partial<
+  Record<(typeof modifiers)[number] | "random", boolean>
+>;
+function roundRules(
+  rules?: ChaosRules,
+  previous?: ChaosRules,
+): ChaosRules | undefined {
+  if (!rules?.random) return rules && { ...rules };
+  const pool = modifiers.filter((key) => !previous?.[key]);
+  return { [pool[Math.floor(Math.random() * pool.length)]]: true };
+}
+type PickupKind = "burger" | "fries" | "mic";
+type Drops = {
+  seed: number;
+  item: null | { kind: PickupKind; x: number };
+  effect: null | { kind: PickupKind; side: number; left: number };
+};
+function tickDrops(m: Match) {
+  const d = m.drops;
+  if (!d) return;
+  const phase = m.frame % 480;
+  if (phase === 120) {
+    // The seed travels with the match, independent of rendering and wall time.
+    d.seed = (Math.imul(d.seed, 1664525) + 1013904223) >>> 0;
+    const kinds: PickupKind[] = ["burger", "fries", "mic"];
+    d.item = { kind: kinds[d.seed % 3], x: 260 + ((d.seed >>> 12) % 121) };
+  }
+  if (phase === 420) d.item = null;
+  const effect = d.effect;
+  if (effect) {
+    const p = m.p[effect.side];
+    if (effect.left % 30 === 0) {
+      if (effect.kind === "burger") p.hp = Math.min(1000, p.hp + 15);
+      if (effect.kind === "mic") p.power = Math.min(100, p.power + 6);
+    }
+    if (!--effect.left) d.effect = null;
+  }
+}
+function collectDrop(m: Match) {
+  const d = m.drops;
+  if (!d?.item) return;
+  const { kind, x } = d.item;
+  const p = m.p.find((f) => !f.y && !f.lock && Math.abs(f.x - x) < 15);
+  if (!p) return;
+  d.item = null;
+  d.effect = { kind, side: p.id, left: 180 };
+}
+export function duel(
+  picks: number[] = [0, 0],
+  full = false,
+  lineup = [0, 1],
+  rules?: ChaosRules,
+  previous?: ChaosRules,
+  seed = 1,
+) {
+  const active = roundRules(rules, previous);
   const p = [fighter(0, picks[0], lineup[0]), fighter(1, picks[1], lineup[1])];
   p[1].mirror = lineup[0] === lineup[1];
-  if (full) for (const f of p) f.power = 100;
+  if (full || active?.unlimited) for (const f of p) f.power = 100;
   return {
     p,
     full,
+    ...(rules
+      ? {
+          chaos: { ...rules },
+          active,
+          scale: active?.mini ? 0.72 : 1,
+          drops: active?.items
+            ? ({ seed, item: null, effect: null } as Drops)
+            : undefined,
+        }
+      : {}),
     cinema: null as null | { id: number; t: number },
     stats: [0, 1].map(() => ({ damage: 0, best: 0, specials: 0 })),
     elapsed: 0,
@@ -134,7 +209,7 @@ export function duel(picks: number[] = [0, 0], full = false, lineup = [0, 1]) {
       kind: "sound" | "push";
       origin: number;
     })[],
-    left: 5400,
+    left: active?.short ? 30 * 60 : 90 * 60,
     wins: [0, 0],
     champion: -1,
     result: "",
@@ -145,7 +220,15 @@ export function duel(picks: number[] = [0, 0], full = false, lineup = [0, 1]) {
   };
 }
 export type Match = ReturnType<typeof duel>;
-function advance(p: Fighter, s: string, buffer: number, human = false) {
+function advance(
+  p: Fighter,
+  s: string,
+  buffer: number,
+  human = false,
+  rules?: ChaosRules,
+  boost = false,
+) {
+  const speed = (rules?.fast ? 1.6 : 1) * (boost ? 1.5 : 1);
   if (p.cool) p.cool--;
   if (p.buff) p.buff--;
   if (p.rest && !--p.rest) p.charge = 0;
@@ -180,7 +263,7 @@ function advance(p: Fighter, s: string, buffer: number, human = false) {
   if (p.flash > 0) p.flash--;
   if (p.y || p.vy) {
     p.y = Math.max(0, p.y + p.vy);
-    p.vy -= 0.5;
+    p.vy -= rules?.moon ? 0.37 : 0.5;
     if (!p.y) {
       p.vy = 0;
       if (p.action === "air") p.action = null;
@@ -240,18 +323,18 @@ function advance(p: Fighter, s: string, buffer: number, human = false) {
   if (p.dash) {
     p.dash--;
     p.pose = "dash";
-    p.x += 7 * p.dir;
+    p.x += 7 * speed * p.dir;
     return;
   }
   if (jump && !p.y) {
-    p.vy = 10;
+    p.vy = rules?.jump ? (rules.moon ? 11.1 : 12.5) : 10;
     p.y = 1;
   }
   if (p.queue && (p.queue === "air") === !!p.y) {
     p.action = p.queue;
-    if (p.action === "u") p.power = 0;
+    if (p.action === "u" && !rules?.unlimited) p.power = 0;
     if (p.action in specials) {
-      p.cool = 120;
+      p.cool = rules?.unlimited ? 0 : 120;
       p.evaded = false;
       p.scored = false;
     }
@@ -267,21 +350,29 @@ function advance(p: Fighter, s: string, buffer: number, human = false) {
   p.guardAge = p.holding ? (guarding ? p.guardAge + 1 : 1) : 0;
   if (!p.low)
     p.x +=
-      dx * (p.holding ? 1.15 : p.kind === 3 ? 2.3 : p.kind === 2 ? 2.95 : 2.75);
+      dx *
+      speed *
+      (p.holding ? 1.15 : p.kind === 3 ? 2.3 : p.kind === 2 ? 2.95 : 2.75);
   p.pose = p.y ? "jump" : p.low ? "crouch" : dx ? "walk" : "idle";
 }
-function separate([a, b]: Fighter[]) {
+function separate([a, b]: Fighter[], scale = 1) {
+  const gap = 40 * scale;
   const [l, r] = a.x <= b.x ? [a, b] : [b, a];
   l.x = Math.max(26, Math.min(614, l.x));
   r.x = Math.max(26, Math.min(614, r.x));
-  if (r.x - l.x < 40 && Math.abs(l.y - r.y) < 88) {
-    l.x = Math.max(26, Math.min(574, (l.x + r.x) / 2 - 20));
-    r.x = l.x + 40;
+  if (r.x - l.x < gap && Math.abs(l.y - r.y) < 88 * scale) {
+    l.x = Math.max(26, Math.min(614 - gap, (l.x + r.x - gap) / 2));
+    r.x = l.x + gap;
   }
   if (!l.action) l.face = 1;
   if (!r.action) r.face = -1;
 }
-function contact(p: Fighter, q: Fighter, wave: Match["waves"][number] = null) {
+function contact(
+  p: Fighter,
+  q: Fighter,
+  wave: Match["waves"][number] = null,
+  scale = 1,
+) {
   const k = wave?.kind ?? p.action;
   if (
     !k ||
@@ -302,12 +393,12 @@ function contact(p: Fighter, q: Fighter, wave: Match["waves"][number] = null) {
     return;
   const a = strike(p, k),
     dx = wave ? Math.abs(q.x - wave.x) : (q.x - p.x) * p.face,
-    h = (wave ? 0 : p.y) + a.height - q.y;
+    h = (wave ? 0 : p.y) + a.height * scale - q.y;
   if (
     dx < 0 ||
-    dx >= (wave ? 29 : 40 + a.reach) ||
+    dx >= (wave ? 9 + 20 * scale : (40 + a.reach) * scale) ||
     h <= -12 ||
-    h >= (q.low ? 82 : 128) ||
+    h >= (q.low ? 82 : 128) * scale ||
     (k === "t" && q.y)
   )
     return;
@@ -381,13 +472,15 @@ function resolve(m: Match, h: NonNullable<ReturnType<typeof contact>>) {
     }
     if (p.kind === 1 || p.kind === 3) p.buff = 0;
     if (k === "flash") p.x -= h.direction * 48;
-    q.hp = Math.max(
-      0,
-      q.hp -
-        Math.floor(
-          (a.damage * percent * Math.max(40, 115 - 15 * q.chain)) / 10000,
-        ),
-    );
+    q.hp = m.active?.sudden
+      ? 0
+      : Math.max(
+          0,
+          q.hp -
+            Math.floor(
+              (a.damage * percent * Math.max(40, 115 - 15 * q.chain)) / 10000,
+            ),
+        );
     const stats = m.stats[p.id];
     if (k === "u") m.cinema = m.cinema ? null : { id: p.id, t: 0 };
     stats.damage += before - q.hp;
@@ -449,6 +542,9 @@ export function step(
           m.p.map((p) => p.style),
           m.full,
           m.p.map((p) => p.kind),
+          m.chaos,
+          m.active,
+          m.drops?.seed ?? m.round + 1,
         ),
         {
           wins: m.wins,
@@ -488,9 +584,12 @@ export function step(
   m.frame++;
   m.elapsed++;
   const [a, b] = m.p;
-  advance(a, inputs[0], buffer, human[0]);
-  advance(b, inputs[1], buffer, human[1]);
-  separate(m.p);
+  const boost = m.drops?.effect?.kind === "fries" ? m.drops.effect.side : -1;
+  advance(a, inputs[0], buffer, human[0], m.active, boost === 0);
+  advance(b, inputs[1], buffer, human[1], m.active, boost === 1);
+  separate(m.p, m.scale);
+  tickDrops(m);
+  collectDrop(m);
   const shots = m.p.map((p, i) => {
     const k = p.action;
     if ((k === "sound" || k === "push") && p.age === attacks[k].start)
@@ -506,10 +605,10 @@ export function step(
       m.waves[i] = null;
       return;
     }
-    return contact(p, m.p[1 - i], wave);
+    return contact(p, m.p[1 - i], wave, m.scale);
   });
-  const one = contact(a, b),
-    two = contact(b, a);
+  const one = contact(a, b, null, m.scale),
+    two = contact(b, a, null, m.scale);
   if (one?.k === "t" && two?.k === "t") {
     a.used = b.used = true;
     a.x -= a.face * 12;
@@ -519,7 +618,7 @@ export function step(
     if (two && !(one && two.k === "t")) resolve(m, two);
   }
   for (const shot of shots) if (shot) resolve(m, shot);
-  separate(m.p);
+  separate(m.p, m.scale);
   m.left--;
   if (!m.cinema) checkRound(m);
 }

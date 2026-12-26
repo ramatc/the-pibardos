@@ -1312,7 +1312,7 @@
       left: 5%;
       top: 40%;
       height: 41%;
-      grid-template-rows: repeat(7, minmax(0, 1fr));
+      grid-template-rows: repeat(8, minmax(0, 1fr));
       display: grid;
       width: min(31%, 390px);
       gap: clamp(2px, 0.38cqw, 7px);
@@ -1732,7 +1732,7 @@
         overflow-y:auto;
         display:grid;
         grid-template-columns:1fr 1fr;
-        grid-template-rows:minmax(150px, 28dvh) auto minmax(340px,1fr) 44px 36px;
+        grid-template-rows:minmax(150px, 28dvh) auto minmax(387px,1fr) 44px 36px;
         gap:6px;
         padding:0 5%;
         background:linear-gradient(155deg,#331335,#0e091e 80%);
@@ -1779,6 +1779,58 @@
       overflow-wrap:anywhere;
     }
     .touch-capable #voiceCaption {max-width:65vw}
+    #panel:has(.chaos) {
+      display:grid;place-items:center;padding:2%;
+      background:repeating-linear-gradient(-55deg,transparent 0 16px,#100d2026 16px 19px),
+        radial-gradient(ellipse at top right,#64214f,transparent 60%),#120e27;
+    }
+    #panel[hidden]:has(.chaos) {display:none}
+    .chaos {
+      display:grid;grid-template-columns:repeat(3,1fr);width:min(96%,980px);
+      gap:clamp(5px,1.1cqw,18px);align-items:center;
+    }
+    #panel .chaos h1 {margin:0;font-size:clamp(23px,4cqw,64px)}
+    .chaos span {grid-column:span 2;text-align:right;color:#77edff;font-size:clamp(9px,1.1cqw,16px)}
+    #panel .chaos button {
+      position:relative;text-align:left;height:100%;padding:1cqw;
+      border:2px solid #6c548c;background:#211b3c;color:#fff;
+      font-size:clamp(13px,1.65cqw,25px);
+    }
+    #panel .chaos button[aria-pressed=true] {
+      color:#79f8ff;border-color:#55edf5;background:#18324b;
+      box-shadow:inset 5px 0 #55edf5;
+    }
+    .chaos strong:before {content:"◇ ";color:#bb96ec}
+    .chaos [aria-pressed=true] strong:before {content:"◆ ";color:#55edf5}
+    .chaos small {display:block;color:#e3d7fd;margin-top:.5em;font-size:.72em}
+    #panel .chaos .primary {
+      text-align:center;text-transform:uppercase;background:#ffcc48;color:#19132c;
+      font-weight:900;border-color:#ffcc48;box-shadow:0 4px #dc385d;
+    }
+    .chaos-presets {
+      grid-column:1/-1;display:grid;grid-template-columns:1fr 1.55fr 1.4fr 1fr 2.15fr 2.35fr 1.1fr 1.55fr;
+      align-items:center;gap:.65cqw;color:#79f8ff;font-size:clamp(9px,1.15cqw,14px);
+    }
+    #panel .chaos-presets button {
+      padding:.7em .15em;text-align:center;font-size:inherit;
+      background:#392552;border-color:#9969ba;
+    }
+    #panel .chaos-presets button:last-child {color:#ffce53;border-color:#ffce53}
+    #panel .chaos-presets button:disabled {opacity:.5}
+    @media (max-height:480px) {
+      #panel .chaos {gap:5px}
+      #panel .chaos button[data-rule] {padding:.55cqw}
+      #panel .chaos h1 {font-size:24px}
+      #panel .chaos-presets button {padding:.55em .1em}
+      .chaos small {margin-top:.25em}
+    }
+    @media (max-width:700px) {
+      .chaos {grid-template-columns:repeat(2,1fr)}
+      .chaos span {grid-column:auto}
+      .chaos-presets {grid-template-columns:repeat(3,1fr)}
+      .chaos-presets output,.chaos .primary {grid-column:1/-1}
+    }
+    #panel .chaos button:focus-visible {outline:2px solid white;outline-offset:2px}
   </style>
   <main>
     <nav aria-label="Modos de juego"></nav>
@@ -1842,6 +1894,7 @@
           <button type="button" data-home="6">Carrera</button>
           <button type="button" data-home="2">Pibardolimpiadas</button>
           <button type="button" data-home="3">Entrenamiento</button>
+          <button type="button" data-home="7">Modo Caos</button>
           <button type="button" data-home="4">Salón de la Fama</button>
           <button type="button" data-home="5">Opciones</button>
         </div>

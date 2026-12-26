@@ -48,7 +48,7 @@ try {
       "off",
     );
     await snap("inicio");
-    assert.equal(await page.locator("#homeMenu button").count(), 7);
+    assert.equal(await page.locator("#homeMenu button").count(), 8);
     if (mobile) {
       await page.setViewportSize({ width: 390, height: 844 });
       for (const button of await page.locator("#homeMenu button").all()) {
@@ -170,6 +170,64 @@ try {
       await key("Enter");
       await wait("Inicio");
     }
+    await page.reload();
+    await page.locator('[data-home="7"]').click();
+    await snap("caos");
+    const rule = (key) => page.locator('[data-rule="' + key + '"]');
+    const presets = page.locator(".chaos-presets");
+    const preset = (name) => presets.getByRole("button", { name, exact: true });
+    const activeRules = () =>
+      page
+        .locator("[data-rule][aria-pressed=true]")
+        .evaluateAll((nodes) => nodes.map((b) => b.dataset.rule));
+    assert.equal(await presets.count(), 1);
+    assert.equal(await preset("Modo Tilt").count(), 1);
+    await preset("Modo Tilt").click();
+    assert.deepEqual(await activeRules(), ["fast", "short"]);
+    await snap("tilt");
+    assert.equal(await preset("Gesell Descontrolado").count(), 1);
+    await preset("Gesell Descontrolado").click();
+    assert.deepEqual(await activeRules(), ["moon", "items"]);
+    await snap("gesell-caos");
+    await preset("No sé qué estoy jugando").click();
+    assert.deepEqual(await activeRules(), ["random", "fighters", "stage"]);
+    await preset("Apocalipsis 925").click();
+    assert.deepEqual(await activeRules(), ["unlimited"]);
+    await rule("moon").click();
+    await preset("Guardar mezcla").click();
+    assert.equal(
+      await presets.locator("output").textContent(),
+      mobile ? "GUARDADA" : "SOLO SESIÓN",
+    );
+    if (mobile) {
+      await page.reload();
+      await page.locator('[data-home="7"]').click();
+    } else {
+      await key("Escape");
+      await page.locator('[data-home="7"]').click();
+    }
+    await preset("Una y a casa").click();
+    await preset("Mi mezcla").click();
+    assert.deepEqual(await activeRules(), ["moon", "unlimited"]);
+    await preset("Apocalipsis 925").click();
+    assert.deepEqual(await activeRules(), ["unlimited"]);
+    await preset("Una y a casa").click();
+    assert.deepEqual(await activeRules(), ["sudden"]);
+    await snap("presets");
+    assert.equal(await rule("random").getAttribute("aria-pressed"), "false");
+    await page.locator("#chaosStart").click();
+    await key("Enter");
+    await wait("Muerte súbita");
+    await key("Enter");
+    await key("Escape");
+    await page.locator("nav [data-mode]").first().click();
+    await page.waitForFunction(
+      () =>
+        !document
+          .querySelector("canvas")
+          .getAttribute("aria-label")
+          .includes("Muerte súbita"),
+    );
     assert.deepEqual(errors, []);
     await page.close();
   }

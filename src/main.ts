@@ -98,6 +98,189 @@ import { createCup } from "./cup.ts";
 import { career, careerPanel, careerResult } from "./career.ts";
 import { openCareerRound, applyTraining } from "./season.ts";
 const CAREER = 6;
+import type { ChaosRules } from "./core.ts";
+const CHAOS = 7;
+type ChaosSetup = ChaosRules & {
+  fighters?: boolean;
+  stage?: boolean;
+  beach?: boolean;
+};
+let beforeDraw:
+  { lineup: number[]; stage: number; styles: number[] } | undefined;
+function restoreDraw() {
+  if (!beforeDraw) return;
+  [chosen[0], chosen[1]] = beforeDraw.lineup;
+  [picks[0], picks[1]] = beforeDraw.styles;
+  venue = beforeDraw.stage;
+  beforeDraw = undefined;
+}
+function drawChaosSelection() {
+  if (!chaosRules.fighters && !chaosRules.stage && !chaosRules.beach) return;
+  beforeDraw = { lineup: [...chosen], stage: venue, styles: [...picks] };
+  if (chaosRules.fighters) {
+    const first = Math.floor(Math.random() * crew.length);
+    const second = Math.floor(Math.random() * (crew.length - 1));
+    chosen[0] = first;
+    chosen[1] = second >= first ? second + 1 : second;
+  }
+  if (chaosRules.beach) venue = venues.findIndex((v) => v.name === "GESELL");
+  if (chaosRules.stage) venue = Math.floor(Math.random() * venues.length);
+}
+const chaosOptions = [
+  ["moon", "Gravedad baja", "Saltos más altos y largos"],
+  ["fast", "Velocidad extra", "Movimiento y dash ×1,6"],
+  ["unlimited", "Especiales infinitos", "Sin recarga · Energía al 100%"],
+  ["sudden", "Muerte súbita", "El primer golpe sin bloqueo gana"],
+  ["short", "Rounds cortos", "30 segundos por round"],
+  ["jump", "Saltos exagerados", "Mayor impulso al despegar"],
+  ["mini", "Mini Pibardos", "Cuerpo y alcance al 72%"],
+  ["items", "Objetos", "Hamburguesa, papas y micrófono"],
+  ["random", "Azar por round", "Una regla distinta en cada round"],
+  ["fighters", "Luchadores al azar", "Dos diferentes al entrar"],
+  ["stage", "Escenario al azar", "Se sortea al entrar"],
+] as const;
+let chaosRules: ChaosSetup = { random: true };
+function chaosLabel(rules: ChaosSetup = chaosRules) {
+  return chaosOptions
+    .filter(([key]) => key !== "fighters" && key !== "stage" && rules[key])
+    .map(([, name]) => name)
+    .join(" + ");
+}
+function combatRules(): ChaosRules {
+  const { fighters, stage, beach, ...rules } = chaosRules;
+  return rules;
+}
+const chaosMixKey = "pibardos.chaosMix.v1";
+function loadChaosMix(): ChaosSetup | undefined {
+  try {
+    const values: unknown = JSON.parse(
+      localStorage.getItem(chaosMixKey) ?? "null",
+    );
+    if (!Array.isArray(values)) return;
+    const rules: ChaosSetup = {};
+    for (const [key] of chaosOptions)
+      if (values.includes(key)) rules[key] = true;
+    if (values.includes("beach") && !rules.stage) rules.beach = true;
+    if (rules.random)
+      return { random: true, fighters: rules.fighters, stage: rules.stage };
+    if (chaosLabel(rules) || rules.fighters || rules.stage) return rules;
+  } catch {
+    // Presets remain playable without storage.
+  }
+}
+let sessionMix: ChaosSetup | undefined;
+function chaosPanel() {
+  const box = document.createElement("div");
+  box.className = "chaos";
+  box.innerHTML =
+    "<h1>Modo Caos</h1><span>2 JUGADORES · SIN VICTORIAS NI DESBLOQUEOS</span>";
+  const bar = document.createElement("div");
+  bar.className = "chaos-presets";
+  const notice = document.createElement("output");
+  notice.textContent = "PRESETS";
+  bar.append(notice);
+  box.append(bar);
+  let mix = sessionMix ?? loadChaosMix();
+  function preset(name: string, apply: () => void) {
+    const button = document.createElement("button");
+    button.textContent = name;
+    button.onclick = () => {
+      notice.textContent = "PRESETS";
+      apply();
+      render();
+    };
+    bar.append(button);
+    return button;
+  }
+  preset("Apocalipsis 925", () => {
+    chaosRules = { unlimited: true };
+  });
+  preset("Una y a casa", () => {
+    chaosRules = { sudden: true };
+  });
+  preset("Modo Tilt", () => {
+    chaosRules = { fast: true, short: true };
+  });
+  preset("Gesell Descontrolado", () => {
+    chaosRules = { moon: true, items: true, beach: true };
+  });
+  preset("No sé qué estoy jugando", () => {
+    chaosRules = { random: true, fighters: true, stage: true };
+  });
+  const custom = preset("Mi mezcla", () => {
+    if (mix) chaosRules = { ...mix };
+  });
+  custom.disabled = !mix;
+  preset("Guardar mezcla", () => {
+    mix = { ...chaosRules };
+    custom.disabled = false;
+    const selected: string[] = chaosOptions
+      .filter(([key]) => mix?.[key])
+      .map(([key]) => key);
+    try {
+      if (mix.beach) selected.push("beach");
+      localStorage.setItem(chaosMixKey, JSON.stringify(selected));
+      sessionMix = undefined;
+      notice.textContent = "GUARDADA";
+    } catch {
+      sessionMix = mix;
+      notice.textContent = "SOLO SESIÓN";
+    }
+  });
+  const start = document.createElement("button");
+  start.id = "chaosStart";
+  start.className = "primary";
+  start.textContent = "Elegir luchadores ›";
+  const buttons = chaosOptions.map(([key, name, detail]) => {
+    const b = document.createElement("button");
+    b.dataset.rule = key;
+    b.innerHTML = "<strong>" + name + "</strong><small>" + detail + "</small>";
+    b.onclick = () => {
+      notice.textContent = "PRESETS";
+      if (key === "stage") delete chaosRules.beach;
+      if (key === "fighters" || key === "stage")
+        chaosRules[key] = !chaosRules[key];
+      else if (key === "random")
+        chaosRules = {
+          random: !chaosRules.random,
+          fighters: chaosRules.fighters,
+          stage: chaosRules.stage,
+        };
+      else {
+        delete chaosRules.random;
+        chaosRules[key] = !chaosRules[key];
+      }
+      if (!chaosLabel() && !chaosRules.fighters && !chaosRules.stage)
+        chaosRules = { random: true };
+      render();
+    };
+    box.append(b);
+    return b;
+  });
+  function render() {
+    start.textContent =
+      chaosRules.fighters || chaosRules.stage
+        ? "Sortear y revisar ›"
+        : chaosRules.beach
+          ? "Elegir en Gesell ›"
+          : "Elegir luchadores ›";
+    buttons.forEach((b, i) =>
+      b.setAttribute("aria-pressed", String(!!chaosRules[chaosOptions[i][0]])),
+    );
+  }
+  start.onclick = () => {
+    panel.hidden = true;
+    panel.replaceChildren();
+    clear();
+    drawChaosSelection();
+    hint.textContent = "CAOS · " + (chaosLabel() || "Reglas normales");
+  };
+  box.append(start);
+  panel.append(box);
+  render();
+  start.focus();
+}
+
 import { attacks } from "./core.ts";
 import {
   nav,
@@ -164,6 +347,7 @@ function refreshMenuEffects() {
 }
 refreshMenuEffects();
 function goHome(levels = false) {
+  restoreDraw();
   profile.close();
   refreshMenuEffects();
   panel.hidden = true;
@@ -179,6 +363,7 @@ function chooseMode(id: number) {
   else menu(id);
 }
 function backFromSelection() {
+  if (mode === CHAOS) return menu(CHAOS);
   if (routeOpen) {
     routeOpen = false;
     hint.textContent =
@@ -194,6 +379,7 @@ themeButton.onclick = () => {
   themeButton.blur();
 };
 function menu(index: number) {
+  restoreDraw();
   profile.close();
   refreshMenuEffects();
   startSelection();
@@ -205,7 +391,7 @@ function menu(index: number) {
   practice = false;
   clear();
   game = duel(picks, false, chosen);
-  panel.hidden = ![2, 4, 5, CAREER].includes(mode);
+  panel.hidden = ![2, 4, 5, CAREER, CHAOS].includes(mode);
   panel.replaceChildren();
   nav
     .querySelectorAll("button[data-mode]")
@@ -218,6 +404,7 @@ function menu(index: number) {
       : mode === 3
         ? "ENTRENAMIENTO  /  V rival · N energía · Z vida · X áreas · Retroceso reinicia"
         : "";
+  if (mode === CHAOS) chaosPanel();
   if (mode === 2) showCup();
   if (mode === 4) hall();
   if (mode === 5) options();
@@ -522,7 +709,7 @@ function recordGame() {
     careerResult(game);
     return;
   }
-  if (mode === 3 || practice) return;
+  if (mode === 3 || mode === CHAOS || practice) return;
   const winner = chosen[game.champion];
   if (mode === 2 && cup) {
     cup.record(game);
@@ -554,6 +741,12 @@ function recordGame() {
   );
 }
 function modeResult() {
+  if (mode === CHAOS) {
+    rect(0, 292, 640, 68, ink);
+    text("CAOS · SIN PUNTOS", 320, 314, 13, gold);
+    text("ENTER › REVANCHA    C › REGLAS", 320, 340, 14, paper);
+    return;
+  }
   rect(0, 248, 640, 112, ink);
   if (mode === CAREER) {
     text(
@@ -679,7 +872,8 @@ function enter() {
     return;
   }
   routeOpen = false;
-  const rematch = mode === 0 && !ready && game.champion >= 0;
+  const rematch =
+    (mode === 0 || mode === CHAOS) && !ready && game.champion >= 0;
   if (game.champion >= 0) {
     if (mode === CAREER) {
       menu(CAREER);
@@ -722,7 +916,17 @@ function enter() {
     resetShow();
     matchIndex++;
     sound(220, 660, 0.24);
-    game = duel(mode === CAREER ? [0, 0] : picks, practice, chosen);
+    game = duel(
+      mode === CAREER ? [0, 0] : picks,
+      practice,
+      chosen,
+      mode === CHAOS ? combatRules() : undefined,
+      undefined,
+      mode === CHAOS ? Math.floor(Math.random() * 4294967296) : undefined,
+    );
+    if (mode === CHAOS)
+      hint.textContent =
+        "CAOS · " + (chaosLabel(game.active) || "Reglas normales");
     if (mode === CAREER) openCareerRound(game, career.stats);
     ready = false;
     intro = 75;
@@ -757,7 +961,7 @@ window.addEventListener("keydown", (e) => {
   )
     return;
   if (!panel.hidden) {
-    if (e.code === "Escape") menu(0);
+    if (e.code === "Escape") mode === CHAOS ? goHome() : menu(0);
     return;
   }
   if (e.metaKey || e.ctrlKey || e.altKey) return;
@@ -1030,6 +1234,8 @@ function tick() {
   const grounded = game.p.map((p) => !p.y && !p.dash);
   const cinematic = game.cinema?.id;
   step(game, inputs, 5, [isHumanSide(0), isHumanSide(1)]);
+  if (mode === CHAOS && wait && !game.wait)
+    hint.textContent = "CAOS · " + chaosLabel(game.active);
   game.p.forEach((p, i) => {
     if (grounded[i] && !wait && !previousStop && !p.lock) {
       if (p.dash) sound(230, 55, 0.13, 0.028, "triangle");
@@ -1049,7 +1255,7 @@ function tick() {
       if (energy) p.power = 100;
     }
   } else if (game.champion >= 0) {
-    if (!practice) {
+    if (!practice && mode !== CHAOS) {
       const human = isHumanSide(game.champion);
       const hero = mode === CAREER ? career.hero : chosen[game.champion];
       const reward =
@@ -1222,15 +1428,70 @@ function roster() {
         ? "ARCADE · " + levelNames[arcadeLevel]
         : mode === 3
           ? "ENTRENAMIENTO"
-          : practice
-            ? "B · PRÁCTICA 100%"
-            : "B · PROBAR DEFINITIVAS") +
+          : mode === CHAOS
+            ? "CAOS · ESC PARA CAMBIAR REGLAS"
+            : practice
+              ? "B · PRÁCTICA 100%"
+              : "B · PROBAR DEFINITIVAS") +
       "     M · " +
       (muted ? "SIN SONIDO" : "SONIDO"),
     320,
     347,
     11,
   );
+}
+const pickupLabels = {
+  burger: "Hamburguesa · +90 vida",
+  fries: "Papas · Velocidad ×1,5",
+  mic: "Micrófono · +36 energía",
+};
+function pickupStatus() {
+  const d = game.drops;
+  if (d?.item) return pickupLabels[d.item.kind] + " · Pasá por encima";
+  if (d?.effect)
+    return (
+      "J" +
+      (d.effect.side + 1) +
+      " · " +
+      pickupLabels[d.effect.kind] +
+      " · " +
+      Math.ceil(d.effect.left / 60) +
+      " s"
+    );
+  return "";
+}
+function paintPickup() {
+  const item = game.drops?.item;
+  if (!item) return;
+  const x = item.x;
+  const y =
+    289 + (prefs.motion ? 0 : Math.round(2 * Math.sin(game.frame / 10)));
+  rect(x - 15, 309, 30, 3, ink);
+  rect(x - 10, 309, 20, 2, gold);
+  rect(x - 14, y - 14, 28, 28, ink);
+  rect(x - 12, y - 12, 24, 24, "#432856");
+  const pixel = (dx: number, dy: number, w: number, h: number, color: string) =>
+    rect(x + dx, y + dy, w, h, color);
+  if (item.kind === "burger") {
+    pixel(-6, -8, 12, 2, gold);
+    pixel(-9, -6, 18, 5, "#ffad47");
+    pixel(-9, -1, 18, 2, "#89e253");
+    pixel(-9, 1, 18, 4, "#933c28");
+    pixel(-9, 5, 18, 3, gold);
+    pixel(-3, -6, 2, 2, paper);
+    pixel(3, -5, 2, 2, paper);
+  } else if (item.kind === "fries") {
+    for (let i = 0; i < 5; i++)
+      pixel(-9 + i * 4, -8 - (i % 2) * 2, 3, 12, gold);
+    pixel(-9, -1, 19, 6, "#f04552");
+    pixel(-7, 5, 15, 4, "#e52b44");
+    pixel(-3, 1, 6, 4, gold);
+  } else {
+    for (let i = 0; i < 6; i++) pixel(-9 + i * 2, 6 - i * 2, 4, 4, "#78daff");
+    pixel(-2, -9, 10, 10, paper);
+    pixel(0, -7, 6, 6, "#8584b2");
+    pixel(2, -7, 2, 2, paper);
+  }
 }
 function paint() {
   if (!cover.hidden) return;
@@ -1283,6 +1544,7 @@ function paint() {
           ? venues[venue].name
           : loading || game.result || "Combate";
   const label =
+    (mode === CHAOS && !ready && pickupStatus() ? pickupStatus() + " · " : "") +
     (game.cinema && !paused
       ? titles[game.p[game.cinema.id].kind]
       : statusLabel) +
@@ -1295,6 +1557,10 @@ function paint() {
     (muted ? " · Sin sonido" : "") +
     (ready
       ? " · " + crew.map((p) => p.name + " / " + p.alias).join(" · ")
+      : "") +
+    (mode === CHAOS
+      ? " · Caos · " +
+        (chaosLabel(ready ? chaosRules : game.active) || "Reglas normales")
       : "") +
     (practice ? " · Práctica" : "") +
     " · J1 " +
@@ -1389,9 +1655,20 @@ function paint() {
   if (!prefs.motion && prefs.shake && game.stop && !paused)
     c.translate((clock % 2 ? 1 : -1) * prefs.shake, 0);
   streaks(game);
-  game.p.forEach((p, i) =>
-    draw(prefs.flashes ? { ...p, flash: 0 } : p, i, game.frame),
-  );
+  game.p.forEach((p, i) => {
+    const scale = game.scale ?? 1;
+    if (scale !== 1) {
+      c.save();
+      c.translate(
+        Math.round(p.x) * (1 - scale),
+        (311 - Math.round(p.y)) * (1 - scale),
+      );
+      c.scale(scale, scale);
+    }
+    draw(prefs.flashes ? { ...p, flash: 0 } : p, i, game.frame);
+    if (scale !== 1) c.restore();
+  });
+  paintPickup();
   sparks();
   effects(game, !!prefs.flashes, !!prefs.motion);
   c.restore();
@@ -1484,11 +1761,19 @@ function paint() {
           (energy ? "∞" : "NORMAL") +
           " · ÁREAS " +
           (boxes ? "SÍ" : "NO")
-        : venues[venue].name +
-          "  /  " +
-          (live && game.round > 1
-            ? variantNames[venue]
-            : venues[venue].subtitle)) +
+        : mode === CHAOS
+          ? pickupStatus() ||
+            (chaosLabel(game.active).length > 70
+              ? "CAOS · " +
+                chaosLabel(game.active).split(" + ").length +
+                " REGLAS"
+              : chaosLabel(game.active)) ||
+            venues[venue].name
+          : venues[venue].name +
+            "  /  " +
+            (live && game.round > 1
+              ? variantNames[venue]
+              : venues[venue].subtitle)) +
       "    •    M · " +
       (muted ? "SIN SONIDO" : "SONIDO"),
     320,

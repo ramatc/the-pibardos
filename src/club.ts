@@ -33,6 +33,7 @@ export const modes = [
   "Salón de la Fama",
   "Opciones",
   "Carrera",
+  "Modo Caos",
 ];
 nav.innerHTML = modes
   .map(

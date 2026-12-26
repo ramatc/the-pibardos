@@ -21,6 +21,7 @@ export function createFront(
     4: "Medallas, figuritas e historial",
     5: "Audio, pantalla y controles",
     6: "Entrená y peleá por el barrio",
+    7: "Dos jugadores · Cambiá las reglas del combate",
   };
   const introKey = "pibardos.intro.v1";
   const lastKey = "pibardos.lastMode.v1";

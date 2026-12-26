@@ -431,3 +431,111 @@ test("Llanos rewards precise guard only", () => {
   run(n, 10, "sa", "f");
   assert.equal(n.p[0].buff, 0);
 });
+
+const chaos = (rules) => duel([0, 0], false, [0, 1], rules);
+test("short rounds expire at 30 seconds and reset independently of Versus", () => {
+  const m = chaos({ short: true, fast: true });
+  m.p[1].hp = 990;
+  run(m, 1799);
+  assert.equal(m.left, 1);
+  run(m, 1);
+  assert.equal(m.result, "TIEMPO · J1");
+  run(m, m.wait);
+  assert.equal(m.left, 1800);
+  assert.equal(duel().left, 5400);
+});
+test("big jumps clear a normal jump with or without low gravity", () => {
+  for (const moon of [false, true]) {
+    const high = run(chaos({ moon, jump: true }), 24, "w")[0];
+    assert.ok(high.y > run(chaos({ moon }), 24, "w")[0].y);
+    assert.ok(high.y < 180);
+  }
+});
+test("mini fighters have shorter reach but still connect up close", () => {
+  for (const gap of [35, 55]) {
+    const m = chaos({ mini: true });
+    m.p[1].x = m.p[0].x + gap;
+    assert.equal(run(m, 12, "f")[1].hp, gap === 35 ? 955 : 1000);
+  }
+  assert.equal(run(pair(55), 12, "f")[1].hp, 955);
+});
+test("drops replay deterministically, expire and reset between rounds", () => {
+  const m = chaos({ items: true }),
+    copy = chaos({ items: true });
+  run(m, 119);
+  assert.equal(m.drops.item, null);
+  run(m, 1);
+  run(copy, 120);
+  assert.ok(m.drops.item);
+  assert.deepEqual(m.drops, copy.drops);
+  run(m, 300);
+  assert.equal(m.drops.item, null);
+  run(m, 180);
+  assert.ok(m.drops.item);
+  m.wait = 1;
+  run(m, 1);
+  assert.equal(m.drops.item, null);
+  assert.equal(duel().drops, undefined);
+});
+test("only one grounded fighter gets a temporary pickup, with bounded regeneration", () => {
+  for (const kind of ["burger", "fries", "mic"]) {
+    const m = chaos({ items: true });
+    run(m, 120);
+    const [a, b] = m.p;
+    m.drops.item.kind = kind;
+    m.drops.item.x = a.x;
+    a.hp = 970;
+    a.power = 90;
+    run(m, 1);
+    assert.equal(m.drops.item, null);
+    assert.equal(m.drops.effect.side, 0);
+    const x = a.x;
+    run(m, 1, "d");
+    assert.equal(a.x - x, kind === "fries" ? 4.125 : 2.75);
+    run(m, 179);
+    assert.equal(m.drops.effect, null);
+    assert.equal(a.hp, kind === "burger" ? 1000 : 970);
+    assert.equal(a.power, kind === "mic" ? 100 : 90);
+    assert.equal(b.power, 0);
+    const end = a.x;
+    run(m, 1, "d");
+    assert.equal(a.x - end, 2.75);
+  }
+});
+test("low gravity increases jump height", () => {
+  assert.ok(
+    run(chaos({ moon: true }), 18, "w")[0].y > run(duel(), 18, "w")[0].y,
+  );
+});
+test("speed increases travel without changing normal matches", () => {
+  assert.ok(
+    run(chaos({ fast: true }), 10, "d")[0].x > run(duel(), 10, "d")[0].x,
+  );
+});
+test("unlimited specials retain energy and have no cooldown", () => {
+  for (const key of ["e", "u"]) {
+    const p = run(chaos({ unlimited: true }), 1, key)[0];
+    assert.deepEqual([p.cool, p.power], [0, 100]);
+  }
+  assert.equal(run(duel(), 1, "e")[0].cool, 120);
+});
+test("sudden death requires an unguarded hit", () => {
+  for (const guard of ["", "d"]) {
+    const m = chaos({ sudden: true });
+    m.p[1].x = m.p[0].x + 43;
+    assert.equal(run(m, 10, "f", guard)[1].hp, guard ? 1000 : 0);
+  }
+});
+test("random rounds rotate rules, manual rounds retain them", () => {
+  for (const random of [false, true]) {
+    const m = chaos(random ? { random } : { moon: true, fast: true });
+    const before = m.active;
+    m.wait = 1;
+    run(m, 1);
+    assert.equal(m.round, 2);
+    if (random) {
+      assert.notDeepEqual(m.active, before);
+      assert.equal(Object.keys(m.active).length, 1);
+    } else assert.deepEqual(m.active, { moon: true, fast: true });
+  }
+});
