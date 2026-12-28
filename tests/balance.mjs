@@ -5,35 +5,46 @@ import { createBot } from "../src/bot.ts";
 
 function runRoster(level) {
   const wins = Array(4).fill(0);
+  const allWins = Array(4).fill(0);
+  const sideWins = [0, 0];
   const unresolved = [];
-  for (const style of [0, 1, 2]) {
-    for (let left = 0; left < 4; left++) {
-      for (let right = 0; right < 4; right++) {
-        if (left === right) continue;
-        const match = duel([style, style], false, [left, right]);
-        const bots = [createBot(), createBot()];
-        for (let tick = 0; tick < 20_000 && match.champion < 0; tick++) {
-          step(
-            match,
-            bots.map((bot, side) => bot(match, side, level)),
-          );
+  for (const leftStyle of [0, 1, 2]) {
+    for (const rightStyle of [0, 1, 2]) {
+      for (let left = 0; left < 4; left++) {
+        for (let right = 0; right < 4; right++) {
+          if (left === right) continue;
+          const match = duel([leftStyle, rightStyle], false, [left, right]);
+          const bots = [createBot(), createBot()];
+          for (let tick = 0; tick < 20_000 && match.champion < 0; tick++) {
+            step(
+              match,
+              bots.map((bot, side) => bot(match, side, level)),
+            );
+          }
+          if (match.champion < 0) unresolved.push({ level, leftStyle, rightStyle, left, right });
+          else {
+            const winner = match.champion === 0 ? left : right;
+            if (leftStyle === rightStyle) wins[winner]++;
+            allWins[winner]++;
+            sideWins[match.champion]++;
+          }
         }
-        if (match.champion < 0) unresolved.push({ level, style, left, right });
-        else wins[match.champion === 0 ? left : right]++;
       }
     }
   }
-  return { wins, unresolved };
+  return { wins, allWins, sideWins, unresolved };
 }
 
-test("CPU tactics finish the 108 same-style roster fights without zero-win extremes", () => {
+test("CPU tactics finish 324 ordered roster fights and retain the same-style balance bounds", (t) => {
   for (const level of [0, 1, 2]) {
-    const { wins, unresolved } = runRoster(level);
+    const { wins, allWins, sideWins, unresolved } = runRoster(level);
     assert.deepEqual(
       unresolved,
       [],
       `difficulty ${level} leaves unresolved matches`,
     );
+    assert.equal(allWins.reduce((total, count) => total + count, 0), 108);
+    t.diagnostic(`difficulty ${level}: roster ${allWins.join("/")}; sides ${sideWins.join("/")}`);
     assert.ok(
       wins.every((wins) => wins > 0),
       `difficulty ${level}: ${wins}`,

@@ -94,7 +94,7 @@ function fighter(i: number, style: number, kind: number) {
     y: 0,
     vy: 0,
     face: i ? -1 : 1,
-    hp: 1000,
+    hp: fighterMaxHP,
     power: 0,
     prev: "",
     action: null as Key | null,
@@ -175,6 +175,14 @@ function collectDrop(m: Match) {
   d.item = null;
   d.effect = { kind, side: p.id, left: 180 };
 }
+const fighterMaxHP = 1000;
+
+type TournamentTelemetry = {
+  venue: number;
+  rounds: { venue: number; winner: number; ko: boolean; perfect: boolean }[];
+  ultimate: number[];
+};
+
 export function duel(
   picks: number[] = [0, 0],
   full = false,
@@ -202,6 +210,7 @@ export function duel(
       : {}),
     cinema: null as null | { id: number; t: number },
     stats: [0, 1].map(() => ({ damage: 0, best: 0, specials: 0 })),
+    cupTelemetry: undefined as TournamentTelemetry | undefined,
     elapsed: 0,
     waves: [null, null] as (null | {
       x: number;
@@ -210,6 +219,7 @@ export function duel(
       origin: number;
     })[],
     left: active?.short ? 30 * 60 : 90 * 60,
+    winsNeeded: 2,
     wins: [0, 0],
     champion: -1,
     result: "",
@@ -482,7 +492,11 @@ function resolve(m: Match, h: NonNullable<ReturnType<typeof contact>>) {
             ),
         );
     const stats = m.stats[p.id];
-    if (k === "u") m.cinema = m.cinema ? null : { id: p.id, t: 0 };
+    if (k === "u") {
+      m.cinema = m.cinema ? null : { id: p.id, t: 0 };
+      const ultimate = m.cupTelemetry?.ultimate;
+      if (ultimate) ultimate[p.id] = Math.max(ultimate[p.id], before - q.hp);
+    }
     stats.damage += before - q.hp;
     if (k !== "u")
       q.power = Math.min(100, q.power + Math.floor((before - q.hp) / 10));
@@ -547,8 +561,10 @@ export function step(
           m.drops?.seed ?? m.round + 1,
         ),
         {
+          winsNeeded: m.winsNeeded,
           wins: m.wins,
           stats: m.stats,
+          cupTelemetry: m.cupTelemetry,
           elapsed: m.elapsed,
           round: m.round + 1,
         },
@@ -626,11 +642,18 @@ function checkRound(m: Match) {
   const [a, b] = m.p;
   if (!m.left || !a.hp || !b.hp) {
     const winner = a.hp > b.hp ? 0 : 1;
+    if (m.cupTelemetry)
+      m.cupTelemetry.rounds.push({
+        venue: m.cupTelemetry.venue,
+        winner: a.hp === b.hp ? -1 : winner,
+        ko: a.hp !== b.hp && (!a.hp || !b.hp),
+        perfect: a.hp !== b.hp && m.p[winner].hp === fighterMaxHP,
+      });
     m.result =
       a.hp === b.hp
         ? "EMPATE"
         : (!a.hp || !b.hp ? "K.O." : "TIEMPO") + " · J" + (winner + 1);
-    if (a.hp !== b.hp && ++m.wins[winner] === 2) m.champion = winner;
+    if (a.hp !== b.hp && ++m.wins[winner] === m.winsNeeded) m.champion = winner;
     m.wait = 108;
   }
 }

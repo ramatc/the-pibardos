@@ -3,6 +3,7 @@ import type { Match } from "./core.ts";
 type CpuPlan = {
   frame: number;
   last: string;
+  facing?: number;
 };
 
 const cpuTiming = [6, 3, 1] as const;
@@ -11,8 +12,8 @@ function cpuDistance(m: Match, side: number) {
   return Math.abs(m.p[1 - side].x - m.p[side].x);
 }
 
-function cpuKeys(side: number) {
-  const forward = side === 0 ? "d" : "a";
+function cpuKeys(facing: number) {
+  const forward = facing === 1 ? "d" : "a";
   return { forward, back: forward === "d" ? "a" : "d" };
 }
 
@@ -30,7 +31,7 @@ function cpuSpecial(
   boost: boolean,
 ) {
   const kind = m.p[side].kind;
-  const { forward, back } = cpuKeys(side);
+  const { forward, back } = cpuKeys(m.p[side].face);
   if (kind === 0) {
     if (threat && distance < 76) return "e";
     if (distance <= 56) return "se";
@@ -60,7 +61,7 @@ function cpuStrike(
   frame: number,
   level: number,
 ) {
-  const { forward, back } = cpuKeys(side);
+  const { forward, back } = cpuKeys(m.p[side].face);
   const kind = m.p[side].kind;
   if (kind === 0)
     return distance < 62 ? forward + (frame % 3 ? "g" : "h") : forward;
@@ -100,8 +101,10 @@ export function createBot() {
       return "";
     }
     const cadence = cpuTiming[level];
+    if (plan.facing !== fighter.face) plan.last = "";
+    plan.facing = fighter.face;
     if (plan.frame % cadence) return plan.last.replace(/[^ads]/g, "");
-    const { forward, back } = cpuKeys(side);
+    const { forward, back } = cpuKeys(fighter.face);
     const rival = m.p[1 - side];
     const wave = m.waves[1 - side];
     const distance = cpuDistance(m, side);

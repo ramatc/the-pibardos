@@ -94,7 +94,7 @@ const layouts = [
   ],
 ];
 import { createBot } from "./bot.ts";
-import { createCup } from "./cup.ts";
+import { createCup, trackCupMatch } from "./cup.ts";
 import { career, careerPanel, careerResult } from "./career.ts";
 import { openCareerRound, applyTraining } from "./season.ts";
 const CAREER = 6;
@@ -167,6 +167,7 @@ function loadChaosMix(): ChaosSetup | undefined {
   } catch {
     // Presets remain playable without storage.
   }
+  return undefined;
 }
 let sessionMix: ChaosSetup | undefined;
 function chaosPanel() {
@@ -290,7 +291,7 @@ import {
   seats,
   modes,
   bracket,
-  recordRivalry,
+  recordCupSession,
   hall,
   awardMatch,
   options,
@@ -348,6 +349,7 @@ function refreshMenuEffects() {
 }
 refreshMenuEffects();
 function goHome(levels = false) {
+  restoreCupStage();
   restoreDraw();
   profile.close();
   refreshMenuEffects();
@@ -380,6 +382,7 @@ themeButton.onclick = () => {
   themeButton.blur();
 };
 function menu(index: number) {
+  restoreCupStage();
   restoreDraw();
   profile.close();
   refreshMenuEffects();
@@ -408,7 +411,12 @@ function menu(index: number) {
   if (mode === CHAOS) chaosPanel();
   if (mode === 2) showCup();
   if (mode === 4) hall();
-  if (mode === 5) options();
+  if (mode === 5) {
+    options();
+    const heading = panel.querySelector<HTMLElement>("h1")!;
+    heading.tabIndex = -1;
+    heading.focus();
+  }
   if (mode === CAREER)
     careerPanel(() => {
       chosen[0] = career.hero;
@@ -443,14 +451,32 @@ homeButton.onclick = () => {
   goHome();
 };
 nav.prepend(homeButton);
+let randomCupStage = false;
+let manualCupStage: number | undefined;
+function restoreCupStage() {
+  if (manualCupStage !== undefined) venue = manualCupStage;
+  manualCupStage = undefined;
+}
+function drawCupStage() {
+  if (manualCupStage === undefined) {
+    manualCupStage = venue;
+    venue = Math.floor(Math.random() * venues.length);
+  } else {
+    venue =
+      (venue + 1 + Math.floor(Math.random() * (venues.length - 1))) %
+      venues.length;
+  }
+}
 function showCup() {
   panel.hidden = false;
   bracket(
     cup,
-    venue,
-    (bronze, stage, league) => {
-      if (!cup?.games.length) cup = createCup(bronze, league);
-      venue = stage;
+    randomCupStage ? venues.length : venue,
+    (bronze, stage, league, order, bestOf) => {
+      if (!cup?.games.length) cup = createCup(bronze, league, order, bestOf);
+      randomCupStage = stage === venues.length;
+      if (randomCupStage) drawCupStage();
+      else venue = stage;
       [chosen[0], chosen[1]] = cup.next!;
       panel.hidden = true;
       hint.textContent = chosen
@@ -465,6 +491,7 @@ function showCup() {
     },
     () => {
       cup = null;
+      randomCupStage = false;
       showCup();
     },
   );
@@ -714,7 +741,7 @@ function recordGame() {
   const winner = chosen[game.champion];
   if (mode === 2 && cup) {
     cup.record(game);
-    if (cup.league) recordRivalry(cup.games[cup.games.length - 1]);
+    recordCupSession(game);
     if (!cup.next)
       saveResult(
         (cup.league
@@ -928,6 +955,10 @@ function enter() {
       undefined,
       mode === CHAOS ? Math.floor(Math.random() * 4294967296) : undefined,
     );
+    if (mode === 2 && cup) {
+      game.winsNeeded = cup.bestOf === 5 ? 3 : 2;
+      trackCupMatch(game, venue);
+    }
     if (mode === CHAOS)
       hint.textContent =
         "CAOS · " + (chaosLabel(game.active) || "Reglas normales");
@@ -965,7 +996,13 @@ window.addEventListener("keydown", (e) => {
   )
     return;
   if (!panel.hidden) {
-    if (e.code === "Escape") mode === CHAOS ? goHome() : menu(0);
+    if (e.code === "Escape") {
+      if (mode === CHAOS) goHome();
+      else if (mode === 5) {
+        menu(0);
+        nav.querySelector<HTMLButtonElement>('[data-mode="5"]')?.focus();
+      } else menu(0);
+    }
     return;
   }
   if (e.metaKey || e.ctrlKey || e.altKey) return;
@@ -1304,15 +1341,23 @@ function tick() {
     else if (!wait && !previousStop) applyTraining(game, career.stats);
   }
   if (wait && !game.wait) {
+    if (mode === 2 && randomCupStage) drawCupStage();
+    if (game.cupTelemetry) game.cupTelemetry.venue = venue;
     resetShow();
     intro = 75;
     clear();
   }
 }
+const hudBarStarts = [18, 365];
+const hudHealthDividers = new Path2D();
+for (const x of hudBarStarts)
+  for (let j = 1; j < 10; j++)
+    hudHealthDividers.rect(Math.round(x + 25.7 * j), 28, 1, 12);
+
 function hud() {
   rect(0, 0, 640, 56, "#110f20e8");
   game.p.forEach((p, i) => {
-    const x = i ? 365 : 18,
+    const x = hudBarStarts[i],
       col = tones[p.kind];
     rect(x, 9, 27, 15, col);
     text("J" + (i + 1), x + 13, 21, 12, ink);
@@ -1324,7 +1369,7 @@ function hud() {
       10,
       col,
     );
-    for (let j = 0; j < 2; j++)
+    for (let j = 0; j < game.winsNeeded; j++)
       rect(x + 180 + j * 12, 12, 8, 8, game.wins[i] > j ? gold : "#605870");
     text(String(p.hp), x + 257, 22, 13, paper, "right");
     rect(x, 28, 257, 12, "#483748");
@@ -1332,10 +1377,11 @@ function hud() {
     healthTrail(i, x, p.hp);
     rect(x + (i ? 257 - w : 0), 28, w, 12, col);
     rect(x + (i ? 257 - w : 0), 28, w, 3, "#ffffff88");
-    for (let j = 1; j < 10; j++) rect(x + 25.7 * j, 28, 1, 12, "#17142380");
     rect(x, 44, 257, 3, "#474054");
     rect(x + (i ? 257 - 2.57 * p.power : 0), 44, 2.57 * p.power, 3, gold);
   });
+  c.fillStyle = "#17142380";
+  c.fill(hudHealthDividers);
   text(String(Math.ceil(game.left / 60)).padStart(2, "0"), 320, 34, 32, gold);
   text("ROUND " + game.round, 320, 48, 10);
 }
@@ -1537,6 +1583,7 @@ function paint() {
   }
   const win = game.champion;
   const loading = !ready && win < 0 && !paused ? fighterStatus(chosen) : "";
+  const cupIntro = mode === 2 && presentation && !paused ? cup?.preview : null;
   const statusLabel = paused
     ? "Pausa"
     : ready
@@ -1545,8 +1592,16 @@ function paint() {
       : win >= 0
         ? "Ganó J" + (win + 1) + (resultLocked() ? " · Soltá los botones" : "")
         : presentation
-          ? venues[venue].name
-          : loading || game.result || "Combate";
+          ? cupIntro
+            ? [
+                cupIntro.title,
+                cupIntro.stakes,
+                cupIntro.progress,
+                "AL MEJOR DE " + cupIntro.bestOf,
+                ...cupIntro.badges,
+              ].join(" · ")
+            : venues[venue].name
+          : loading || (intro ? "Preparación · Round " + game.round : game.result || "Combate");
   const label =
     (mode === CHAOS && !ready && pickupStatus() ? pickupStatus() + " · " : "") +
     (game.cinema && !paused
@@ -1591,6 +1646,9 @@ function paint() {
           : "");
   const spoken =
     label +
+    (mode === 2 && !ready && !presentation
+      ? " · Round " + game.round + " · Escenario " + venues[venue].name
+      : "") +
     [0, 1]
       .map((i) =>
         calls[i] ? " · " + crew[chosen[i]].name + ": " + tauntLine(i) : "",
@@ -1605,7 +1663,7 @@ function paint() {
     return;
   }
   if (presentation && !paused) {
-    versus(chosen, presentation, matchIndex, venue);
+    versus(chosen, presentation, matchIndex, venue, cupIntro);
     curtain(presentation - 228, gold);
     return;
   }

@@ -1,6 +1,21 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { duel, step } from "../src/core.ts";
+test("cup best of five keeps its target across a draw and a 2–2 tie; Versus still needs two", () => {
+  const m = duel();
+  m.winsNeeded = 3;
+  for (const side of [0, 1, 0, 1, -1, 0]) {
+    m.left = 1;
+    if (side >= 0) m.p[1 - side].hp = 990;
+    run(m, 1);
+    if (m.wins[0] === 3) break;
+    assert.equal(m.champion, -1);
+    run(m, m.wait);
+  }
+  assert.deepEqual(m.wins, [3, 2]);
+  assert.equal(m.champion, 0);
+  assert.equal(duel().winsNeeded, 2);
+});
 function pair(gap = 43) {
   const m = duel();
   m.p[0].x = 300;

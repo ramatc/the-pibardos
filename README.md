@@ -98,7 +98,12 @@ El menú superior está disponible en la selección, en pausa (Esc) y al termina
 
 - **Arcade:** A/D o clic para elegir tu personaje. Elegí la dificultad antes del luchador y revisá el recorrido de tres peleas con Enter. Confirmá de nuevo para pelear. De cerca, encadená ligero → medio → fuerte (F → G → H por defecto) al conectar. Enter avanza o reintenta la pelea perdida. La dificultad de Opciones se aplica a entrenamiento y torneo, no a la escalera de Arcade.
 - **Pibardolimpiadas:** asigná teclado, mando o CPU a cada participante. En cada cruce, el primero usa J1 y el segundo J2 si juegan con teclado. Activá el bronce antes de la primera semifinal. Elegí escenario y presioná Pelear. Enter después del resultado abre el cuadro o el podio. El cuadro en curso se mantiene solo hasta recargar.
-- **Todos contra Todos:** activá esta opción en Pibardolimpiadas antes de la primera pelea. Cada participante enfrenta una vez a los otros tres. La tabla ordena por victorias, luego por diferencia de rounds ganados y perdidos y, si persiste el empate, por el orden de participantes. Los tres primeros suben al podio sin partido de bronce. **Rivalidades** acumula las victorias por pareja de las ligas de esta pestaña hasta recargar. Cuenta peleas terminadas, incluso entre CPU, no abandonos. No modifica el medallero real.
+- **Formato y escenarios:** antes de la primera pelea elegí al mejor de 3 o 5 rounds (2 o 3 victorias). Los empates no suman. El formato se conserva durante toda la copa o liga. En Escenario, **Azar por round** sortea una sede al comenzar la pelea y cambia de sede en cada round sin repetir la anterior. Podés volver a un escenario fijo entre peleas.
+- **Entrega de medallas:** al terminar la copa o liga, el podio entrega las medallas por orden de puesto. Podés repetir o saltar la animación sin cambiar los resultados. Con movimiento reducido, el podio se muestra directamente.
+- **Presentación de torneo:** antes de cada pelea se muestran la instancia y el escenario. En la final y el bronce, SF indica el marcador de cada semifinal desde la perspectiva del luchador. En la liga se muestran posición y victorias (G). Enter salta la presentación.
+- **Cuadro de eliminación:** usá **Sortear cruces** antes de la primera pelea para cambiar los rivales sin mover los controles. El cruce actual aparece en amarillo. Los ganadores avanzan a la final y, si activaste el tercer puesto, los perdedores juegan por el bronce. El cuadro completo queda debajo del podio.
+- **Todos contra Todos:** activá esta opción en Pibardolimpiadas antes de la primera pelea. Cada participante enfrenta una vez a los otros tres. La tabla ordena por victorias, luego por diferencia de rounds ganados y perdidos y, si persiste el empate, por el orden de participantes. Los tres primeros suben al podio sin partido de bronce.
+- **Estadísticas de la sesión y rivalidades:** abrí los desplegables del torneo para ver destacados, últimos cruces y resultados por pareja. Incluyen peleas terminadas de liga y eliminación, incluso entre CPU. Se reinician al recargar y no modifican el medallero real. [Cómo se calculan](docs/CUP.md#estadísticas-locales).
 - **Entrenamiento:** Enter inicia sin presentación. V alterna quieto, guardia y CPU. N alterna energía infinita, Z vida infinita, X muestra áreas de contacto aproximadas y Retroceso reinicia. El historial indica las teclas de J1 y el panel muestra combo, máximo y daño. El reloj no corre.
 - **Salón de la Fama:** los datos reales son fijos. Se guardan hasta 100 resultados virtuales recientes (Versus normal, peleas Arcade y medallas de torneos completos). El navegador puede limitar el almacenamiento local, especialmente al cambiar el archivo o abrirlo en privado.
 - **Opciones:** volumen, CPU, sacudida, destellos, movimiento, pantalla completa y asignación de mandos. Los mandos se consultan durante la pelea; para cambiar de modo usá LT/RT. En la selección, cruceta horizontal para elegir, X para estilo, LB/RB para escenario y A para confirmar. En paneles, arriba/abajo mueve el foco e izquierda/derecha ajusta valores. B vuelve. Start pausa o reanuda. Si se desconecta un mando en uso, la pelea se pausa.
@@ -122,16 +127,16 @@ Con el HTML compilado y Playwright disponible, ejecutar `node tests/polish.mjs` 
 
 ## Sprint 2 · Carrera 2.0
 
-Ver [informe de pruebas, limitaciones y distribución](docs/QA.md). No se publicó el juego.
+Ver [informe de pruebas, limitaciones y distribución](docs/QA.md). Estas comprobaciones son locales; no realizan un despliegue.
 
 ## Desarrollo local
 
 Con Node 24.13.1, desde la raíz:
 
 - `npm test`: duelo, CPU, torneo, balance, temporada y álbum.
-- `node build.mjs`: genera el HTML autónomo desde shell.html y los módulos TypeScript en orden explícito. El ensamblador admite las importaciones estáticas con punto y coma del prototipo, no es un empaquetador general.
+- `npm run build`: genera la versión autónoma en `dist/index.html` y la versión web en `dist/web/`. El ensamblador usa `shell.html` y los módulos TypeScript en orden explícito; admite importaciones estáticas con punto y coma.
 - Con TypeScript 5.9.3 disponible: `tsc --noEmit --noUnusedLocals --noUnusedParameters --noFallthroughCasesInSwitch --noImplicitReturns`.
-- Con Playwright 1.61.1 y Chromium instalados localmente: después del build, ejecutar los [22 flujos de QA](docs/QA.md#evidencia-reproducible). TOOL_ROOT puede apuntar a otra carpeta que contenga node_modules y reciba las capturas. La prueba de cadencia simula frecuencias de dibujo, no mide FPS físicos.
+- Con Playwright 1.61.1 y Chromium instalados localmente: después del build, ejecutar las [pruebas del candidato local](docs/QA.md#qa-del-build-final). `TOOL_ROOT` puede apuntar a una carpeta que contenga `node_modules` y reciba las capturas. La prueba de cadencia simula frecuencias de dibujo, no mide FPS físicos.
 
 Ver [plan y pruebas pendientes](docs/IMPLEMENTATION_PLAN.md).
 
@@ -145,7 +150,7 @@ Los cambios solo se aplican a las acciones de combate. El movimiento, la navegac
 
 Para los despliegues desde Git, `vercel.json` fija la salida en `dist/web`. No uses `dist` como raíz: su HTML es la versión autónoma.
 
-`node build.mjs` también genera `dist/web/`. Para publicar la versión liviana, usá esa carpeta completa como raíz del sitio, con `index.html` y `art/` juntos. La portada solo pide su propia ilustración. Los escenarios y retratos originales se cargan al entrar, los luchadores al iniciar una pelea, los disfraces al elegirlos o recuperarlos, y el mapa al abrir el barrio. La pelea espera a que estén listos los luchadores.
+Para distribuir la versión liviana, usá `dist/web/` completa, con `index.html` y `art/` juntos. La portada solo pide su propia ilustración. Los escenarios y retratos originales se cargan al entrar, los luchadores al iniciar una pelea, los disfraces al elegirlos o recuperarlos, y el mapa al abrir el barrio. La pelea espera a que estén listos los luchadores.
 
 Para compartir un único archivo sin conexión usá `dist/index.html`, no el HTML de la carpeta web. Prueba local de la versión web: `node tests/web.mjs`.
 

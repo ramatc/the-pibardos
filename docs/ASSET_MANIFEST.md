@@ -1,16 +1,20 @@
-# Recursos integrados · Sprint 2
+# Recursos integrados · Sprint 7
 
-El build web contiene 23 PNG (47 420 530 bytes) en `dist/web/art/`. Los nombres de la tabla omiten la extensión. La versión autónoma incluye los gráficos en el HTML.
+El build web contiene **35 PNG** (67 744 677 bytes) en `dist/web/art/`. Los nombres de la tabla omiten la extensión. La versión autónoma incluye esos mismos gráficos en el HTML. `node tests/offline.mjs` comprueba que no falten ni sobren PNG en el build web y que los mismos bytes estén incrustados en la versión autónoma.
 
 | Uso | Archivos | Cantidad |
 |---|---|---:|
 | Portada y mapa | cover, barrio | 2 |
 | Luchadores | rama, lizorzo, gasty, llanos | 4 |
-| Disfraces | costume0 a costume7 | 8 |
-| Retratos | portraits, portraits2 | 2 |
+| Disfraces | costume0 a costume11 | 12 |
+| Retratos | portraits, portraits2, liveportrait, nightportrait, partyportrait, toritoportrait | 6 |
 | Escenarios | dharma, duo, duo2, error, gesell, larrap, mc | 7 |
+| Minijuegos | bug, mega | 2 |
+| Mascotas | nina, pets | 2 |
 
-HTML web: 289 713 bytes. HTML autónomo: 63 517 295 bytes. Los destinos de Carrera y el epílogo usan los escenarios existentes. El arco de los penales es SVG integrado con sprites y retratos del juego. Sin grabaciones de voz en esta entrega. Para incorporar clips, seguir la [guía de voces](VOICE_RECORDING_GUIDE.md) y volver a medir ambos formatos. No distribuir referencias privadas. Revisar el arte y los permisos antes de publicar.
+Los destinos de Carrera y el epílogo usan los escenarios existentes. El arco de los penales es SVG integrado con sprites y retratos del juego. Sin grabaciones de voz en esta entrega. Para incorporar clips, seguir la [guía de voces](VOICE_RECORDING_GUIDE.md) y volver a medir ambos formatos. No distribuir referencias privadas. Revisar el arte y los permisos antes de publicar.
+
+Las cuatro referencias locales de disfraces (`baraka.png`, `courtois.png`, `goku.png` y `luffy.png`) están ignoradas por Git y no entran en ninguno de los dos builds. Tampoco se incluyen voces sin aprobación. No es necesario borrar las referencias para preparar el build.
 
 ## Propuesta histórica de producción
 

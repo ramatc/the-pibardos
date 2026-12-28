@@ -66,6 +66,12 @@ try {
   const html = readFileSync("dist/web/index.html", "utf8");
   const origin = "http://pibardos.test/";
   const clips = [];
+  async function expectClips(count) {
+    const deadline = Date.now() + 4000;
+    while (clips.length < count && Date.now() < deadline)
+      await new Promise((resolve) => setTimeout(resolve, 25));
+    assert.equal(clips.length, count, "Expected number of audio playback events");
+  }
   let fixture = false;
   function tone() {
     const wav = Buffer.alloc(44 + 16000);
@@ -160,35 +166,39 @@ try {
   const caption = page.locator("#voiceCaption");
   await caption.waitFor({ state: "visible", timeout: 1600 });
   assert.match(await caption.textContent(), /RAMA.*Prueba de entrada/);
-  await page.waitForTimeout(300);
-  assert.equal(clips.length, 1);
+  await expectClips(1);
   assert.equal(clips[0][1], 0.4);
   await key("Enter");
   assert.ok(await caption.isHidden());
+  const canvas = page.locator("#frame > canvas");
+  await canvas.waitFor({ state: "visible" });
+  await page.waitForFunction(() =>
+    document.querySelector("canvas").getAttribute("aria-label").startsWith("Preparación"),
+    null, { timeout: 4000 },
+  );
   await page.waitForFunction(() =>
     document
       .querySelector("canvas")
       .getAttribute("aria-label")
       .startsWith("Combate"),
   );
-  await page.waitForTimeout(1500);
   await key("f");
-  await page.waitForTimeout(150);
-  assert.equal(clips.length, 2);
+  await expectClips(2);
+  await page.waitForTimeout(230);
   await key("h");
-  await page.waitForTimeout(400);
+  await expectClips(3);
   assert.match(await caption.textContent(), /Fuerte/);
-  await page.waitForTimeout(1050);
+  await caption.waitFor({ state: "hidden", timeout: 3500 });
+  await page.waitForTimeout(200);
   await key("f");
-  await page.waitForTimeout(180);
-  assert.equal(clips.length, 4);
+  await expectClips(4);
   assert.notEqual(clips[1][0], clips[3][0]);
   await key("Escape");
   assert.ok(await caption.isHidden());
   await key("Escape");
   await page.waitForTimeout(420);
   await key("q");
-  await page.waitForTimeout(200);
+  await caption.waitFor({ state: "visible", timeout: 3500 });
   assert.match(await caption.textContent(), /Prueba ausente/);
   assert.equal(clips.length, 4);
   await key("Escape");

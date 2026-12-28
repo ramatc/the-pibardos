@@ -13,6 +13,104 @@ type CupGame = {
   score: number[];
 };
 
+export function trackCupMatch(match: Match, venue: number) {
+  match.cupTelemetry = { venue, rounds: [], ultimate: [0, 0] };
+}
+
+export function cupGameReport(match: Match, time: number) {
+  if (match.champion !== 0 && match.champion !== 1) return null;
+  return {
+    pair: match.p.map((fighter) => fighter.kind),
+    winner: match.champion,
+    score: [...match.wins],
+    combo: match.stats.map(({ best }) => best),
+    rounds: match.cupTelemetry?.rounds.slice() ?? [],
+    ultimate: match.cupTelemetry?.ultimate.slice() ?? [0, 0],
+    time,
+  };
+}
+
+type CupReportGame = NonNullable<ReturnType<typeof cupGameReport>>;
+type CupRivalry = {
+  pair: number[];
+  games: number;
+  wins: number[];
+  combo: number[];
+  ko: number[];
+  perfect: number[];
+  latest: CupReportGame;
+};
+
+function cupLeaders(values: number[]) {
+  const value = Math.max(0, ...values);
+  return value > 0
+    ? { ids: values.flatMap((count, id) => (count === value ? [id] : [])), value }
+    : null;
+}
+
+export function summarizeCupSession(games: CupReportGame[], mcVenue = -1) {
+  const scores = Array.from({ length: 4 }, () => ({
+    usage: 0, streak: 0, longest: 0, comeback: 0, ultimate: 0,
+    combo: 0, ko: 0, losses: 0, mc: 0,
+  }));
+  const venues: number[] = [];
+  const pairs = new Map<string, CupRivalry>();
+  for (const game of games) {
+    const pair = game.pair.slice().sort((a, b) => a - b);
+    const key = pair.join("-");
+    const rivalry = pairs.get(key) ?? {
+      pair, games: 0, wins: [0, 0], combo: [0, 0], ko: [0, 0],
+      perfect: [0, 0], latest: game,
+    };
+    pairs.set(key, rivalry);
+    rivalry.games++;
+    rivalry.latest = game;
+    const winner = game.pair[game.winner];
+    rivalry.wins[pair.indexOf(winner)]++;
+    game.pair.forEach((id, side) => {
+      const row = scores[id];
+      const slot = pair.indexOf(id);
+      row.usage++;
+      row.streak = id === winner ? row.streak + 1 : 0;
+      row.longest = Math.max(row.longest, row.streak);
+      if (id !== winner) row.losses++;
+      row.ultimate = Math.max(row.ultimate, game.ultimate[side]);
+      row.combo = Math.max(row.combo, game.combo[side]);
+      rivalry.combo[slot] = Math.max(rivalry.combo[slot], game.combo[side]);
+    });
+    let deficit = 0;
+    for (const round of game.rounds) {
+      venues[round.venue] = (venues[round.venue] ?? 0) + 1;
+      if (round.winner < 0) continue;
+      const id = game.pair[round.winner];
+      const slot = pair.indexOf(id);
+      if (round.ko) {
+        rivalry.ko[slot]++;
+        scores[id].ko++;
+      }
+      if (round.perfect) rivalry.perfect[slot]++;
+      if (round.venue === mcVenue) scores[id].mc++;
+      deficit += round.winner === game.winner ? -1 : 1;
+      scores[winner].comeback = Math.max(scores[winner].comeback, deficit);
+    }
+  }
+  const leaders = (key: keyof (typeof scores)[number]) =>
+    cupLeaders(scores.map((s) => s[key]));
+  return {
+    usage: leaders("usage"),
+    venue: cupLeaders(Array.from(venues, (count) => count ?? 0)),
+    streak: leaders("longest"),
+    comeback: leaders("comeback"),
+    ultimate: leaders("ultimate"),
+    combo: leaders("combo"),
+    ko: leaders("ko"),
+    losses: leaders("losses"),
+    mc: leaders("mc"),
+    rivalries: Array.from(pairs.values()),
+    recent: games.slice(-5).reverse(),
+  };
+}
+
 function cupSamePair(actual: number[], expected: number[]) {
   return (
     actual.length === expected.length &&
@@ -29,8 +127,16 @@ export const leagueFixtures = [
   [1, 2],
 ];
 
-export function createCup(bronze: boolean, league = false) {
-  let cupNext: number[] | null = [0, 1];
+export function createCup(
+  bronze: boolean,
+  league = false,
+  order = [0, 1, 2, 3],
+  bestOf: 3 | 5 = 3,
+) {
+  const lineup = league ? [0, 1, 2, 3] : [...order];
+  if (lineup.slice().sort().join(",") !== "0,1,2,3")
+    throw new Error("Invalid cup draw");
+  let cupNext: number[] | null = lineup.slice(0, 2);
   let cupRound = 0;
   const cupWinners: number[] = [];
   const cupLosers: number[] = [];
@@ -92,7 +198,7 @@ export function createCup(bronze: boolean, league = false) {
       cupLosers[cupRound] = cupLoser;
       cupRound++;
       if (cupRound === 2) cupNext = bronze ? [...cupLosers] : [...cupWinners];
-      else cupNext = [2, 3];
+      else cupNext = lineup.slice(2);
       return;
     }
 
@@ -109,6 +215,50 @@ export function createCup(bronze: boolean, league = false) {
 
   return {
     league,
+    bestOf,
+    get preview() {
+      if (!cupNext) return null;
+      const n = cupGames.length;
+      if (league) {
+        const table = standings();
+        return {
+          bestOf,
+          title: "FECHA " + (Math.floor(n / 2) + 1) + " / 3",
+          stakes: "TODOS CONTRA TODOS",
+          progress: "PELEA " + (n + 1) + " / 6",
+          badges: cupNext.map(
+            (id) =>
+              table.findIndex((row) => row.id === id) +
+              1 +
+              "° · " +
+              cupStats[id].wins +
+              " G",
+          ),
+        };
+      }
+      const third = bronze && n === 2;
+      return {
+        bestOf,
+        progress: "PELEA " + (n + 1) + " / " + (bronze ? 4 : 3),
+        title:
+          n < 2 ? "SEMIFINAL " + (n + 1) : third ? "TERCER PUESTO" : "FINAL",
+        stakes:
+          n < 2
+            ? "POR UN LUGAR EN LA FINAL"
+            : third
+              ? "EN JUEGO · MEDALLA DE BRONCE"
+              : "EN JUEGO · MEDALLA DE ORO",
+        badges: cupNext.map((id, i) => {
+          if (n < 2) return "J" + (i + 1);
+          const semi = cupGames[i],
+            side = semi.pair.indexOf(id);
+          return "SF " + semi.score[side] + "–" + semi.score[1 - side];
+        }),
+      };
+    },
+    get draw() {
+      return [...lineup];
+    },
     get standings() {
       return standings();
     },

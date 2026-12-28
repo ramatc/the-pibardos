@@ -86,7 +86,7 @@ try {
     assert.match(label, /Foco [1-8]/);
     if (n === 0) assert.match(label, /Energía 10%/);
     await enter();
-    // Let Chromium decode the next opponent before advancing the simulated fight synchronously.
+    // Wait for the opponent art and the input gate before simulating combat.
     await page.waitForFunction(
       () => {
         window.run();
@@ -110,8 +110,6 @@ try {
         "fill",
       ];
       for (const m of methods) ctx[m] = () => {};
-      window.run(12);
-      window.next((window.time += 50));
       const send = (code, down) =>
         window.dispatchEvent(
           new KeyboardEvent(down ? "keydown" : "keyup", { code }),

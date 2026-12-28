@@ -15,20 +15,51 @@ export function portrait(
   if (img.naturalWidth)
     c.drawImage(img, 20, i ? 508 : 4, 450, 432, x, y, size, size);
 }
-export function versus(ids: number[], t: number, index: number, venue: number) {
+import type { createCup } from "./cup.ts";
+export function versus(
+  ids: number[],
+  t: number,
+  index: number,
+  venue: number,
+  intro?: ReturnType<typeof createCup>["preview"],
+) {
   rect(0, 0, 640, 360, "#100d20bb");
-  text(venues[venue].name, 320, 36, 25, gold);
-  text(venues[venue].subtitle, 320, 53, 12);
+  if (intro) {
+    rect(0, 0, 640, 58, ink);
+    rect(0, 56, 640, 2, gold);
+    text("PIBARDOLIMPIADAS", 18, 25, 13, gold, "left");
+    text(venues[venue].name, 18, 43, 11, paper, "left");
+    text(intro.title, 320, 28, 24, gold);
+    text(intro.stakes, 320, 47, 11, paper);
+    text(intro.progress, 622, 34, 13, paper, "right");
+  } else {
+    text(venues[venue].name, 320, 36, 25, gold);
+    text(venues[venue].subtitle, 320, 53, 12);
+  }
   for (let i = 0; i < 2; i++) {
     const x = 160 + 320 * i + (i ? 1 : -1) * Math.max(0, t - 222) * 8;
     rect(x - 99, 66, 198, 198, tones[ids[i]]);
     portrait(panels[ids[i] >> 1], ids[i] % 2, x - 96, 69, 192);
+    if (intro) {
+      const badge = intro.badges[i];
+      const left = i ? x + 27 : x - 96;
+      rect(left, 69, 69, 20, ink);
+      rect(left, 69, 69, 2, tones[ids[i]]);
+      text(badge, left + 35, 84, 12, paper);
+    }
     rect(x - 102, 242, 204, 31, ink);
     text(crew[ids[i]].name, x, 265, 24, tones[ids[i]]);
     rect(x - 145, 285, 290, 26, ink);
     text(faceoff(ids, index, venue)[i], x, 302, 12, paper);
   }
-  text("VS", 320, 186, 48, gold);
+  if (intro) {
+    rect(277, 120, 86, 100, ink);
+    rect(277, 120, 86, 3, gold);
+    rect(277, 217, 86, 3, gold);
+    text("★", 320, 149, 21, gold);
+    text("VS", 320, 188, 44, paper);
+    text("AL MEJOR DE " + intro.bestOf, 320, 207, 10, gold);
+  } else text("VS", 320, 186, 48, gold);
   text("ENTER  ›  SALTAR", 320, 342, 12);
 }
 function podiumPortrait(id: number, x: number, won: boolean, frame: number) {

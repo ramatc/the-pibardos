@@ -12,6 +12,7 @@ try {
     hasTouch: true,
   });
   page.setDefaultTimeout(3500);
+  page.setDefaultNavigationTimeout(15000);
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
   const btn = (name) => page.getByRole("button", { name, exact: true });

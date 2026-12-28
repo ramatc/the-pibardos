@@ -6,7 +6,7 @@ import { ninaTribute, petPortrait } from "./mascots.ts";
 import { crew, panels } from "./roster.ts";
 import { panelPortrait, skinGoal, skinCount, unlockedSkins } from "./skins.ts";
 
-import { createCup, leagueFixtures } from "./cup.ts";
+import { createCup, cupGameReport, leagueFixtures, summarizeCupSession } from "./cup.ts";
 import { venues } from "./venues.ts";
 import { mix } from "./audio.ts";
 import {
@@ -660,16 +660,15 @@ export function hall() {
 type Cup = ReturnType<typeof createCup>;
 export const seats = [0, 0, 0, 0];
 let bronzeEnabled = false;
-const rivalries = new Map<string, number[]>();
-export function recordRivalry(game: Cup["games"][number]) {
-  const key = game.pair.join("-");
-  const wins = rivalries.get(key) ?? [0, 0];
-  wins[game.pair.indexOf(game.winner)]++;
-  rivalries.set(key, wins);
+type SessionCupGame = NonNullable<ReturnType<typeof cupGameReport>>;
+const sessionCupGames: SessionCupGame[] = [];
+export function recordCupSession(match: Match) {
+  const game = cupGameReport(match, Date.now());
+  if (game) sessionCupGames.push(game);
 }
 
 function leagueSummary(cup: Cup | null) {
-  const table = cup?.league
+  return cup?.league
     ? `<h2>Tabla · Todos contra Todos</h2><div class="grid">${cup.standings
         .map(
           ({ id, wins, margin }, i) =>
@@ -677,42 +676,131 @@ function leagueSummary(cup: Cup | null) {
         )
         .join("")}</div>`
     : "";
-  const rows = leagueFixtures
-    .map(([a, b]) => {
-      const wins = rivalries.get(a + "-" + b);
-      return wins
-        ? `<div class="tile" data-rivalry>${crew[a].name} ${wins.join("–")} ${crew[b].name}</div>`
-        : "";
-    })
-    .join("");
-  return (
-    table +
-    (rows
-      ? `<details><summary>Rivalidades · victorias en ligas de esta sesión</summary><div class="grid">${rows}</div></details>`
-      : "")
-  );
 }
 
+function cupSessionSummary() {
+  if (!sessionCupGames.length) return "";
+  const report = summarizeCupSession(sessionCupGames, venues.findIndex((stage) => stage.name === "EL MC"));
+  const score = (game: SessionCupGame) =>
+    `${crew[game.pair[0]].name} ${game.score.join("–")} ${crew[game.pair[1]].name}`;
+  const date = (game: SessionCupGame) =>
+    new Date(game.time).toLocaleString("es-AR", { dateStyle: "short", timeStyle: "short" });
+  const rows = report.rivalries.map(({ pair: [a, b], games, wins, combo, ko, perfect, latest }) =>
+    `<div class="tile" data-rivalry><strong>${crew[a].name} ${wins.join("–")} ${crew[b].name}</strong><br>
+    Partidas: ${games} · Victorias: ${wins.join("–")} · Derrotas: ${wins.slice().reverse().join("–")}<br>
+    Mayor combo: ${combo.join("–")} · K.O.: ${ko.join("–")} · Perfectos: ${perfect.join("–")}<br>
+    Último cruce: ${score(latest)} · ${date(latest)}</div>`
+  ).join("");
+  const highlight = (
+    label: string,
+    best: typeof report.usage,
+    unit: string,
+    name = (id: number) => crew[id].name,
+  ) => best
+    ? `<li><strong>${label}:</strong> ${best.ids.map(name).join(" / ")} · ${best.value} ${unit}</li>`
+    : "";
+  const highlights = [
+    highlight("Personaje más utilizado", report.usage, "peleas"),
+    highlight("Escenario más jugado", report.venue, "rounds", (id) => venues[id].name),
+    highlight("Mayor racha", report.streak, "victorias seguidas"),
+    highlight("Especialista en remontadas", report.comeback, "rounds de desventaja revertidos"),
+    highlight("Definitiva más efectiva", report.ultimate, "de daño en un impacto"),
+    highlight("Maestro de los combos", report.combo, "impactos seguidos"),
+    highlight("La bestia del barrio", report.ko, "rounds por K.O."),
+    highlight("El más tilteado", report.losses, "derrotas"),
+    highlight("Rey del bajón", report.mc, "rounds ganados en El Mc"),
+  ].join("");
+  const recent = report.recent.map((game) =>
+    `<li data-cup-result>${score(game)} · ${date(game)}</li>`
+  ).join("");
+  return `<details><summary>Estadísticas de la sesión</summary><ul data-cup-highlights>${highlights}</ul>
+    <h3>Últimos cruces</h3><ul>${recent}</ul></details>
+    <details><summary>Rivalidades · torneos de esta sesión</summary><div class="grid">${rows}</div></details>`;
+}
+
+function cupTree(cup: Cup | null, order: number[], bronze: boolean) {
+  const games = cup?.games ?? [];
+  function card(
+    label: string,
+    index: number,
+    slots: (number | undefined)[],
+    attr: string,
+  ) {
+    const game = games[index];
+    const current = index === games.length;
+    const rows = slots
+      .map((id, side) => {
+        if (id === undefined)
+          return `<div class="cup-slot pending"><b>?</b>Por definir</div>`;
+        const hero = crew[id];
+        return `<div class="cup-slot ${game?.winner === id ? "won" : ""}" style="--team:${hero.color}"><canvas aria-hidden="true" width="108" height="108" data-fighter="${id}"></canvas>${hero.name}<b>${game?.score[side] ?? "–"}</b></div>`;
+      })
+      .join("");
+    return `<article data-fixture ${attr} class="cup-match ${current ? "active" : game ? "played" : ""}" ${current ? 'aria-current="step"' : ""}><header>${label}<small>${current ? "AHORA" : game ? "FIN" : " "}</small></header>${rows}</article>`;
+  }
+  const semis = [0, 1].map((i) =>
+    card("Semifinal " + (i + 1), i, order.slice(2 * i, 2 * i + 2), "data-semi"),
+  );
+  const winners = [0, 1].map((i) => games[i]?.winner);
+  const losers = [0, 1].map((i) =>
+    games[i]?.pair.find((id) => id !== games[i].winner),
+  );
+  return `<div class="cup-tree" aria-label="Cuadro de eliminación">${semis[0]}${card("★ Final", bronze ? 3 : 2, winners, "data-final")}${semis[1]}${bronze ? card("Bronce", 2, losers, "data-bronze") : ""}</div>`;
+}
+function cupCeremony(cup: Cup) {
+  const ceremony = document.createElement("div");
+  ceremony.className = "cup-ceremony";
+  ceremony.innerHTML = `<p class="cup-awards-kicker">ENTREGA DE MEDALLAS · ${cup.league ? "TODOS CONTRA TODOS" : "COPA LOCAL"}</p>
+    <h2>★ Campeón · ${crew[cup.podium[0]].name} ★</h2>
+    <div class="faces cup-awards" aria-label="Podio del torneo"></div>
+    <div class="cup-awards-controls"><button type="button" data-replay>Repetir ceremonia</button><button type="button" data-skip>Saltar animación</button></div>`;
+  const row = ceremony.querySelector(".cup-awards")!;
+  const medals = ["oro", "plata", "bronce"];
+  for (const [rank, id] of cup.podium.entries()) {
+    const tile = document.createElement("article");
+    tile.dataset.medal = medals[rank];
+    tile.style.setProperty("--reveal", (2 - rank) * 240 + "ms");
+    tile.style.setProperty("--fighter", crew[id].color);
+    const pic = document.createElement("canvas");
+    pic.width = pic.height = 108;
+    pic.setAttribute("aria-hidden", "true");
+    panelPortrait(pic, id, panels[id >> 1]);
+    tile.innerHTML = `<span class="cup-medal" aria-hidden="true">${rank + 1}</span><strong>${crew[id].name}</strong><small>${medals[rank]}</small>`;
+    tile.prepend(pic);
+    row.append(tile);
+  }
+  function play() {
+    ceremony.classList.remove("awarding");
+    void ceremony.offsetWidth;
+    ceremony.classList.add("awarding");
+  }
+  ceremony.querySelector<HTMLButtonElement>("[data-replay]")!.onclick = play;
+  ceremony.querySelector<HTMLButtonElement>("[data-skip]")!.onclick = () =>
+    ceremony.classList.remove("awarding");
+  panel.append(ceremony);
+  if (!prefs.motion && !prefs.flashes) play();
+}
 export function bracket(
   cup: Cup | null,
   stage: number,
-  start: (bronze: boolean, venue: number, league: boolean) => void,
+  start: (
+    bronze: boolean,
+    venue: number,
+    league: boolean,
+    order: number[],
+    bestOf: 3 | 5,
+  ) => void,
   reset: () => void,
   league = cup?.league ?? false,
+  order = cup?.draw ?? [0, 1, 2, 3],
+  bestOf: 3 | 5 = cup?.bestOf ?? 3,
 ) {
   const done = cup?.games.length ?? 0;
   const bronze = bronzeEnabled;
-  const rounds = league
-    ? leagueFixtures.map((_, i) => "Fecha " + (1 + Math.floor(i / 2)))
-    : ["Semifinal 1", "Semifinal 2", ...(bronze ? ["Bronce"] : []), "Final"];
   panel.scrollTop = 0;
   panel.innerHTML = cupTitle("Pibardolimpiadas");
   if (cup && !cup.next) {
-    panel.insertAdjacentHTML(
-      "beforeend",
-      "<h2>★ Campeón · " + crew[cup.podium[0]].name + " ★</h2>",
-    );
-    faces(cup.podium, ["🥇 Oro", "🥈 Plata", "🥉 Bronce"], true);
+    cupCeremony(cup);
     const line = [
       "En fútbol y carrera ya me vieron. Ahora también en el ring.",
       "Vine por la experiencia. Me llevo la copa y un tema para el próximo disco.",
@@ -733,62 +821,93 @@ export function bracket(
     );
     panel.querySelector<HTMLButtonElement>("#newCup")!.onclick = reset;
     if (league) panel.insertAdjacentHTML("beforeend", leagueSummary(cup));
+    else mountTree();
+    panel.insertAdjacentHTML("beforeend", cupSessionSummary());
     return;
+  }
+  function mountTree() {
+    panel.insertAdjacentHTML("beforeend", cupTree(cup, order, bronze));
+    panel
+      .querySelectorAll<HTMLCanvasElement>(".cup-tree canvas")
+      .forEach((canvas) => {
+        const id = Number(canvas.dataset.fighter);
+        panelPortrait(canvas, id, panels[id >> 1]);
+      });
+  }
+  function formatValue() {
+    const select = panel.querySelector<HTMLSelectElement>("#cupFormat");
+    return select
+      ? select.value === "5"
+        ? (5 as const)
+        : (3 as const)
+      : bestOf;
+  }
+  function refresh(nextLeague: boolean, nextOrder = order) {
+    bracket(
+      cup,
+      Number(panel.querySelector<HTMLSelectElement>("#arenaPick")!.value),
+      start,
+      reset,
+      nextLeague,
+      nextOrder,
+      formatValue(),
+    );
   }
   if (!done) {
     panel.insertAdjacentHTML(
       "beforeend",
-      `<label><input id="league" type="checkbox" ${league ? "checked" : ""}>Todos contra Todos</label>`,
+      `<div class="cup-tools"><label><input id="league" type="checkbox" ${league ? "checked" : ""}>Todos contra Todos</label>${league ? "" : '<button id="shuffleCup">Sortear cruces</button>'}</div>`,
     );
     const toggle = panel.querySelector<HTMLInputElement>("#league")!;
-    toggle.onchange = () =>
-      bracket(
-        cup,
-        Number(panel.querySelector<HTMLSelectElement>("#arenaPick")!.value),
-        start,
-        reset,
-        toggle.checked,
-      );
+    toggle.onchange = () => refresh(toggle.checked);
+    const shuffle = panel.querySelector<HTMLButtonElement>("#shuffleCup");
+    if (shuffle)
+      shuffle.onclick = () => {
+        const next = [...order];
+        // Swap across halves to guarantee a different pairing on every draw.
+        const a = Math.floor(Math.random() * 2),
+          b = 2 + Math.floor(Math.random() * 2);
+        [next[a], next[b]] = [next[b], next[a]];
+        refresh(false, next);
+        panel.querySelector<HTMLButtonElement>("#shuffleCup")?.focus();
+      };
   }
   if (league)
     panel.insertAdjacentHTML(
       "beforeend",
       "<p>Una vuelta · 6 peleas · Desempate por diferencia de rounds y luego orden de participantes.</p>",
     );
+  if (!league) mountTree();
+  else
+    panel.insertAdjacentHTML(
+      "beforeend",
+      `<div class="grid">${leagueFixtures
+        .map((pair, i) => {
+          const played = cup?.games[i];
+          const title = "Fecha " + (1 + Math.floor(i / 2));
+          const names = pair.map((id) => crew[id].name).join("  vs  ");
+          return `<div data-fixture class="tile ${i === done ? "active" : ""}"><strong>${title}</strong><p>${names || "Por definir"} ${played ? " · " + played.score.join("–") + " → " + crew[played.winner].name : ""}</p></div>`;
+        })
+        .join("")}</div>`,
+    );
   panel.insertAdjacentHTML(
     "beforeend",
-    `<div class="grid">${rounds
-      .map((title, i) => {
-        const played = cup?.games[i],
-          pair =
-            played?.pair ??
-            (league ? leagueFixtures[i] : null) ??
-            (done === i ? cup?.next : null) ??
-            (i === 0 ? [0, 1] : i === 1 ? [2, 3] : []);
-        const names = pair.map((id) => crew[id].name).join("  vs  ");
-        return `<div data-fixture class="tile ${i === done ? "active" : ""}"><strong>${title}</strong><p>${names || "Por definir"} ${played ? " · " + played.score.join("–") + " → " + crew[played.winner].name : ""}</p></div>`;
-      })
-      .join("")}</div>
- <h2>Participantes · el primer nombre usa J1</h2>
+    `<div class="cup-controls"><h2>Participantes · el primer nombre usa J1</h2>
  <div class="grid">${crew.map((p, i) => `<label style="color:${p.color}">${p.name}<select data-seat="${i}">${selectList(["Teclado", "CPU", "Mando 1", "Mando 2"], seats[i])}</select></label>`).join("")}</div>
- <p class="row"><button id="auto">Todos CPU</button>${done || league ? "" : '<label><input id="bronze" type="checkbox">Tercer puesto</label>'}<select id="arenaPick" aria-label="Escenario">${selectList(
-   venues.map((v) => v.name),
+ <p class="row"><button id="auto">Todos CPU</button>${done || league ? "" : '<label><input id="bronze" type="checkbox">Tercer puesto</label>'}${done ? `<span class="cup-format">Mejor de ${bestOf}</span>` : `<select id="cupFormat" aria-label="Formato del torneo"><option value="3">Mejor de 3</option><option value="5" ${bestOf === 5 ? "selected" : ""}>Mejor de 5</option></select>`}<select id="arenaPick" aria-label="Escenario">${selectList(
+   [...venues.map((v) => v.name), "Azar por round"],
    stage,
- )}</select><button class="primary" id="playCup">Pelear</button></p><span id="warning"></span>`,
+ )}</select><button class="primary" id="playCup">Pelear</button></p><span id="warning"></span></div>`,
   );
   const check = panel.querySelector<HTMLInputElement>("#bronze");
   if (league || !done)
     panel.insertAdjacentHTML("beforeend", leagueSummary(cup));
+  panel.insertAdjacentHTML("beforeend", cupSessionSummary());
   if (check) {
     check.checked = bronzeEnabled;
     check.onchange = () => {
       bronzeEnabled = check.checked;
-      bracket(
-        cup,
-        Number(panel.querySelector<HTMLSelectElement>("#arenaPick")!.value),
-        start,
-        reset,
-      );
+      refresh(false);
     };
   }
   const controls = panel.querySelectorAll<HTMLSelectElement>("[data-seat]");
@@ -801,7 +920,7 @@ export function bracket(
       seats[i] = 1;
     });
   panel.querySelector<HTMLButtonElement>("#playCup")!.onclick = () => {
-    const [a, b] = cup?.next ?? [0, 1];
+    const [a, b] = done ? cup!.next! : league ? leagueFixtures[0] : order;
     if (seats[a] >= 2 && seats[a] === seats[b]) {
       panel.querySelector("#warning")!.textContent = "Elegí mandos distintos.";
       return;
@@ -810,6 +929,8 @@ export function bracket(
       !!panel.querySelector<HTMLInputElement>("#bronze")?.checked,
       Number(panel.querySelector<HTMLSelectElement>("#arenaPick")!.value),
       league,
+      order,
+      formatValue(),
     );
   };
 }

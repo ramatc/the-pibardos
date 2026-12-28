@@ -14,6 +14,7 @@ try {
   });
   const page = await context.newPage();
   page.setDefaultTimeout(5000);
+  page.setDefaultNavigationTimeout(15000);
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.addInitScript(() => {
@@ -34,6 +35,9 @@ try {
   const controls = page.locator("#touch-controls");
   await assert.doesNotReject(() => controls.waitFor({ state: "visible" }));
   await expectBounds(page);
+  await page.setViewportSize({ width: 568, height: 320 });
+  await expectBounds(page);
+  await page.setViewportSize({ width: 844, height: 390 });
 
   const received = await page.evaluate(async () => {
     const seen = [];
@@ -135,9 +139,12 @@ try {
     [667, 375],
     [1024, 768],
     [740, 360],
+    [568, 320],
   ]) {
     await page.setViewportSize({ width, height });
     await expectBounds(page);
+    if (width === 568 && process.env.TOOL_ROOT)
+      await page.screenshot({ path: resolve(root, "touch-568.png") });
   }
   assert.deepEqual(errors, []);
   await page.setViewportSize({ width: 390, height: 844 });
@@ -161,6 +168,8 @@ async function expectBounds(page) {
     return {
       aspect: c.width / c.height,
       count: buttons.length,
+      minWidth: Math.min(...buttons.map((button) => button.width)),
+      minHeight: Math.min(...buttons.map((button) => button.height)),
       inside:
         c.bottom <= innerHeight + 1 &&
         buttons.every(
@@ -178,6 +187,8 @@ async function expectBounds(page) {
   assert.ok(
     bounds.count >= 11 &&
       bounds.inside &&
+      bounds.minWidth >= 44 &&
+      bounds.minHeight >= 44 &&
       Math.abs(bounds.aspect - 16 / 9) < 0.01,
     JSON.stringify(bounds),
   );

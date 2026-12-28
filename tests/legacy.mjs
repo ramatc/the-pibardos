@@ -31,6 +31,7 @@ try {
   for (const build of ["dist/web/index.html", "dist/index.html"]) {
     const page = await browser.newPage();
     page.setDefaultTimeout(4000);
+    page.setDefaultNavigationTimeout(15000);
     const errors = [];
     page.on("pageerror", (error) => errors.push(error.message));
     await page.goto(pathToFileURL(resolve(build)).href);

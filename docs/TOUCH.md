@@ -7,6 +7,8 @@ por ejemplo, dirección más golpe.
 
 Los botones quedan al costado del lienzo en horizontal, así no tapan ni a los
 luchadores ni al HUD. En vertical aparece el aviso para girar el dispositivo.
+Los controles mantienen objetivos de al menos 44 × 44 píxeles CSS en la
+prueba de 568 × 320, tanto en selección como en combate.
 Tocar el lienzo sigue usando la acción existente: empezar, pausar o seguir.
 
 Cada toque genera los mismos eventos de teclado que usa el juego. Los toques se

@@ -28,7 +28,8 @@ try {
   const click = (label) =>
     page.getByRole("button", { name: label, exact: true }).click();
   const key = (k) => page.keyboard.press(k);
-  const state = () => page.locator("canvas").getAttribute("aria-label");
+  const state = () =>
+    page.locator("#frame > canvas").getAttribute("aria-label");
   const snap = async (name) => {
     if (process.env.TOOL_ROOT)
       await page.screenshot({ path: resolve(root, name + ".png") });
@@ -143,14 +144,53 @@ try {
   await run();
   await click("Pibardolimpiadas");
   assert.equal(await page.locator(".cup-crest").count(), 1);
+  const tree = page.locator(".cup-tree");
+  const entrants = () =>
+    tree
+      .locator("[data-semi] canvas")
+      .evaluateAll((nodes) => nodes.map((n) => Number(n.dataset.fighter)));
+  assert.deepEqual(await entrants(), [0, 1, 2, 3]);
+  const format = page.locator("#cupFormat");
+  const arena = page.locator("#arenaPick");
+  assert.equal(await format.count(), 1);
+  await format.selectOption("5");
+  await arena.selectOption({ label: "Azar por round" });
+  await click("Sortear cruces");
+  const drawOrder = await entrants();
+  assert.deepEqual([...drawOrder].sort(), [0, 1, 2, 3]);
+  assert.notDeepEqual(drawOrder.slice(0, 2).sort(), [0, 1]);
   await click("Todos CPU");
   await page.locator("#bronze").check();
+  assert.deepEqual(await entrants(), drawOrder);
+  assert.equal(await tree.locator("[data-fixture]").count(), 4);
+  assert.equal(await format.inputValue(), "5");
+  assert.equal(
+    await arena.locator("option:checked").innerText(),
+    "Azar por round",
+  );
   await snap("bracket");
   async function playTournament(count) {
     for (let i = 0; i < count; i++) {
+      if (i) assert.equal(await format.count(), 0);
       await click("Pelear");
-      await run(2);
+      await run(6);
+      const phase =
+        count === 6
+          ? "FECHA " + (Math.floor(i / 2) + 1) + " / 3"
+          : count === 4
+            ? ["SEMIFINAL 1", "SEMIFINAL 2", "TERCER PUESTO", "FINAL"][i]
+            : ["SEMIFINAL 1", "SEMIFINAL 2", "FINAL"][i];
+      assert.ok((await state()).startsWith(phase + " · "), await state());
+      assert.ok(
+        (await state()).includes(
+          count === 4 ? "AL MEJOR DE 5" : "AL MEJOR DE 3",
+        ),
+      );
+      if (count === 4 && i === 3) await snap("cup-final");
+      if (count === 6 && i === 2) await snap("cup-league");
       await key("Enter");
+      await run();
+      assert.ok(!(await state()).startsWith(phase + " · "));
       const result = await page.evaluate(() => {
         const canvas = document.querySelector("canvas");
         const ctx = canvas.getContext("2d");
@@ -163,16 +203,30 @@ try {
           "fill",
         ];
         for (const m of methods) ctx[m] = () => {};
+        const stages = new Map();
         for (
           let n = 0;
-          n < 5400 && !canvas.getAttribute("aria-label").includes("Ganó");
+          n < 8500 && !canvas.getAttribute("aria-label").includes("Ganó");
           n++
-        )
+        ) {
           window.run();
+          const label = canvas.getAttribute("aria-label");
+          const round = label.match(/Round (\d+) · Escenario ([^·]+)/);
+          if (round) stages.set(round[1], round[2].trim());
+        }
         for (const m of methods) delete ctx[m];
-        return canvas.getAttribute("aria-label");
+        return {
+          label: canvas.getAttribute("aria-label"),
+          stages: [...stages.values()],
+        };
       });
-      assert.match(result, /Ganó/);
+      assert.match(result.label, /Ganó/);
+      assert.ok(result.stages.length >= (count === 4 ? 3 : 2));
+      if (count === 4)
+        assert.ok(
+          result.stages.slice(1).every((v, j) => v !== result.stages[j]),
+        );
+      else assert.equal(new Set(result.stages).size, 1);
       if (!i && count === 4) {
         const sizes = await page.evaluate(() => {
           const ctx = document.querySelector("canvas").getContext("2d");
@@ -195,11 +249,40 @@ try {
       await run(18);
       await key("Enter");
       await run();
+      if (count === 4 && i < 3) {
+        assert.deepEqual(await entrants(), drawOrder);
+        assert.equal(await page.locator("#shuffleCup").count(), 0);
+        const winners = await tree
+          .locator("[data-semi] .won canvas")
+          .evaluateAll((nodes) => nodes.map((n) => n.dataset.fighter));
+        assert.equal(winners.length, Math.min(i + 1, 2));
+        assert.deepEqual(
+          await tree
+            .locator("[data-final] canvas")
+            .evaluateAll((nodes) => nodes.map((n) => n.dataset.fighter)),
+          winners,
+        );
+        if (i === 1) {
+          await page
+            .locator("#panel")
+            .evaluate((el) =>
+              Promise.all(el.getAnimations().map((a) => a.finished)),
+            );
+          await snap("bracket-progress");
+          await page.setViewportSize({ width: 844, height: 390 });
+          assert.ok(
+            await tree.evaluate((el) => el.scrollWidth <= el.clientWidth),
+          );
+          await snap("bracket-mobile");
+          await page.setViewportSize({ width: 1120, height: 800 });
+        }
+      }
       if (count === 6 && i === 0)
         assert.equal(await page.locator("[data-fixture]").count(), 6);
     }
   }
   await playTournament(4);
+  assert.equal(await page.locator("[data-cup-result]").count(), 4);
   assert.match(await page.locator("#panel").innerText(), /CAMPEÓN/i);
   assert.ok(await page.locator(".champion-line").innerText());
   await page
@@ -207,6 +290,35 @@ try {
     .evaluate((el) =>
       Promise.all(el.getAnimations({ subtree: true }).map((a) => a.finished)),
     );
+  const ceremony = page.locator(".cup-ceremony");
+  assert.equal(await ceremony.count(), 1);
+  assert.deepEqual(
+    await ceremony
+      .locator("[data-medal]")
+      .evaluateAll((nodes) => nodes.map((n) => n.dataset.medal)),
+    ["oro", "plata", "bronce"],
+  );
+  await click("Repetir ceremonia");
+  assert.ok(
+    await ceremony
+      .locator("[data-medal]")
+      .evaluateAll((nodes) =>
+        nodes.every((n) => n.getAnimations({ subtree: true }).length),
+      ),
+  );
+  await click("Saltar animación");
+  assert.equal(
+    await ceremony.evaluate((el) => el.getAnimations({ subtree: true }).length),
+    0,
+  );
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  assert.ok(
+    await page.getByRole("button", { name: "Repetir ceremonia" }).isHidden(),
+  );
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page
+    .locator("#panel")
+    .evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)));
   await snap("podium");
   await click("Nuevo torneo");
   await click("Pelear");
@@ -222,12 +334,27 @@ try {
   await playTournament(6);
   assert.equal(await page.locator("[data-standing]").count(), 4);
   assert.equal(await page.locator("[data-rivalry]").count(), 6);
+  await page.getByText("Estadísticas de la sesión", { exact: true }).click();
+  assert.match(await page.locator("[data-cup-highlights]").innerText(), /Escenario más jugado/);
+  assert.equal(await page.locator("[data-cup-result]:visible").count(), 5);
+  const totalPlayed = await page.locator("[data-rivalry]").evaluateAll((rows) =>
+    rows.reduce((sum, row) => sum + Number(row.textContent.match(/Partidas: (\d+)/)[1]), 0),
+  );
+  assert.equal(totalPlayed, 10);
   assert.equal(await page.locator(".faces").count(), 1);
   await click("Nuevo torneo");
   assert.equal(await page.locator("[data-rivalry]").count(), 6);
   assert.equal(await page.locator("#bronze").count(), 1);
+  await page.locator("#bronze").uncheck();
+  await playTournament(3);
+  assert.deepEqual(
+    await ceremony.locator("[data-medal]").evaluateAll((nodes) => nodes.map((n) => n.dataset.medal)),
+    ["oro", "plata"],
+  );
   await page.reload();
   await run();
+  await click("Pibardolimpiadas");
+  assert.equal(await page.locator("[data-rivalry]").count(), 0);
   await click("Salón de la Fama");
   assert.match(await page.locator("#panel").innerText(), /Oro:/i);
   assert.match(

@@ -1,9 +1,29 @@
 import { createRequire } from "node:module";
+import { readFileSync, readdirSync } from "node:fs";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import assert from "node:assert/strict";
 const root = process.env.TOOL_ROOT || ".";
 const { chromium } = createRequire(resolve(root, "package.json"))("playwright");
+
+const webHtml = readFileSync("dist/web/index.html", "utf8");
+const referenced = [...new Set(Array.from(webHtml.matchAll(/art\/([a-z0-9]+\.png)/g), (match) => match[1]))].sort();
+const shipped = readdirSync("dist/web/art").sort();
+assert.ok(referenced.length > 0, "Web build must reference its art");
+assert.deepEqual(shipped, referenced, "Web build must ship exactly the PNGs it references");
+{
+  const standalone = readFileSync("dist/index.html", "utf8");
+  const embedded = new Set(Array.from(
+    standalone.matchAll(/data:image\/png;base64,([A-Za-z0-9+/=]+)/g),
+    (match) => match[1],
+  ));
+  for (const file of referenced) {
+    assert.ok(
+      embedded.has(readFileSync(resolve("dist/web/art", file)).toString("base64")),
+      `Standalone build is missing ${file}`,
+    );
+  }
+}
 const browser = await chromium.launch();
 try {
   const context = await browser.newContext({
@@ -79,8 +99,7 @@ try {
     await Promise.all(window.sheets.map((img) => img.decode()));
     return window.sheets.map((img) => img.naturalWidth);
   });
-  assert.equal(sizes.length, 22);
-  assert.ok(sizes.every((w) => w > 0));
+  assert.ok(sizes.length > 0 && sizes.every((w) => w > 0));
   const canvas = page.locator("#frame > canvas");
   await page.waitForFunction(() =>
     document

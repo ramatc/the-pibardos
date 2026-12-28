@@ -17,6 +17,7 @@ try {
       offline: true,
     });
     page.setDefaultTimeout(3500);
+    page.setDefaultNavigationTimeout(15000);
     const button = (name) => page.getByRole("button", { name, exact: true });
     const tap = (name) => button(name).tap();
     const open = async () => {

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { duel } from "../src/core.ts";
+import { duel, step } from "../src/core.ts";
 import { createBot } from "../src/bot.ts";
 
 test("CPU jumps over approaching waves and punishes recovery", () => {
@@ -18,6 +18,28 @@ test("hard CPU closes the gap before punishing recovery on either side", () => {
   for (const p of m.p) p.pose = "recover";
   assert.equal(createBot()(m, 0, 2), "d");
   assert.equal(createBot()(m, 1, 2), "a");
+});
+
+test("CPU approaches the opponent after a jump crosses sides", () => {
+  const match = matchFor(0, 51);
+  for (let frame = 0; frame < 125; frame++) step(match, ["wd", ""]);
+  assert.ok(match.p[0].x - match.p[1].x > 100);
+  assert.deepEqual(match.p.map((p) => p.face), [-1, 1]);
+  for (const p of match.p) p.cool = 60;
+  assert.deepEqual(match.p.map((_, side) => createBot()(match, side, 2)), ["a", "d"]);
+});
+
+test("CPU does not repeat a stale direction before its next scheduled decision", () => {
+  const before = matchFor(0, 125);
+  before.p[0].cool = 60;
+  const bot = createBot();
+  let input = "";
+  for (let n = 0; n < 6; n++) input = bot(before, 0, 0);
+  assert.equal(input, "d");
+  [before.p[0].x, before.p[1].x] = [before.p[1].x, before.p[0].x];
+  step(before, ["", ""]);
+  assert.equal(before.p[0].face, -1);
+  assert.equal(bot(before, 0, 0), "");
 });
 
 function matchFor(kind, gap = 80) {
