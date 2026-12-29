@@ -9,7 +9,9 @@ assert.equal(deployment.outputDirectory, "dist/web");
 const file = resolve(deployment.outputDirectory, "index.html");
 assert.ok(statSync(file).size < 500000);
 const assets = readdirSync("dist/web/art");
-assert.equal(assets.length, 35);
+assert.equal(assets.length, 40);
+for (const name of ["liniers.png", "potrero.png", "naon.png", "pizzeria.png", "ateneo.png"])
+  assert.ok(assets.includes(name));
 const browser = await chromium.launch();
 try {
   const page = await browser.newPage();

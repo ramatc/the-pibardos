@@ -7,22 +7,50 @@ export const venues = [
   ["FÁBRICA DHARMA", "TURNO NOCHE", "__DHARMA_PNG__"],
   ["ERROR 500", "VIERNES EN PRODUCCIÓN", "__ERROR_PNG__"],
   ["GESELL", "SIN CONTROL", "__GESELL_PNG__"],
+  ["ANDÉN DE LINIERS", "ÚLTIMO TREN", "__LINIERS_PNG__"],
+  ["POTRERO DE MATADEROS", "HASTA QUE APAGUEN LA LUZ", "__POTRERO_PNG__"],
+  ["TERRAZA DE NAÓN", "SE ARMÓ ARRIBA", "__NAON_PNG__"],
+  ["PIZZERÍA DE GUARDIA", "ÚLTIMA PORCIÓN", "__PIZZERIA_PNG__"],
+  ["GYM ATENEO", "LA ÚLTIMA SERIE", "__ATENEO_PNG__"],
 ].map(([name, subtitle, data]) => {
   const image = new Image();
   queueArt(image, data);
   return { name, subtitle, image };
 });
+const venueKeys = "1234567890";
+const venueStripX = 214;
+const venueStripY = 33;
+const venueStripHeight = 48;
+const venueCardStep = Math.floor(405 / venues.length);
+
+export function venueFromKey(code: string) {
+  if (!/^Digit[0-9]$/.test(code)) return;
+  const index = venueKeys.indexOf(code.slice(-1));
+  return index < venues.length ? index : undefined;
+}
+
+export function venueAtPoint(x: number, y: number) {
+  if (y < venueStripY || y >= venueStripY + venueStripHeight) return;
+  const index = Math.floor((x - venueStripX) / venueCardStep);
+  return index >= 0 && index < venues.length ? index : undefined;
+}
+
 export function venueStrip(selected: number) {
   rect(208, 7, 416, 78, ink);
-  text("1–5  /  ESCENARIO", 222, 25, 11, paper, "left");
+  text("1–9, 0  /  ESCENARIO", 222, 25, 11, paper, "left");
   text(venues[selected].name, 612, 26, 15, gold, "right");
   venues.forEach(({ image }, i) => {
-    const x = 214 + 81 * i,
+    const x = venueStripX + venueCardStep * i,
       color = i === selected ? gold : "#564968";
-    rect(x, 33, 77, 48, color);
-    if (image.naturalWidth) c.drawImage(image, x + 2, 35, 73, 44);
-    rect(x, 33, 16, 16, color);
-    text(String(i + 1), x + 8, 45, 12, i === selected ? ink : paper);
+    const width = venueCardStep - 4;
+    rect(x, venueStripY, width, venueStripHeight, color);
+    rect(x + 1, venueStripY + 1, width - 2, venueStripHeight - 2, ink);
+    if (image.naturalWidth) {
+      const thumbnailWidth = width - 4;
+      const thumbnailHeight = Math.round(thumbnailWidth * image.naturalHeight / image.naturalWidth);
+      c.drawImage(image, x + 2, venueStripY + 3, thumbnailWidth, thumbnailHeight);
+    }
+    text(venueKeys[i], x + width / 2, venueStripY + 41, 12, i === selected ? gold : paper);
   });
 }
 export function faceoff(ids: number[], index: number, venue: number) {
@@ -178,6 +206,11 @@ export const variantNames = [
   "TURNO MADRUGADA",
   "CAÍDA DE PRODUCCIÓN",
   "NOCHE EN GESELL",
+  "SERVICIO NOCTURNO",
+  "LUZ DE CANCHA",
+  "VENTANAS ENCENDIDAS",
+  "HORNO ENCENDIDO",
+  "CIERRE DE TURNO",
 ];
 
 const lateStage = document.createElement("canvas");
@@ -191,10 +224,10 @@ function lateLighting(venue: number) {
   bg.save();
   bg.drawImage(scaledStage, 0, 0);
   bg.globalCompositeOperation = "multiply";
-  bg.fillStyle = ["#6783d5", "#8273aa", "#4d7499", "#642442"][venue];
+  bg.fillStyle = ["#6783d5", "#8273aa", "#4d7499", "#642442"][venue] ?? "#7485a7";
   bg.fillRect(0, 0, 640, 360);
   bg.globalCompositeOperation = "source-over";
-  bg.fillStyle = ["#082e6466", "#23115350", "#07244155", "#32061755"][venue];
+  bg.fillStyle = ["#082e6466", "#23115350", "#07244155", "#32061755"][venue] ?? "#13243f50";
   bg.fillRect(0, 0, 640, 360);
   const restore = (x: number, y: number, w: number, h: number) =>
     bg.drawImage(scaledStage, x, y, w, h, x, y, w, h);
@@ -257,7 +290,7 @@ function lateLighting(venue: number) {
     bg.fillRect(498, 108, 2, 14);
     for (let i = 0; i < 10; i++)
       bg.fillRect(499 + i, 121 + Math.floor(i / 2), 2, 2);
-  } else {
+  } else if (venue === 3) {
     restore(217, 89, 205, 65);
     for (const x of [113, 526]) {
       bg.fillStyle = "#ff525a";
@@ -266,6 +299,25 @@ function lateLighting(venue: number) {
       glow(x, 294, 102, 44, "#ff103f91");
     }
     for (const x of [25, 608]) glow(x, 170, 40, 120, "#ff134a75");
+  } else if (venue === 6) {
+    restore(0, 0, 49, 35);
+    restore(590, 0, 50, 35);
+    for (const x of [25, 614]) {
+      glow(x, 25, 85, 100, "#ffcf8e85");
+      glow(x, 284, 148, 62, "#efcf8c62");
+    }
+  } else if (venue === 7) {
+    glow(320, 139, 240, 100, "#9661bf44");
+    for (const [x, y] of [[28, 190], [186, 215], [312, 205], [617, 148]])
+      glow(x, y, 32, 27, "#ffc78872");
+  } else if (venue === 8) {
+    glow(280, 224, 153, 69, "#ffc5757a");
+    glow(280, 299, 155, 48, "#efb78154");
+  } else if (venue === 9) {
+    for (const x of [134, 320, 506]) {
+      glow(x, 121, 124, 109, "#bce7ff4f");
+      glow(x, 286, 106, 59, "#a4ceec46");
+    }
   }
   bg.restore();
   lateVenue = venue;
@@ -295,6 +347,26 @@ function downpour(t: number) {
   }
 }
 
+function liniersTrain(remaining: number) {
+  const head = 670 - (108 - remaining) * 10;
+  for (let car = 0; car < 3; car++) {
+    const x = head + 108 * car;
+    rect(x + 2, 214, 101, 40, "#172636");
+    rect(x + 5, 217, 98, 29, "#526e87");
+    rect(x + 3, 243, 100, 4, "#348d9b");
+    for (let i = 0; i < 5; i++) {
+      const w = x + 10 + 17 * i;
+      rect(w, 222, 13, 12, "#222e48");
+      rect(w + 1, 223, 11, 2, "#b0ded7");
+    }
+    for (const wheel of [21, 87]) rect(x + wheel, 251, 10, 5, "#141b29");
+  }
+  rect(head + 3, 237, 4, 3, "#fff1b8");
+  // Platform pillars stay in front of the passing train.
+  for (const x of [0, 608])
+    c.drawImage(scaledStage, x, 212, 32, 46, x, 212, 32, 46);
+}
+
 export function arena(
   fallback: HTMLCanvasElement,
   t: number,
@@ -302,6 +374,7 @@ export function arena(
   ids: number[],
   knockout = false,
   round = 1,
+  roundBreak = 0,
 ) {
   const image = venues[venue].image;
   if (!image.naturalWidth) {
@@ -314,6 +387,18 @@ export function arena(
     surface.drawImage(image, 0, 0, 640, 360);
     cachedVenue = venue;
   }
+  if (venue === 5) {
+    c.drawImage(scaledStage, 0, 0);
+    if (roundBreak) liniersTrain(roundBreak);
+    if (t) {
+      for (let i = 0; i < 42; i++) {
+        const y = (i * 53 + Math.floor(t * (3 + (i % 3)))) % 346;
+        const x = (i * 173 + 640 - Math.floor(y / 4)) % 640;
+        rect(x, y, 1, 4, "#a0d4fb40");
+      }
+    }
+    return;
+  }
   const late = round > 1;
   if (!late) c.drawImage(scaledStage, 0, 0);
   else if (venue === 4) gesellNight(t);
@@ -323,6 +408,11 @@ export function arena(
     if (venue === 0) downpour(t);
   }
   switch (venue) {
+    case 6:
+    case 7:
+    case 8:
+    case 9:
+      return;
     case 1:
       for (let i = 0; i < 12; i++) {
         const h = (Math.floor(t / 3) + i * 9) % 34;

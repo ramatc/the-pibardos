@@ -110,11 +110,11 @@ El menú superior está disponible en la selección, en pausa (Esc) y al termina
 
 ## Versus
 
-Antes de pelear, elegí el escenario con **1–5** o hacé clic en su miniatura: Larrap, El Mc, Fábrica Dharma, Error 500 o Gesell. **Esc** y después **C** permite cambiar la selección. La revancha conserva el escenario. M alterna el audio.
+Antes de pelear, elegí el escenario con **1–9** o **0**, con **LB/RB** en el mando o tocando su miniatura. Los cinco accesos originales no cambian: Larrap, El Mc, Fábrica Dharma, Error 500 y Gesell. **6** abre el Andén de Liniers; **7**, el Potrero de Mataderos; **8**, la Terraza de Naón; **9**, la Pizzería de guardia, inspirada en Las Margaritas; y **0**, el Gym Ateneo. **Esc** y después **C** permite cambiar la selección. La revancha conserva el escenario. M alterna el audio.
 
 Cada pelea empieza en el escenario original. Desde el segundo round llueve en Larrap, el Mc sigue abierto a las 03:17, Dharma entra en el turno de las 04:00 y Error 500 anuncia una caída de producción. En Gesell se encienden las luces del parador y la luna se refleja en el mar. La revancha vuelve a la versión original. Reducir movimiento deja los efectos de fondo estáticos.
 
-Durante un K.O. entre rounds, Larrap pide otra con un ecualizador que reacciona al festejo. Si pelea Lizorzo, lo pide por su nombre. En Gesell pasa una avioneta con el mensaje «¡Una más y volvemos!». En Fábrica Dharma se quema el pan de la cinta. En Error 500 se encienden las luces rojas y aparece «404 · HP NOT FOUND». Son efectos visuales: no cambian el daño ni la duración del round.
+Durante un K.O. entre rounds, Larrap pide otra con un ecualizador que reacciona al festejo. Si pelea Lizorzo, lo pide por su nombre. En Gesell pasa una avioneta con el mensaje «¡Una más y volvemos!». En Fábrica Dharma se quema el pan de la cinta. En Error 500 se encienden las luces rojas y aparece «404 · HP NOT FOUND». En Liniers llueve y un tren cruza el fondo entre rounds; en el Potrero, los reflectores toman protagonismo desde el segundo round. En la Terraza de Naón se destacan las ventanas encendidas y en la Pizzería de guardia, el resplandor del horno. En el Gym Ateneo cambia la luz sobre el piso al segundo round. Son efectos visuales: no cambian el daño ni la duración del round.
 
 Las [reglas de combate](docs/COMBAT_SYSTEM.md) detallan las pasivas. Cada personaje dispone de doce poses, no de ciclos de animación completos. El combate admite teclado y mandos estándar. En horizontal hay [controles táctiles para J1](docs/TOUCH.md). Las fotos privadas no se distribuyen.
 ## Presentación de combate · Fase 6

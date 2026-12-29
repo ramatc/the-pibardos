@@ -74,6 +74,7 @@ const tracks = [
   [98, 146.83, 110, 130.81],
 ];
 export function beat(frame: number, venue: number) {
+  if (!tracks[venue]) venue = 0;
   const interval = [10, 8, 12, 7, 11][venue];
   if (frame % interval) return;
   inBeat = true;

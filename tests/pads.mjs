@@ -50,6 +50,13 @@ try {
   assert.match(await state(), /J2 GASTY/);
   await button(5);
   assert.match(await state(), /EL MC/);
+  for (const name of [
+    "FÁBRICA DHARMA", "ERROR 500", "GESELL", "ANDÉN DE LINIERS", "POTRERO DE MATADEROS",
+    "TERRAZA DE NAÓN", "PIZZERÍA DE GUARDIA", "GYM ATENEO", "LARRAP", "EL MC",
+  ]) {
+    await button(5);
+    assert.ok((await state()).includes(name), name + " pad rotation");
+  }
   const beforeProfile = await state();
   await button(3, 1);
   assert.match(await state(), /Ficha · GASTY/);

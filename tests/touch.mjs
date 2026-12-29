@@ -83,6 +83,13 @@ try {
     );
     await run(3);
   };
+  for (const [x, name] of [
+    [434, "ANDÉN DE LINIERS"], [474, "POTRERO DE MATADEROS"],
+    [514, "TERRAZA DE NAÓN"], [554, "PIZZERÍA DE GUARDIA"], [594, "GYM ATENEO"],
+  ]) {
+    await tapProfile(x, 55);
+    assert.ok((await game.getAttribute("aria-label")).includes(name), name + " touch selection");
+  }
   const initial = await game.getAttribute("aria-label");
   await tapProfile(142, 170);
   assert.match(await game.getAttribute("aria-label"), /Ficha · RAMA/);

@@ -28,7 +28,14 @@ import {
   unlockedSkins,
 } from "./skins.ts";
 import { duel, step, styles, kits, specials } from "./core.ts";
-import { arena, venues, venueStrip, variantNames } from "./venues.ts";
+import {
+  arena,
+  venues,
+  venueAtPoint,
+  venueFromKey,
+  venueStrip,
+  variantNames,
+} from "./venues.ts";
 let venue = 0;
 import { versus, summary, effects, portrait, statusBars } from "./larrap.ts";
 import { sound, beat, titleBeat, unlock, muted, toggleAudio } from "./audio.ts";
@@ -1044,7 +1051,10 @@ window.addEventListener("keydown", (e) => {
       themeButton.click();
       return;
     }
-    if (front.difficulty() || !/^(Key[ADBE]|Digit[1-5])$/.test(e.code)) return;
+    if (
+      front.difficulty() ||
+      (!/^Key[ADBE]$/.test(e.code) && venueFromKey(e.code) === undefined)
+    ) return;
     menu(0);
   } else if (ready && e.code === "Escape") {
     backFromSelection();
@@ -1086,8 +1096,9 @@ window.addEventListener("keydown", (e) => {
       profile.open(chosen[0], chosen, picks);
       return;
     }
-    if (/^Digit[1-5]$/.test(e.code)) {
-      venue = Number(e.code.slice(-1)) - 1;
+    const selectedVenue = venueFromKey(e.code);
+    if (selectedVenue !== undefined) {
+      venue = selectedVenue;
       return;
     }
     const key = ["KeyA", "KeyD", "ArrowLeft", "ArrowRight"].indexOf(e.code);
@@ -1169,8 +1180,9 @@ screen.onclick = (e) => {
       else if (y >= 290 && x >= 190 && x <= 460) enter();
       return;
     }
-    if (y >= 33 && y < 81 && x >= 214 && x < 619) {
-      venue = Math.floor((x - 214) / 81);
+    const selectedVenue = venueAtPoint(x, y);
+    if (selectedVenue !== undefined) {
+      venue = selectedVenue;
       return;
     }
     const index = Math.floor((x - 12) / 155);
@@ -1567,6 +1579,7 @@ function paint() {
       chosen,
       live && game.wait > 0 && game.result.startsWith("K.O."),
       live ? game.round : 1,
+      live && !prefs.motion ? game.wait : 0,
     );
     if (live && chosen.includes(0))
       ninaAtRingside(prefs.motion ? 0 : game.elapsed);

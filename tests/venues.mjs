@@ -16,6 +16,13 @@ try {
     };
     const original = CanvasRenderingContext2D.prototype.fillText;
     window.words = [];
+    window.trainPositions = [];
+    const fillRect = CanvasRenderingContext2D.prototype.fillRect;
+    CanvasRenderingContext2D.prototype.fillRect = function (x, y, w, h) {
+      if (this.fillStyle === "#348d9b" && y === 243 && x >= 0 && x < 640)
+        window.trainPositions.push(x);
+      return fillRect.call(this, x, y, w, h);
+    };
     CanvasRenderingContext2D.prototype.fillText = function (...args) {
       window.words.push(args[0]);
       return original.apply(this, args);
@@ -32,7 +39,10 @@ try {
   const advance = (n) => page.evaluate((count) => window.advance(count), n);
   const key = (k) => page.keyboard.press(k);
   const label = () => page.locator("canvas").getAttribute("aria-label");
-  const names = ["LARRAP", "EL MC", "FÁBRICA DHARMA", "ERROR 500", "GESELL"];
+  const names = [
+    "LARRAP", "EL MC", "FÁBRICA DHARMA", "ERROR 500", "GESELL",
+    "ANDÉN DE LINIERS", "POTRERO DE MATADEROS", "TERRAZA DE NAÓN", "PIZZERÍA DE GUARDIA", "GYM ATENEO",
+  ];
   const sky = () =>
     page.evaluate(() => {
       const data = document
@@ -53,6 +63,11 @@ try {
     "TURNO MADRUGADA",
     "CAÍDA DE PRODUCCIÓN",
     "NOCHE EN GESELL",
+    "SERVICIO NOCTURNO",
+    "LUZ DE CANCHA",
+    "VENTANAS ENCENDIDAS",
+    "HORNO ENCENDIDO",
+    "CIERRE DE TURNO",
   ];
   const variantShown = (index) =>
     page.evaluate(
@@ -72,8 +87,11 @@ try {
     });
   const samples = new Set();
   let expected;
+  await key("0");
+  await advance();
+  assert.match(await label(), /Inicio.*GYM ATENEO/, "0 opens selection on the Gym");
   for (const [i, name] of names.entries()) {
-    await key(String(i + 1));
+    await key(String((i + 1) % 10));
     await advance();
     assert.ok((await label()).includes(name), name + " selection");
     if (process.env.TOOL_ROOT && i === 4)
@@ -146,7 +164,11 @@ try {
       }
     });
     assert.match(await label(), /K\.O\./);
-    assert.ok(await visible(), message);
+    if (message) assert.ok(await visible(), message);
+    if (i === 5) {
+      await advance(50);
+      assert.ok(await page.evaluate(() => new Set(window.trainPositions).size > 4));
+    }
     if (process.env.TOOL_ROOT && (i === 0 || i === 4))
       await page.screenshot({ path: resolve(root, "ko-" + i + ".png") });
     await advance(120);
@@ -155,7 +177,7 @@ try {
     assert.equal(await variantShown(i), true, variants[i]);
     const changed = await floor();
     assert.ok(
-      changed.some((v, k) => Math.abs(v - original[k]) > 10),
+      i === 5 || changed.some((v, k) => Math.abs(v - original[k]) > 10),
       name + " lighting",
     );
     if (i === 4) assert.equal(await sky(), "night");
@@ -165,14 +187,19 @@ try {
     await key("c");
     await advance();
   }
-  assert.equal(samples.size, 5);
+  assert.equal(samples.size, names.length);
   const box = await page.locator("canvas").boundingBox();
-  await page.mouse.click(
-    box.x + (box.width * 330) / 640,
-    box.y + (box.height * 55) / 360,
-  );
-  await advance();
-  assert.match(await label(), /Inicio.*EL MC/);
+  for (const [x, name] of [
+    [274, names[1]], [434, names[5]], [474, names[6]], [514, names[7]], [554, names[8]],
+    [594, names[9]],
+  ]) {
+    await page.mouse.click(
+      box.x + (box.width * x) / 640,
+      box.y + (box.height * 55) / 360,
+    );
+    await advance();
+    assert.ok((await label()).includes(name), name + " pointer selection");
+  }
   for (const [player, phrase] of [
     ["a", "Estuvo bueno el viaje."],
     ["a", "Hubieras venido, boludo."],
@@ -189,7 +216,7 @@ try {
     await advance();
     await key("ArrowRight");
   }
-  console.log("5 venues, distinct scenery, identical fight:", expected);
+  console.log("10 venues, distinct scenery, identical fight:", expected);
 } finally {
   await browser.close();
 }

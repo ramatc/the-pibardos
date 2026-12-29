@@ -37,11 +37,18 @@ try {
   await run();
   await tap("Pibardolimpiadas");
   assert.equal(await page.locator("#bronze").isChecked(), false);
+  for (const name of [
+    "ANDÉN DE LINIERS", "POTRERO DE MATADEROS", "TERRAZA DE NAÓN", "PIZZERÍA DE GUARDIA", "GYM ATENEO",
+  ]) {
+    assert.equal(await page.locator("#arenaPick option").filter({ hasText: name }).count(), 1);
+  }
+  await page.locator("#arenaPick").selectOption({ label: "GYM ATENEO" });
   assert.equal(await page.locator("[data-fixture]").count(), 3);
   assert.ok(await page.locator(".cup-tree").evaluate((el) => el.scrollWidth <= el.clientWidth));
 
   await tap("Pelear");
   await run(3);
+  assert.match(await state(), /GYM ATENEO/);
   await touchCanvas();
   await run(22);
   await page.evaluate(() => {

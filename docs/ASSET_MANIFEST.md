@@ -1,6 +1,6 @@
-# Recursos integrados · Sprint 7
+# Recursos integrados
 
-El build web contiene **35 PNG** (67 744 677 bytes) en `dist/web/art/`. Los nombres de la tabla omiten la extensión. La versión autónoma incluye esos mismos gráficos en el HTML. `node tests/offline.mjs` comprueba que no falten ni sobren PNG en el build web y que los mismos bytes estén incrustados en la versión autónoma.
+El build web contiene **40 PNG** (78 840 828 bytes) en `dist/web/art/`. Los nombres de la tabla omiten la extensión. La versión autónoma incluye esos mismos gráficos en el HTML. `node tests/offline.mjs` comprueba que no falten ni sobren PNG en el build web y que los mismos bytes estén incrustados en la versión autónoma.
 
 | Uso | Archivos | Cantidad |
 |---|---|---:|
@@ -8,11 +8,13 @@ El build web contiene **35 PNG** (67 744 677 bytes) en `dist/web/art/`. Los nomb
 | Luchadores | rama, lizorzo, gasty, llanos | 4 |
 | Disfraces | costume0 a costume11 | 12 |
 | Retratos | portraits, portraits2, liveportrait, nightportrait, partyportrait, toritoportrait | 6 |
-| Escenarios | dharma, duo, duo2, error, gesell, larrap, mc | 7 |
+| Escenarios | ateneo, dharma, duo, duo2, error, gesell, larrap, liniers, mc, naon, pizzeria, potrero | 12 |
 | Minijuegos | bug, mega | 2 |
 | Mascotas | nina, pets | 2 |
 
-Los destinos de Carrera y el epílogo usan los escenarios existentes. El arco de los penales es SVG integrado con sprites y retratos del juego. Sin grabaciones de voz en esta entrega. Para incorporar clips, seguir la [guía de voces](VOICE_RECORDING_GUIDE.md) y volver a medir ambos formatos. No distribuir referencias privadas. Revisar el arte y los permisos antes de publicar.
+Los destinos de Carrera y el epílogo conservan sus escenarios. Los fondos nuevos se generaron con la herramienta de imágenes integrada: [Andén de Liniers](../art/liniers.png), estación ficticia lluviosa de noche con luces frías y un andén despejado; [Potrero de Mataderos](../art/potrero.png), cancha de tierra al atardecer con tribuna verde y negra y reflectores laterales. Ambos se pidieron en pixel art panorámico, sin texto, marcas ni luchadores.
+
+La misma herramienta generó la [Terraza de Naón](../art/naon.png), azotea al anochecer con tanque, ropa tendida y ventanas cálidas, y la [Pizzería de guardia](../art/pizzeria.png), reinterpretación nocturna de la foto de Las Margaritas aportada como referencia. Conserva el cartel del local, la ochava, el ladrillo y las sombrillas rosas, sin reproducir otras marcas ni a las personas de la foto. La foto de referencia no se empaqueta. El [Gym Ateneo](../art/ateneo.png) se generó con la herramienta de imágenes integrada a partir de dos fotos: techo curvo de chapa, tragaluces, luminarias, piso de goma oscuro y máquinas a los costados, recreados en pixel art panorámico con la inscripción «ATENEO». Se distribuye solo la ilustración, no las fotos. El arco de los penales es SVG integrado con sprites y retratos del juego. Sin grabaciones de voz en esta entrega. Para incorporar clips, seguir la [guía de voces](VOICE_RECORDING_GUIDE.md) y volver a medir ambos formatos. No distribuir referencias privadas. Revisar el arte y los permisos antes de publicar.
 
 Las cuatro referencias locales de disfraces (`baraka.png`, `courtois.png`, `goku.png` y `luffy.png`) están ignoradas por Git y no entran en ninguno de los dos builds. Tampoco se incluyen voces sin aprobación. No es necesario borrar las referencias para preparar el build.
 
